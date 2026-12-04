@@ -362,6 +362,10 @@
     if (market === 'stocks') loadStockQuotes();
   }
 
+  // iOS Safari ignores the viewport zoom settings, so block its pinch gesture too.
+  // The chart still zooms, because it reads touch events itself.
+  document.addEventListener('gesturestart', (e) => e.preventDefault());
+
   // ---------- Init ----------
   function init() {
     state.chart = Charts.create({ price: $('chart'), rsi: $('rsi-chart'), macd: $('macd-chart') });
