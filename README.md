@@ -7,11 +7,14 @@ A mobile-first dashboard for tracking and charting crypto and stocks. Plain HTML
 - Live crypto prices from Binance (WebSocket)
 - Stock prices from Yahoo Finance, refreshed every minute
 - Editable watchlists, saved in your browser
-- Line and candlestick charts: 1H, 1D, 1W, 1M, 1Y
-- Open, high, low and volume for the selected period
+- Line and candlestick charts with candle sizes from 1 minute to 3 years
+- Swipe to scroll, pinch to zoom
+- Open, high, low and volume for the latest candle
 - Indicators: volume, SMA 20, EMA 50, Bollinger Bands, RSI, MACD
 - Drawing: horizontal and trend lines, Fibonacci, freehand, drag to edit, undo and clear
 - Drawings are saved per symbol on your device
+- Holdings value and price alerts for each symbol (alerts work while the app is open)
+- Crypto priced in BTC, and the Fear & Greed index from alternative.me
 
 ## Run locally
 

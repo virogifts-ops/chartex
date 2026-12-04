@@ -16,11 +16,12 @@ const Charts = (() => {
       layout: { background: { color: 'transparent' }, textColor: '#8e8e93' },
       grid: { vertLines: { visible: false }, horzLines: { visible: false } },
       rightPriceScale: { visible: true, borderVisible: false, minimumWidth: AXIS_WIDTH },
-      timeScale: { visible: false },
+      timeScale: { visible: false, rightOffset: 3 },
       crosshair: { mode: LightweightCharts.CrosshairMode.Magnet, vertLine: guide, horzLine: guide },
       autoSize: true,
-      handleScroll: false,
-      handleScale: false,
+      // Vertical swipes still scroll the page.
+      handleScroll: { horzTouchDrag: true, vertTouchDrag: false, pressedMouseMove: true, mouseWheel: true },
+      handleScale: true,
     });
   }
 
@@ -30,6 +31,7 @@ const Charts = (() => {
 
   function create(els) {
     const chart = base(els.price);
+    chart.applyOptions({ timeScale: { visible: true, borderVisible: false, secondsVisible: false } });
     const volume = chart.addHistogramSeries({
       priceScaleId: '', priceFormat: { type: 'volume' }, priceLineVisible: false, lastValueVisible: false,
     });
@@ -58,6 +60,11 @@ const Charts = (() => {
     const macd = thin(macdChart, '#4c8dff');
     const signal = thin(macdChart, '#ffb020');
 
+    // The panels follow the price chart when it is swiped or zoomed.
+    chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
+      if (range) [rsiChart, macdChart].forEach((x) => x.timeScale().setVisibleLogicalRange(range));
+    });
+
     return { chart, line, candles, volume, overlays, rsiChart, rsi, macdChart, hist, macd, signal, type: 'line' };
   }
 
@@ -66,7 +73,16 @@ const Charts = (() => {
     return { type: 'price', precision, minMove: 1 / 10 ** precision };
   }
 
-  function setData(c, data) {
+  const VISIBLE = 100; // candles on screen to start with
+
+  function resetView(c, count) {
+    const scale = c.chart.timeScale();
+    c.chart.priceScale('right').applyOptions({ autoScale: true });
+    if (count > VISIBLE) scale.setVisibleLogicalRange({ from: count - VISIBLE, to: count + 3 });
+    else scale.fitContent();
+  }
+
+  function setData(c, data, keepView = false) {
     const closes = data.map((d) => d.close);
     // Points without a value keep every series on the same time positions.
     const points = (values) => data.map((d, i) => (values[i] === null ? { time: d.time } : { time: d.time, value: values[i] }));
@@ -94,7 +110,7 @@ const Charts = (() => {
     c.signal.setData(points(m.signal));
     c.hist.setData(points(m.hist).map((p) => ({ ...p, color: p.value >= 0 ? GREEN : RED })));
 
-    [c.chart, c.rsiChart, c.macdChart].forEach((x) => x.timeScale().fitContent());
+    if (!keepView) resetView(c, data.length);
   }
 
   function setIndicators(c, on) {
@@ -102,15 +118,19 @@ const Charts = (() => {
     c.overlays.sma.applyOptions({ visible: on.sma });
     c.overlays.ema.applyOptions({ visible: on.ema });
     [c.overlays.bbUpper, c.overlays.bbMid, c.overlays.bbLower].forEach((s) => s.applyOptions({ visible: on.bb }));
-    // The panels may have just been unhidden, so refit once they have a size.
+    // The panels may have just been unhidden, so line them up once they have a size.
     requestAnimationFrame(() => {
-      c.rsiChart.timeScale().fitContent();
-      c.macdChart.timeScale().fitContent();
+      const range = c.chart.timeScale().getVisibleLogicalRange();
+      if (range) [c.rsiChart, c.macdChart].forEach((x) => x.timeScale().setVisibleLogicalRange(range));
     });
   }
 
   function setTrend(c, isUp) {
     c.line.applyOptions({ color: isUp ? GREEN : RED });
+  }
+
+  function setIntraday(c, on) {
+    c.chart.applyOptions({ timeScale: { timeVisible: on } });
   }
 
   function setType(c, type) {
@@ -119,5 +139,5 @@ const Charts = (() => {
     c.candles.applyOptions({ visible: type === 'candles' });
   }
 
-  return { create, setData, setIndicators, setTrend, setType };
+  return { create, setData, setIndicators, setTrend, setType, setIntraday, resetView };
 })();

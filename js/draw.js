@@ -278,6 +278,20 @@ const Draw = (() => {
     svg.addEventListener('pointerup', up);
     svg.addEventListener('pointercancel', up);
     new ResizeObserver(refresh).observe(svg.parentElement);
+    // Swiping, zooming and stretching an axis all move the drawings, so watch for it.
+    let last = '';
+    (function watch() {
+      if (ready() && list().length) {
+        const a = axis();
+        const p = list()[0].points[0].p;
+        const now = `${a?.x0},${a?.step},${series().priceToCoordinate(p)},${series().priceToCoordinate(p * 1.01)}`;
+        if (now !== last) {
+          last = now;
+          render();
+        }
+      }
+      requestAnimationFrame(watch);
+    })();
   }
 
   return { init, setTool, setContext, refresh, undo, clear };
