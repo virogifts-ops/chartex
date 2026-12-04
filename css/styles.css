@@ -21,8 +21,7 @@ button:active { opacity: 0.7; }
   display: flex; align-items: center; justify-content: space-between;
   padding: 16px; padding-top: max(16px, env(safe-area-inset-top));
 }
-.brand { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
-.brand span { color: var(--green); }
+.brand { height: 32px; width: auto; min-width: 0; object-fit: contain; }
 
 .tabs { display: flex; background: var(--surface); border-radius: 20px; padding: 3px; }
 .tabs button { padding: 7px 16px; border-radius: 17px; color: var(--text-muted); font-size: 14px; font-weight: 600; }
