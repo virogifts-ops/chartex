@@ -105,7 +105,8 @@ const Draw = (() => {
   function render() {
     svg.replaceChildren();
     if (!ready()) return;
-    const width = c.chart.timeScale().width();
+    // Measured from the container: the library's timeScale().width() is 0 when the time axis is hidden.
+    const width = svg.parentElement.clientWidth - c.chart.priceScale('right').width();
     svg.style.width = `${width}px`; // keeps drawings off the price axis
     list().forEach((d) => shape(d, width));
     if (draft) shape(draft, width);
