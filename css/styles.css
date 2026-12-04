@@ -118,3 +118,27 @@ dialog input { display: block; width: 100%; margin-top: 6px; background: #000; c
 .dialog-actions .primary { border-color: var(--green); }
 .banner { position: fixed; left: 16px; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); max-width: 468px; margin: 0 auto; z-index: 20; display: flex; justify-content: space-between; gap: 12px; background: var(--green); color: #000; border-radius: 14px; padding: 14px; font-size: 14px; font-weight: 600; }
 .banner[hidden] { display: none; }
+
+/* ============ Phone held sideways: chart first, full width ============ */
+@media (orientation: landscape) and (max-height: 600px) {
+  .app-container {
+    display: flex; flex-direction: column; max-width: none;
+    padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);
+  }
+  .content { display: contents; }
+  .app-container > *, .content > * { order: 2; flex-shrink: 0; }
+
+  .content > .price-section { order: 0; display: flex; align-items: center; gap: 14px; padding: 6px 16px; }
+  .price-section .asset-row { display: contents; }
+  .price-section .asset-actions { order: 1; margin-left: auto; }
+  .current-price { font-size: 22px; margin: 0; }
+  .price-change { font-size: 13px; }
+
+  .content > .chart-controls { order: 0; margin-bottom: 2px; }
+  .content > .chart-wrapper { order: 0; height: calc(100vh - 128px); height: calc(100dvh - 128px); min-height: 200px; }
+  .content > #tools { order: 0; padding-top: 6px; padding-bottom: 2px; }
+  .content > .hint { order: 0; }
+  .content > #indicators { order: 1; padding-top: 6px; }
+
+  .stats { grid-template-columns: repeat(4, 1fr); }
+}
