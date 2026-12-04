@@ -1,36 +1,64 @@
-// charts.js — Lightweight Charts wrapper (line and candlestick).
+// charts.js — Lightweight Charts wrapper: price chart, overlays, RSI and MACD panels.
 
 const Charts = (() => {
   const RED = '#ff4b4b';
   const GREEN = '#a3ff12';
+  const AXIS_WIDTH = 72; // same on every chart so the panels line up
 
-  function create(container) {
+  function base(container) {
     const guide = {
       color: 'rgba(255,255,255,0.2)',
       width: 1,
       style: LightweightCharts.LineStyle.Dashed,
       labelVisible: false,
     };
-    const chart = LightweightCharts.createChart(container, {
+    return LightweightCharts.createChart(container, {
       layout: { background: { color: 'transparent' }, textColor: '#8e8e93' },
       grid: { vertLines: { visible: false }, horzLines: { visible: false } },
-      rightPriceScale: { visible: true, borderVisible: false },
+      rightPriceScale: { visible: true, borderVisible: false, minimumWidth: AXIS_WIDTH },
       timeScale: { visible: false },
       crosshair: { mode: LightweightCharts.CrosshairMode.Magnet, vertLine: guide, horzLine: guide },
       autoSize: true,
       handleScroll: false,
       handleScale: false,
     });
-    const line = chart.addLineSeries({
-      color: GREEN,
-      lineWidth: 2,
-      priceLineStyle: LightweightCharts.LineStyle.Dotted,
+  }
+
+  const thin = (chart, color) => chart.addLineSeries({
+    color, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false,
+  });
+
+  function create(els) {
+    const chart = base(els.price);
+    const volume = chart.addHistogramSeries({
+      priceScaleId: '', priceFormat: { type: 'volume' }, priceLineVisible: false, lastValueVisible: false,
     });
+    volume.priceScale().applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
+    const line = chart.addLineSeries({ color: GREEN, lineWidth: 2, priceLineStyle: LightweightCharts.LineStyle.Dotted });
     const candles = chart.addCandlestickSeries({
       upColor: GREEN, downColor: RED, wickUpColor: GREEN, wickDownColor: RED,
       borderVisible: false, visible: false,
     });
-    return { chart, line, candles };
+    const overlays = {
+      sma: thin(chart, '#ffb020'),
+      ema: thin(chart, '#4c8dff'),
+      bbUpper: thin(chart, '#9b7bff'),
+      bbMid: thin(chart, '#5e4b99'),
+      bbLower: thin(chart, '#9b7bff'),
+    };
+
+    const rsiChart = base(els.rsi);
+    const rsi = thin(rsiChart, '#ff4b8b');
+    for (const price of [70, 30]) {
+      rsi.createPriceLine({ price, color: '#48484a', lineWidth: 1, axisLabelVisible: true });
+    }
+
+    const macdChart = base(els.macd);
+    const hist = macdChart.addHistogramSeries({ priceLineVisible: false, lastValueVisible: false });
+    const macd = thin(macdChart, '#4c8dff');
+    const signal = thin(macdChart, '#ffb020');
+
+    return { chart, line, candles, volume, overlays, rsiChart, rsi, macdChart, hist, macd, signal, type: 'line' };
   }
 
   function precisionFor(price) {
@@ -39,14 +67,46 @@ const Charts = (() => {
   }
 
   function setData(c, data) {
-    c.line.setData(data.map((d) => ({ time: d.time, value: d.close })));
+    const closes = data.map((d) => d.close);
+    // Points without a value keep every series on the same time positions.
+    const points = (values) => data.map((d, i) => (values[i] === null ? { time: d.time } : { time: d.time, value: values[i] }));
+
+    c.line.setData(points(closes));
     c.candles.setData(data);
+    c.volume.setData(data.map((d) => ({
+      time: d.time, value: d.volume, color: d.close >= d.open ? 'rgba(163,255,18,0.3)' : 'rgba(255,75,75,0.3)',
+    })));
     if (data.length) {
-      const priceFormat = precisionFor(data[data.length - 1].close);
-      c.line.applyOptions({ priceFormat });
-      c.candles.applyOptions({ priceFormat });
+      const priceFormat = precisionFor(closes[closes.length - 1]);
+      [c.line, c.candles, ...Object.values(c.overlays)].forEach((s) => s.applyOptions({ priceFormat }));
     }
-    c.chart.timeScale().fitContent();
+
+    const bb = Indicators.bollinger(closes);
+    c.overlays.sma.setData(points(Indicators.sma(closes, 20)));
+    c.overlays.ema.setData(points(Indicators.ema(closes, 50)));
+    c.overlays.bbUpper.setData(points(bb.upper));
+    c.overlays.bbMid.setData(points(bb.mid));
+    c.overlays.bbLower.setData(points(bb.lower));
+
+    c.rsi.setData(points(Indicators.rsi(closes)));
+    const m = Indicators.macd(closes);
+    c.macd.setData(points(m.line));
+    c.signal.setData(points(m.signal));
+    c.hist.setData(points(m.hist).map((p) => ({ ...p, color: p.value >= 0 ? GREEN : RED })));
+
+    [c.chart, c.rsiChart, c.macdChart].forEach((x) => x.timeScale().fitContent());
+  }
+
+  function setIndicators(c, on) {
+    c.volume.applyOptions({ visible: on.volume });
+    c.overlays.sma.applyOptions({ visible: on.sma });
+    c.overlays.ema.applyOptions({ visible: on.ema });
+    [c.overlays.bbUpper, c.overlays.bbMid, c.overlays.bbLower].forEach((s) => s.applyOptions({ visible: on.bb }));
+    // The panels may have just been unhidden, so refit once they have a size.
+    requestAnimationFrame(() => {
+      c.rsiChart.timeScale().fitContent();
+      c.macdChart.timeScale().fitContent();
+    });
   }
 
   function setTrend(c, isUp) {
@@ -54,9 +114,10 @@ const Charts = (() => {
   }
 
   function setType(c, type) {
+    c.type = type;
     c.line.applyOptions({ visible: type === 'line' });
     c.candles.applyOptions({ visible: type === 'candles' });
   }
 
-  return { create, setData, setTrend, setType };
+  return { create, setData, setIndicators, setTrend, setType };
 })();

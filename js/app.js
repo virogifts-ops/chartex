@@ -25,6 +25,7 @@
     type: saved.type === 'candles' ? 'candles' : 'line',
     lists: { ...DEFAULTS, ...saved.lists },
     selected: { crypto: 'BTCUSDT', stocks: 'AAPL', ...saved.selected },
+    indicators: { volume: true, sma: false, ema: false, bb: false, rsi: false, macd: false, ...saved.indicators },
     quotes: {},      // symbol -> { price, base, currency }
     candles: [],
     meta: null,
@@ -33,8 +34,8 @@
     chart: null,
   };
   const save = () => {
-    const { market, range, type, lists, selected } = state;
-    try { localStorage.setItem('chartex', JSON.stringify({ market, range, type, lists, selected })); } catch { /* storage unavailable */ }
+    const { market, range, type, lists, selected, indicators } = state;
+    try { localStorage.setItem('chartex', JSON.stringify({ market, range, type, lists, selected, indicators })); } catch { /* storage unavailable */ }
   };
 
   const $ = (id) => document.getElementById(id);
@@ -141,6 +142,27 @@
     $('search-input').placeholder = state.market === 'crypto' ? 'Add coin, e.g. DOGE' : 'Add ticker, e.g. VOD.L';
   }
 
+  // ---------- Chart ----------
+  function showCandles() {
+    Charts.setData(state.chart, state.candles);
+    Draw.setContext(`${state.market}:${current()}`, state.candles);
+  }
+
+  function applyIndicators() {
+    $('indicators').querySelectorAll('button').forEach((b) => {
+      b.classList.toggle('active', state.indicators[b.dataset.ind]);
+    });
+    $('panel-rsi').hidden = !state.indicators.rsi;
+    $('panel-macd').hidden = !state.indicators.macd;
+    Charts.setIndicators(state.chart, state.indicators);
+    Draw.refresh();
+  }
+
+  function showTool(tool, hint) {
+    $('tools').querySelectorAll('[data-tool]').forEach((b) => b.classList.toggle('active', b.dataset.tool === tool));
+    $('draw-hint').textContent = hint;
+  }
+
   // ---------- Data ----------
   async function fetchData(market, symbol, range) {
     const cfg = RANGES[range];
@@ -160,7 +182,7 @@
     if (!silent) {
       state.candles = [];
       state.meta = null;
-      Charts.setData(state.chart, []);
+      showCandles();
       renderHeader();
       renderStats();
       setStatus(`Loading ${label(symbol)}…`);
@@ -177,7 +199,7 @@
         state.quotes[symbol] = { price: meta.price, base, currency: meta.currency };
         renderRow(symbol);
       }
-      Charts.setData(state.chart, candles);
+      showCandles();
       renderHeader();
       renderStats();
       setStatus(candles.length ? `Updated ${new Date().toLocaleTimeString()}` : 'No trades in this period.');
@@ -268,8 +290,21 @@
 
   // ---------- Init ----------
   function init() {
-    state.chart = Charts.create($('chart'));
+    state.chart = Charts.create({ price: $('chart'), rsi: $('rsi-chart'), macd: $('macd-chart') });
     Charts.setType(state.chart, state.type);
+    Draw.init(state.chart, $('draw-layer'), showTool);
+    applyIndicators();
+
+    $('indicators').querySelectorAll('button').forEach((b) => {
+      b.onclick = () => {
+        state.indicators[b.dataset.ind] = !state.indicators[b.dataset.ind];
+        save();
+        applyIndicators();
+      };
+    });
+    $('tools').querySelectorAll('[data-tool]').forEach((b) => { b.onclick = () => Draw.setTool(b.dataset.tool); });
+    $('undo-btn').onclick = Draw.undo;
+    $('clear-btn').onclick = Draw.clear;
 
     $('tabs').querySelectorAll('button').forEach((b) => { b.onclick = () => switchMarket(b.dataset.market); });
     $('timeframes').querySelectorAll('button').forEach((b) => {
@@ -283,6 +318,7 @@
     $('type-btn').onclick = () => {
       state.type = state.type === 'line' ? 'candles' : 'line';
       Charts.setType(state.chart, state.type);
+      Draw.refresh();
       save();
       renderControls();
     };

@@ -9,6 +9,9 @@ A mobile-first dashboard for tracking and charting crypto and stocks. Plain HTML
 - Editable watchlists, saved in your browser
 - Line and candlestick charts: 1H, 1D, 1W, 1M, 1Y
 - Open, high, low and volume for the selected period
+- Indicators: volume, SMA 20, EMA 50, Bollinger Bands, RSI, MACD
+- Drawing: horizontal and trend lines, Fibonacci, freehand, drag to edit, undo and clear
+- Drawings are saved per symbol on your device
 
 ## Run locally
 

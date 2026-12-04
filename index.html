@@ -48,8 +48,38 @@
         <button class="type-btn" id="type-btn">Candles</button>
       </section>
 
+      <div class="chip-row" id="indicators" aria-label="Indicators">
+        <button data-ind="volume">Volume</button>
+        <button data-ind="sma">SMA 20</button>
+        <button data-ind="ema">EMA 50</button>
+        <button data-ind="bb">Bollinger</button>
+        <button data-ind="rsi">RSI</button>
+        <button data-ind="macd">MACD</button>
+      </div>
+
       <section class="chart-wrapper">
         <div id="chart"></div>
+        <svg id="draw-layer"></svg>
+      </section>
+
+      <div class="chip-row" id="tools" aria-label="Drawing tools">
+        <button data-tool="hline">Horizontal</button>
+        <button data-tool="trend">Trend</button>
+        <button data-tool="fib">Fibonacci</button>
+        <button data-tool="free">Freehand</button>
+        <button data-tool="move">Move</button>
+        <button id="undo-btn">Undo</button>
+        <button id="clear-btn">Clear</button>
+      </div>
+      <p class="hint" id="draw-hint"></p>
+
+      <section class="panel" id="panel-rsi" hidden>
+        <h2>RSI 14</h2>
+        <div id="rsi-chart"></div>
+      </section>
+      <section class="panel" id="panel-macd" hidden>
+        <h2>MACD 12 26 9</h2>
+        <div id="macd-chart"></div>
       </section>
 
       <section class="stats">
@@ -65,7 +95,9 @@
 
   <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
   <script src="js/api.js"></script>
+  <script src="js/indicators.js"></script>
   <script src="js/charts.js"></script>
+  <script src="js/draw.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
