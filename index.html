@@ -19,7 +19,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png?v=2" />
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=2" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="css/styles.css?v=16" />
+  <link rel="stylesheet" href="css/styles.css?v=17" />
 </head>
 <body>
   <div class="app-container">
@@ -35,7 +35,8 @@
     </header>
 
     <main class="content">
-      <aside class="side">
+      <aside class="side" id="ticker-panel">
+        <button type="button" class="ticker-drawer-toggle" id="ticker-drawer-toggle" aria-label="Collapse ticker panel" aria-expanded="true"><span aria-hidden="true">›</span></button>
       <form class="search" id="search-form">
         <input id="search-input" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" aria-label="Symbol" />
         <button type="submit">Add</button>
@@ -301,6 +302,6 @@
   <script src="js/suggest.js?v=12"></script>
   <script src="js/portfolio.js?v=12"></script>
   <script src="js/export.js?v=12"></script>
-  <script src="js/app.js?v=13"></script>
+  <script src="js/app.js?v=14"></script>
 </body>
 </html>

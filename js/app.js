@@ -506,6 +506,23 @@
         else switchMarket(market);
       },
     });
+    const tickerPanel = $('ticker-panel');
+    const tickerToggle = $('ticker-drawer-toggle');
+    const landscapePhone = window.matchMedia('(orientation: landscape) and (max-height: 600px) and (max-width: 899px)');
+    const setTickerCollapsed = (collapsed) => {
+      tickerPanel.classList.toggle('tickers-collapsed', collapsed);
+      tickerToggle.setAttribute('aria-expanded', String(!collapsed));
+      tickerToggle.setAttribute('aria-label', collapsed ? 'Expand ticker panel' : 'Collapse ticker panel');
+      tickerToggle.querySelector('span').textContent = collapsed ? '‹' : '›';
+      requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+    };
+    tickerToggle.onclick = () => setTickerCollapsed(!tickerPanel.classList.contains('tickers-collapsed'));
+    landscapePhone.addEventListener('change', (e) => {
+      setTickerCollapsed(false);
+      if (e.matches) window.scrollTo(0, 0);
+    });
+    if (landscapePhone.matches) setTickerCollapsed(false);
+
     $('menu-btn').onclick = () => Menu.open(state.lists, state.selected);
     $('remove-btn').onclick = removeCurrent;
     $('ratio-btn').onclick = () => {
