@@ -10,6 +10,20 @@ export default {
       'Content-Type': 'application/json',
     };
     const q = new URL(request.url).searchParams;
+
+    // ?search=text returns matching tickers for the suggestions list.
+    const search = q.get('search');
+    if (search !== null) {
+      if (!search.trim() || search.length > 30) {
+        return new Response('{"error":"Bad parameters"}', { status: 400, headers });
+      }
+      const found = await fetch(
+        `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(search)}&quotesCount=8&newsCount=0`,
+        { headers: { 'User-Agent': 'Mozilla/5.0' } },
+      );
+      return new Response(found.body, { status: found.status, headers });
+    }
+
     const symbol = q.get('symbol') || '';
     const range = q.get('range') || '';
     const interval = q.get('interval') || '';

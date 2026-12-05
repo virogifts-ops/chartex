@@ -19,6 +19,12 @@ class Handler(SimpleHTTPRequestHandler):
             return super().do_GET()
 
         query = dict(urllib.parse.parse_qsl(url.query))
+        search = query.get("search", "").strip()
+        if search:
+            if len(search) > 30:
+                return self.send_error(400, "Bad parameters")
+            params = urllib.parse.urlencode({"q": search, "quotesCount": 8, "newsCount": 0})
+            return self.forward(f"https://query1.finance.yahoo.com/v1/finance/search?{params}")
         symbol = query.get("symbol", "")
         rng = query.get("range", "")
         interval = query.get("interval", "")
@@ -31,6 +37,9 @@ class Handler(SimpleHTTPRequestHandler):
             "https://query1.finance.yahoo.com/v8/finance/chart/"
             f"{urllib.parse.quote(symbol)}?range={rng}&interval={interval}"
         )
+        return self.forward(target)
+
+    def forward(self, target):
         request = urllib.request.Request(target, headers={"User-Agent": "Mozilla/5.0"})
         try:
             with urllib.request.urlopen(request, timeout=10) as response:

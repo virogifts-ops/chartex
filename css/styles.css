@@ -200,3 +200,21 @@ html, body, dialog { touch-action: pan-x pan-y; }
 #pf-form h3 { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
 #pf-form .primary { width: 100%; margin-top: 12px; }
 #pf-message { font-size: 13px; margin-top: 8px; min-height: 18px; }
+
+/* ============ Suggestions ============ */
+.suggest-wrap { position: relative; flex: 1; min-width: 0; }
+.search .suggest-wrap input { width: 100%; }
+.suggest-list { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 15; list-style: none; max-height: 260px; overflow-y: auto; overscroll-behavior: contain; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 10px 24px rgba(0,0,0,0.35); }
+.suggest-list[hidden] { display: none; }
+.suggest-list li { display: flex; gap: 10px; align-items: baseline; padding: 11px 14px; color: var(--text); cursor: pointer; }
+.suggest-list li b { font-weight: 600; font-size: 14px; }
+.suggest-list li span { color: var(--text-muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.suggest-list li.active { background: var(--border); }
+.suggest-list li.suggest-empty { color: var(--text-muted); font-size: 13px; cursor: default; }
+#portfolio .suggest-wrap { margin-top: 0; }
+
+.pf-picker { display: flex; gap: 8px; margin-bottom: 12px; }
+#portfolio .pf-picker select { flex: 1; min-width: 0; margin: 0; }
+.pf-picker button { flex: 0 0 auto; border: 1px solid var(--green); color: var(--green); border-radius: 12px; padding: 0 14px; font-weight: 500; }
+#pf-delete { display: block; margin: 0 0 12px; color: var(--red); font-size: 14px; padding: 6px 0; }
+#pf-delete[hidden] { display: none; }

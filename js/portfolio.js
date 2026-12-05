@@ -6,9 +6,7 @@ const Portfolio = (() => {
   let request = 0;
   const $ = (id) => document.getElementById(id);
 
-  const NAME_KEY = 'chartex-name';
-  const readName = () => { try { return localStorage.getItem(NAME_KEY) || ''; } catch { return ''; } };
-  const writeName = (v) => { try { localStorage.setItem(NAME_KEY, v); } catch { /* storage unavailable */ } };
+  let suggest;
 
   async function fetchQuote(market, symbol) {
     if (market === 'crypto') {
@@ -137,8 +135,24 @@ const Portfolio = (() => {
     render();
   }
 
+  function showPortfolios() {
+    const { id, name } = Extras.active();
+    const all = Extras.portfolios();
+    $('pf-select').replaceChildren(...all.map((p) => new Option(p.name, p.id, false, p.id === id)));
+    $('pf-name').value = name;
+    $('pf-delete').hidden = all.length < 2;
+  }
+
+  // After switching, creating or deleting a portfolio.
+  function refresh() {
+    showPortfolios();
+    $('pf-form').reset();
+    $('pf-message').textContent = '';
+    load();
+  }
+
   function open() {
-    $('pf-name').value = readName();
+    showPortfolios();
     $('pf-message').textContent = '';
     $('pf-form').reset();
     $('portfolio').showModal();
@@ -154,7 +168,28 @@ const Portfolio = (() => {
       request++;
       opts.onClose();
     });
-    $('pf-name').oninput = (e) => writeName(e.target.value.trim());
+    $('pf-select').onchange = (e) => { Extras.selectPortfolio(e.target.value); refresh(); };
+    $('pf-new').onclick = () => {
+      Extras.addPortfolio();
+      refresh();
+      $('pf-name').focus();
+      $('pf-name').select();
+    };
+    $('pf-name').oninput = (e) => {
+      Extras.renamePortfolio(e.target.value);
+      const option = $('pf-select').selectedOptions[0];
+      if (option) option.textContent = Extras.active().name;
+    };
+    $('pf-name').onblur = showPortfolios; // restores the name if the box was left empty
+    $('pf-delete').onclick = () => {
+      if (!confirm(`Delete "${Extras.active().name}" and its holdings?`)) return;
+      if (Extras.deletePortfolio()) refresh();
+    };
+    suggest = Suggest.attach($('pf-symbol'), () => $('pf-market').value, () => $('pf-amount').focus());
+    $('pf-market').onchange = () => {
+      suggest.close();
+      $('pf-symbol').value = '';
+    };
     $('pf-form').onsubmit = save;
   }
 

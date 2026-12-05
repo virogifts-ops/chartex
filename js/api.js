@@ -25,6 +25,26 @@ const API = (() => {
     }));
   }
 
+  // Every coin that currently trades against USDT.
+  async function binanceCoins() {
+    let symbols;
+    try {
+      const info = await getJSON(`${BINANCE_REST}/exchangeInfo?symbolStatus=TRADING&showPermissionSets=false`);
+      symbols = info.symbols.map((s) => s.symbol);
+    } catch {
+      symbols = (await getJSON(`${BINANCE_REST}/ticker/price`)).map((t) => t.symbol);
+    }
+    return symbols.filter((s) => s.length > 4 && s.endsWith('USDT')).map((s) => s.slice(0, -4));
+  }
+
+  async function yahooSearch(text) {
+    const json = await getJSON(`${STOCK_PROXY}?${new URLSearchParams({ search: text })}`);
+    if (!Array.isArray(json.quotes)) throw new Error('Search unavailable');
+    return json.quotes
+      .filter((q) => /^[A-Z0-9.^=-]{1,15}$/.test(q.symbol || ''))
+      .map((q) => ({ symbol: q.symbol, name: q.shortname || q.longname || '', exchange: q.exchDisp || q.exchange || '' }));
+  }
+
   async function binanceTicker(symbol) {
     const q = new URLSearchParams({ symbol });
     const t = await getJSON(`${BINANCE_REST}/ticker/24hr?${q}`);
@@ -97,5 +117,5 @@ const API = (() => {
     };
   }
 
-  return { binanceKlines, binanceTicker, binanceTickerStream, yahooChart };
+  return { binanceCoins, yahooSearch, binanceKlines, binanceTicker, binanceTickerStream, yahooChart };
 })();

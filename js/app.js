@@ -138,6 +138,7 @@
     const quote = state.quotes[symbol];
     const amount = Extras.holding(key);
     const alert = Extras.alertFor(key);
+    $('holding-label').textContent = `Holdings · ${Extras.active().name}`;
     $('holding-value').textContent = amount
       ? `${amount} ${label(symbol)} · ${quote ? fmtMoney(amount * quote.price, quote.currency) : '—'}`
       : 'None';
@@ -444,6 +445,10 @@
       loadChart();
     };
     Portfolio.init({ label, money: fmtMoney, onClose: renderCard });
+    Suggest.attach($('search-input'), () => state.market, (symbol) => {
+      $('search-input').blur();
+      addSymbol(symbol);
+    });
     $('edit-btn').onclick = openEditor;
     $('editor').onclose = saveEditor;
     $('banner-close').onclick = () => {

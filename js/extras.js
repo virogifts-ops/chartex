@@ -2,31 +2,69 @@
 
 const Extras = (() => {
   const KEY = 'chartex-extras';
-  let data = { holdings: {}, alerts: {}, costs: {} };
-  try { data = { ...data, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /* storage unavailable */ }
+  let data = {};
+  try { data = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* storage unavailable */ }
+  data.alerts ||= {};
+  if (!data.portfolios?.length) {
+    // Holdings saved before there were several portfolios move into the first one.
+    data.portfolios = [{ id: 'p1', name: 'My portfolio', holdings: data.holdings || {}, costs: data.costs || {} }];
+    delete data.holdings;
+    delete data.costs;
+  }
   const persist = () => {
     try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* storage unavailable */ }
   };
 
-  const holding = (key) => data.holdings[key] || 0;
+  const current = () => data.portfolios.find((p) => p.id === data.active) || data.portfolios[0];
+  const portfolios = () => data.portfolios.map(({ id, name }) => ({ id, name }));
+  const active = () => ({ id: current().id, name: current().name });
+
+  function selectPortfolio(id) {
+    data.active = id;
+    persist();
+  }
+
+  function addPortfolio() {
+    const id = `p${Date.now()}`;
+    data.portfolios.push({ id, name: `Portfolio ${data.portfolios.length + 1}`, holdings: {}, costs: {} });
+    selectPortfolio(id);
+  }
+
+  function renamePortfolio(name) {
+    if (!name.trim()) return;
+    current().name = name.trim().slice(0, 30);
+    persist();
+  }
+
+  // The last portfolio can't be deleted.
+  function deletePortfolio() {
+    if (data.portfolios.length < 2) return false;
+    const { id } = current();
+    data.portfolios = data.portfolios.filter((p) => p.id !== id);
+    selectPortfolio(data.portfolios[0].id);
+    return true;
+  }
+
+  // Holdings and buy prices below belong to the selected portfolio.
+  const holding = (key) => current().holdings[key] || 0;
   const alertFor = (key) => data.alerts[key] || null;
 
   function setHolding(key, amount) {
-    if (amount > 0) data.holdings[key] = amount;
+    if (amount > 0) current().holdings[key] = amount;
     else {
-      delete data.holdings[key];
-      delete data.costs[key];
+      delete current().holdings[key];
+      delete current().costs[key];
     }
     persist();
   }
 
   // Average buy price, in the currency the symbol is quoted in.
   function setCost(key, price) {
-    if (price > 0) data.costs[key] = price;
-    else delete data.costs[key];
+    if (price > 0) current().costs[key] = price;
+    else delete current().costs[key];
     persist();
   }
-  const holdings = () => Object.entries(data.holdings).map(([key, amount]) => ({ key, amount, cost: data.costs[key] || 0 }));
+  const holdings = () => Object.entries(current().holdings).map(([key, amount]) => ({ key, amount, cost: current().costs[key] || 0 }));
 
   // The direction is fixed when the alert is set, from where the price is then.
   function setAlert(key, target, price) {
@@ -76,5 +114,5 @@ const Extras = (() => {
     return { value: Number(item.value), label: item.value_classification };
   }
 
-  return { holding, holdings, setCost, alertFor, setHolding, setAlert, check, notify, askPermission, clearBadge, fearAndGreed };
+  return { portfolios, active, selectPortfolio, addPortfolio, renamePortfolio, deletePortfolio, holding, holdings, setCost, alertFor, setHolding, setAlert, check, notify, askPermission, clearBadge, fearAndGreed };
 })();
