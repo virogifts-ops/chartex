@@ -265,6 +265,7 @@ const Draw = (() => {
     const drawing = list()[selected];
     const panel = document.getElementById('drawing-properties');
     if (panel) panel.hidden = !drawing;
+    renderObjectList();
     if (!drawing) return;
     const colour = document.getElementById('drawing-colour');
     const width = document.getElementById('drawing-width');
@@ -288,7 +289,6 @@ const Draw = (() => {
     if (lock) lock.textContent = drawing.locked ? 'Unlock' : 'Lock';
     const visibility = document.getElementById('drawing-visibility');
     if (visibility) visibility.textContent = drawing.hidden ? 'Show' : 'Hide';
-    renderObjectList();
   }
 
   function renderObjectList() {
@@ -355,9 +355,9 @@ const Draw = (() => {
     e.preventDefault();
     svg.setPointerCapture(e.pointerId);
 
-    if (tool === 'rect') {
+    if (tool === 'rect' || tool === 'ellipse') {
       selected = -1;
-      draft = { type: 'rect', points: [point, point] };
+      draft = { type: tool, points: [point, point] };
     } else if (tool === 'hline' || tool === 'vline') {
       commit({ type: tool, points: [point] });
     } else if (tool === 'text') {
@@ -388,7 +388,7 @@ const Draw = (() => {
   function move(e) {
     if (!e.isPrimary) return;
     const pos = local(e);
-    if (draft?.type === 'rect' && e.buttons) {
+    if ((draft?.type === 'rect' || draft?.type === 'ellipse') && e.buttons) {
       const point = snapped(pos.x, pos.y);
       if (point) draft.points = [draft.points[0], point];
       render();
@@ -423,11 +423,11 @@ const Draw = (() => {
   }
 
   function up() {
-    if (draft?.type === 'rect') {
+    if (draft?.type === 'rect' || draft?.type === 'ellipse') {
       const [a,b] = draft.points;
       if (a && b && Math.hypot((toXY(a)?.x ?? 0)-(toXY(b)?.x ?? 0),(toXY(a)?.y ?? 0)-(toXY(b)?.y ?? 0)) > 4) commit(draft);
       draft = null;
-      onTool('rect', HINTS.rect);
+      onTool(draft?.type || 'rect', HINTS[draft?.type || 'rect']);
     }
     if (draft?.type === 'free') {
       if (draft.points.length > 1) commit(draft);
