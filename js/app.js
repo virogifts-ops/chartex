@@ -194,8 +194,12 @@
     try {
       const { value, label: mood } = await Extras.fearAndGreed();
       $('fng').textContent = `${value} / 100 · ${mood}`;
+      // 0 points left, 50 straight up, 100 right.
+      $('fng-needle').style.transform = `rotate(${value * 1.8 - 90}deg)`;
+      $('fng-needle').setAttribute('visibility', 'visible');
     } catch {
       $('fng').textContent = 'Unavailable';
+      $('fng-needle').setAttribute('visibility', 'hidden');
     }
   }
 

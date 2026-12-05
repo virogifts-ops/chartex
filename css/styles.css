@@ -145,3 +145,11 @@ dialog input { display: block; width: 100%; margin-top: 6px; background: #000; c
 /* No page zoom. The chart handles its own pinch, and vertical swipes still scroll. */
 html, body, dialog { touch-action: pan-x pan-y; }
 .chart-wrapper, #rsi-chart, #macd-chart { touch-action: pan-y; }
+
+/* Fear & Greed barometer */
+.gauge { display: block; width: 100%; max-width: 280px; margin: 0 auto; }
+.gauge path { fill: none; stroke-width: 18; }
+.gauge line { stroke: #fff; stroke-width: 3; stroke-linecap: round; transform-origin: 110px 110px; transition: transform 0.8s; }
+.gauge circle { fill: #fff; }
+.gauge text { fill: var(--text-muted); font-size: 10px; text-anchor: middle; }
+#fng { display: block; text-align: center; font-size: 18px; margin: 8px 0 10px; }

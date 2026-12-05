@@ -128,7 +128,19 @@
       </section>
 
       <section class="card" id="sentiment">
-        <div class="card-row"><span>Crypto Fear &amp; Greed</span><b id="fng">—</b></div>
+        <div class="card-row"><span>Crypto Fear &amp; Greed</span></div>
+        <svg class="gauge" viewBox="0 0 220 124" aria-hidden="true">
+          <path d="M20 110 A90 90 0 0 1 200 110" pathLength="100" stroke="#ff4b4b" stroke-dasharray="0 0 24 100" />
+          <path d="M20 110 A90 90 0 0 1 200 110" pathLength="100" stroke="#ff9f43" stroke-dasharray="0 25 19 100" />
+          <path d="M20 110 A90 90 0 0 1 200 110" pathLength="100" stroke="#ffd93d" stroke-dasharray="0 45 10 100" />
+          <path d="M20 110 A90 90 0 0 1 200 110" pathLength="100" stroke="#a8d94a" stroke-dasharray="0 56 19 100" />
+          <path d="M20 110 A90 90 0 0 1 200 110" pathLength="100" stroke="#a3ff12" stroke-dasharray="0 76 24 100" />
+          <line id="fng-needle" x1="110" y1="110" x2="110" y2="36" visibility="hidden" />
+          <circle cx="110" cy="110" r="6" />
+          <text x="20" y="123">0</text>
+          <text x="200" y="123">100</text>
+        </svg>
+        <b id="fng">—</b>
         <small>Source: alternative.me</small>
       </section>
     </main>
