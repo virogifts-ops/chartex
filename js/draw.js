@@ -145,26 +145,27 @@ const Draw = (() => {
     const pts = d.points.map(toXY);
     if (pts.some((p) => !p)) return;
     const [a, b] = pts;
-    const stroke = COLOURS[d.type] || '#7e9ce6';
-    const line = (p, q, extra) => el('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y, stroke, ...extra });
+    const stroke = d.color || COLOURS[d.type] || '#7e9ce6';
+    const weight = Number(d.width) || 2;
+    const line = (p, q, extra) => el('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y, stroke, 'stroke-width': weight, 'stroke-linecap':'round', 'stroke-linejoin':'round', ...extra });
 
     if (d.type === 'text') {
       el('text', { x: a.x, y: a.y, fill: stroke, 'font-size': 13 }, d.text);
     } else if (d.type === 'free') {
-      el('polyline', { points: pts.map((p) => `${p.x},${p.y}`).join(' '), stroke, fill: 'none' });
+      el('polyline', { points: pts.map((p) => `${p.x},${p.y}`).join(' '), stroke, 'stroke-width': weight, 'stroke-linecap':'round', 'stroke-linejoin':'round', fill: 'none' });
     } else if (d.type === 'fib' && b) {
       const left = Math.min(a.x, b.x);
       for (const level of FIB) {
         // 0% sits at the second point (end of the move), 100% at the first.
         const y = fibY(d, level);
-        el('line', { x1: left, x2: width, y1: y, y2: y, stroke, 'stroke-opacity': 0.7 });
+        el('line', { x1: left, x2: width, y1: y, y2: y, stroke, 'stroke-width': weight, 'stroke-opacity': 0.7 });
         el('text', { x: left + 4, y: y - 3, fill: stroke }, `${(level * 100).toFixed(1)}%`);
       }
       line(a, b, { 'stroke-dasharray': '4 4' });
     } else if ((d.type === 'rect' || d.type === 'measure') && b) {
       const [from, to] = d.points;
       const colour = d.type === 'rect' ? stroke : to.p >= from.p ? '#a9d676' : '#e57b86';
-      el('rect', { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y), fill: colour, 'fill-opacity': 0.12, stroke: colour });
+      el('rect', { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y), fill: colour, 'fill-opacity': 0.12, stroke: colour, 'stroke-width': weight });
       if (d.type === 'measure') {
         const scale = axis();
         const count = Math.round((b.x - a.x) / scale.step);
@@ -183,7 +184,7 @@ const Draw = (() => {
       }
     }
     // Handles show what can be dragged.
-    if (tool === 'move' || d === draft) {
+    if (d === list()[selected] || d === draft) {
       const handles = d.type === 'free' ? [a] : pts;
       handles.forEach((p) => el('circle', {
         cx: d.type === 'hline' ? width / 2 : p.x, cy: d.type === 'vline' ? svg.clientHeight / 2 : p.y,
@@ -198,7 +199,7 @@ const Draw = (() => {
     // Measured from the container: the library's timeScale().width() is 0 when the time axis is hidden.
     const width = svg.parentElement.clientWidth - c.chart.priceScale('right').width();
     svg.style.width = `${width}px`; // keeps drawings off the price axis
-    list().forEach((d, i) => { shape(d, width); if (i === selected) { const pts=d.points.map(toXY).filter(Boolean); pts.forEach(p => el('circle',{cx:p.x,cy:p.y,r:7,fill:'#a9d676','fill-opacity':0.18,stroke:'#a9d676','stroke-width':1.5})); } });
+    list().forEach((d) => shape(d, width));
     if (draft) shape(draft, width);
   }
 
@@ -243,8 +244,33 @@ const Draw = (() => {
 
   function commit(drawing) {
     remember();
-    store[symbol] = [...list(), drawing];
+    const styled = { color: drawing.color || '#7e9ce6', width: drawing.width || 2, ...drawing };
+    store[symbol] = [...list(), styled];
+    selected = store[symbol].length - 1;
     persist();
+    updateEditor();
+  }
+
+  function updateEditor() {
+    const drawing = list()[selected];
+    const panel = document.getElementById('drawing-properties');
+    if (panel) panel.hidden = !drawing;
+    if (!drawing) return;
+    const colour = document.getElementById('drawing-colour');
+    const width = document.getElementById('drawing-width');
+    if (colour) colour.value = drawing.color || COLOURS[drawing.type] || '#7e9ce6';
+    if (width) width.value = String(drawing.width || 2);
+    const widthLabel = document.getElementById('drawing-width-value');
+    if (widthLabel) widthLabel.textContent = width.value;
+  }
+
+  function updateSelected(patch) {
+    if (selected < 0 || !list()[selected]) return;
+    remember();
+    list()[selected] = { ...list()[selected], ...patch };
+    persist();
+    render();
+    updateEditor();
   }
 
   function down(e) {
@@ -279,6 +305,7 @@ const Draw = (() => {
     } else if (tool === 'move') {
       const found = hit(pos);
       selected = found ? found.i : -1;
+      updateEditor();
       if (found) drag = { ...found, start: pos, before: copy(list()), moved: false };
     }
     render();
@@ -369,6 +396,7 @@ const Draw = (() => {
     if (tool !== 'move') selected = -1;
     svg.classList.toggle('drawing', Boolean(tool));
     onTool(tool, HINTS[tool]);
+    updateEditor();
     render();
   }
 
@@ -399,6 +427,7 @@ const Draw = (() => {
     selected = -1;
     persist();
     render();
+    updateEditor();
   }
 
   function clear() {
@@ -420,6 +449,12 @@ const Draw = (() => {
     svg.addEventListener('pointerup', up);
     svg.addEventListener('pointercancel', up);
     document.getElementById('delete-drawing-btn')?.addEventListener('click', removeSelected);
+    document.getElementById('drawing-colour')?.addEventListener('input', e => updateSelected({ color: e.target.value }));
+    document.getElementById('drawing-width')?.addEventListener('input', e => {
+      updateSelected({ width: Number(e.target.value) });
+      const label = document.getElementById('drawing-width-value');
+      if (label) label.textContent = e.target.value;
+    });
     document.addEventListener('keydown', (e) => { if ((e.key === 'Delete' || e.key === 'Backspace') && selected >= 0 && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) { e.preventDefault(); removeSelected(); } });
     new ResizeObserver(refresh).observe(svg.parentElement);
     // Swiping, zooming and stretching an axis all move the drawings, so watch for it.
