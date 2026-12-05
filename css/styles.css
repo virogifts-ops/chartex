@@ -474,3 +474,52 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
 @media (min-width: 900px) {
   .drawing-tools-toggle { display:none !important; }
 }
+
+
+/* Drawing object manager and expanded object properties */
+.drawing-object-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+.drawing-object-actions button, .drawing-properties select {
+  min-height:32px; padding:5px 7px; border:1px solid var(--border);
+  border-radius:7px; background:var(--bg); color:var(--text); font:inherit; font-size:11px;
+}
+.drawing-objects { grid-column:1/-1; min-width:0; border-top:1px solid var(--border); padding-top:7px; margin-top:3px; }
+.drawing-objects-heading { display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:5px; font-size:11px; color:var(--text-muted); }
+.drawing-object-list { display:flex; flex-direction:column; gap:3px; max-height:150px; overflow:auto; }
+.drawing-object-item { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; min-width:0; padding:6px 8px; border:1px solid transparent; border-radius:7px; background:var(--bg); color:var(--text); text-align:left; font:inherit; font-size:11px; }
+.drawing-object-item.active { border-color:var(--green); background:rgba(169,214,118,.12); }
+.drawing-object-item small { color:var(--text-muted); font-size:9px; }
+.drawing-objects-heading span { font-size:9px; }
+@media (max-width:899px) {
+  #tools .drawing-objects { grid-column:1/-1; }
+  #tools .drawing-object-list { max-height:110px; }
+  #tools .drawing-object-item { min-height:34px; }
+  #tools .drawing-properties select { min-width:95px; }
+}
+
+
+/* Keep the object manager out of the narrow desktop icon rail */
+@media (min-width:900px) {
+  #tools .drawing-objects {
+    position:absolute; z-index:9; left:54px; bottom:8px; width:196px;
+    padding:9px; border:1px solid var(--border); border-radius:11px;
+    background:rgba(20,22,43,.97); box-shadow:0 8px 24px rgba(0,0,0,.35);
+  }
+  #tools .drawing-object-list { max-height:190px; }
+  #tools .drawing-object-item { min-height:32px; }
+  #tools .drawing-properties { left:54px; top:8px; width:196px; }
+  #tools .drawing-properties input[type="text"] {
+    min-width:0; width:100%; padding:6px 8px; border:1px solid var(--border);
+    border-radius:7px; background:var(--bg); color:var(--text); font:inherit; font-size:11px;
+  }
+}
+@media (max-width:899px) {
+  #tools .drawing-objects {
+    position:static; left:auto; bottom:auto; width:auto;
+    padding:7px 0 0; border:0; border-top:1px solid var(--border);
+    border-radius:0; background:transparent; box-shadow:none;
+  }
+  #tools .drawing-properties input[type="text"] {
+    min-width:0; width:100%; padding:6px 8px; border:1px solid var(--border);
+    border-radius:7px; background:var(--bg); color:var(--text); font:inherit; font-size:11px;
+  }
+}

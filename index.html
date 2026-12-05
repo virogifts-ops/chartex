@@ -19,7 +19,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png?v=2" />
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=2" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="css/styles.css?v=20" />
+  <link rel="stylesheet" href="css/styles.css?v=23" />
 </head>
 <body>
   <div class="app-container">
@@ -139,6 +139,8 @@
           <button data-tool="arrow" title="Arrow"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16L16 4M9 4h7v7"/></svg><span>Arrow</span></button>
           <button data-tool="channel" title="Channel"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 13L13 2M7 18L18 7"/></svg><span>Channel</span></button>
           <span class="tool-divider" aria-hidden="true"></span>
+          <button data-tool="ellipse" title="Ellipse"><svg viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="10" rx="7" ry="5"/></svg><span>Ellipse</span></button>
+          <button data-tool="triangle" title="Triangle"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3L18 17H2z"/></svg><span>Triangle</span></button>
           <button data-tool="rect" title="Rectangle"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14v10H3z"/></svg><span>Rectangle</span></button>
           <span class="tool-divider" aria-hidden="true"></span>
           <button data-tool="fib" title="Fibonacci"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 4h16M2 8h16M2 12h16M2 16h16"/></svg><span>Fibonacci</span></button>
@@ -150,8 +152,20 @@
           <div id="drawing-properties" class="drawing-properties" hidden aria-label="Selected drawing properties">
             <label>Colour <input id="drawing-colour" type="color" value="#7e9ce6" /></label>
             <label>Thickness <input id="drawing-width" type="range" min="1" max="8" step="1" value="2" /><output id="drawing-width-value">2</output></label>
+            <label>Line style <select id="drawing-line-style"><option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option></select></label>
+            <label id="drawing-fill-wrap">Fill opacity <input id="drawing-fill-opacity" type="range" min="0" max="60" step="5" value="12" /><output id="drawing-fill-opacity-value">12%</output></label>
+            <label id="drawing-text-wrap" hidden>Text <input id="drawing-text" type="text" maxlength="120" /></label>
+            <div class="drawing-object-actions">
+              <button type="button" id="drawing-duplicate">Duplicate</button>
+              <button type="button" id="drawing-lock">Lock</button>
+              <button type="button" id="drawing-visibility">Hide</button>
+            </div>
             <button type="button" id="delete-selected-object" class="delete-selected-object" title="Delete this drawing" aria-label="Delete this drawing"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5h12M8 5V3h4v2M6 5l1 12h6l1-12"/></svg><span>Delete drawing</span></button>
           </div>
+          <section class="drawing-objects" aria-label="Drawing objects">
+            <div class="drawing-objects-heading"><strong>Objects</strong><span id="drawing-object-empty">No drawings yet</span></div>
+            <div id="drawing-object-list" class="drawing-object-list"></div>
+          </section>
           <button id="clear-btn" title="Clear all drawings"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14M10 3v14"/></svg><span>Clear all</span></button>
           <button id="reset-btn" title="Reset view"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V3h4M17 7V3h-4M3 13v4h4M17 13v4h-4"/></svg><span>Reset view</span></button>
         </div>
@@ -296,7 +310,7 @@
   <script src="js/indicators.js?v=12"></script>
   <script src="js/intervals.js?v=12"></script>
   <script src="js/charts.js?v=12"></script>
-  <script src="js/draw.js?v=16"></script>
+  <script src="js/draw.js?v=18"></script>
   <script src="js/extras.js?v=12"></script>
   <script src="js/menu.js?v=12"></script>
   <script src="js/amount.js?v=12"></script>

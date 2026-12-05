@@ -4,7 +4,7 @@
 const Draw = (() => {
   const NS = 'http://www.w3.org/2000/svg';
   const KEY = 'chartex-drawings';
-  const FIB = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
+  const FIB = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.272, 1.618, 2, 2.618];
 
   let c, svg, onTool;
   let times = [];
@@ -110,8 +110,8 @@ const Draw = (() => {
   }
 
   // How many taps each two-or-more point drawing needs.
-  const NEED = { trend: 2, ray: 2, extended: 2, arrow: 2, rect: 2, fib: 2, measure: 2, channel: 3 };
-  const COLOURS = { hline: '#d9ad6c', vline: '#d9ad6c', rect: '#6fc3c9', channel: '#6fc3c9', fib: '#a592e0', free: '#dcdef2', text: '#dcdef2' };
+  const NEED = { trend: 2, ray: 2, extended: 2, arrow: 2, rect: 2, ellipse: 2, triangle: 3, fib: 2, measure: 2, channel: 3 };
+  const COLOURS = { hline: '#d9ad6c', vline: '#d9ad6c', rect: '#6fc3c9', ellipse: '#6fc3c9', triangle: '#6fc3c9', channel: '#6fc3c9', fib: '#a592e0', free: '#dcdef2', text: '#dcdef2' };
   const FAR = 100; // how many segment lengths a ray runs on for
 
   const along = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
@@ -125,6 +125,12 @@ const Draw = (() => {
     if (!b) return [];
     if (d.type === 'ray') return [[a, along(a, b, FAR)]];
     if (d.type === 'extended') return [[along(a, b, -FAR), along(a, b, FAR)]];
+    if (d.type === 'ellipse' && b) {
+      const cx=(a.x+b.x)/2, cy=(a.y+b.y)/2, rx=Math.abs(b.x-a.x)/2, ry=Math.abs(b.y-a.y)/2;
+      const ring=Array.from({length:48},(_,i)=>({x:cx+rx*Math.cos(i*Math.PI/24),y:cy+ry*Math.sin(i*Math.PI/24)}));
+      return ring.map((p,i)=>[p,ring[(i+1)%ring.length]]);
+    }
+    if (d.type === 'triangle' && b && third) return [[a,b],[b,third],[third,a]];
     if (d.type === 'rect' || d.type === 'measure') {
       const corners = [a, { x: b.x, y: a.y }, b, { x: a.x, y: b.y }];
       return corners.map((p, i) => [p, corners[(i + 1) % 4]]);
@@ -147,12 +153,13 @@ const Draw = (() => {
     const [a, b] = pts;
     const stroke = d.color || COLOURS[d.type] || '#7e9ce6';
     const weight = Number(d.width) || 2;
-    const line = (p, q, extra) => el('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y, stroke, 'stroke-width': weight, 'stroke-linecap':'round', 'stroke-linejoin':'round', ...extra });
+    const dash = d.lineStyle === 'dashed' ? '7 5' : d.lineStyle === 'dotted' ? '2 5' : undefined;
+    const line = (p, q, extra) => el('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y, stroke, 'stroke-width': weight, 'stroke-linecap':'round', 'stroke-linejoin':'round', ...(dash ? {'stroke-dasharray':dash} : {}), ...extra });
 
     if (d.type === 'text') {
       el('text', { x: a.x, y: a.y, fill: stroke, 'font-size': 13 }, d.text);
     } else if (d.type === 'free') {
-      el('polyline', { points: pts.map((p) => `${p.x},${p.y}`).join(' '), stroke, 'stroke-width': weight, 'stroke-linecap':'round', 'stroke-linejoin':'round', fill: 'none' });
+      el('polyline', { points: pts.map((p) => `${p.x},${p.y}`).join(' '), stroke, 'stroke-width': weight, 'stroke-linecap':'round', 'stroke-linejoin':'round', ...(dash ? {'stroke-dasharray':dash} : {}), fill: 'none' });
     } else if (d.type === 'fib' && b) {
       const left = Math.min(a.x, b.x);
       for (const level of FIB) {
@@ -162,10 +169,14 @@ const Draw = (() => {
         el('text', { x: left + 4, y: y - 3, fill: stroke }, `${(level * 100).toFixed(1)}%`);
       }
       line(a, b, { 'stroke-dasharray': '4 4' });
+    } else if (d.type === 'ellipse' && b) {
+      el('ellipse',{cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,rx:Math.abs(b.x-a.x)/2,ry:Math.abs(b.y-a.y)/2,fill:stroke,'fill-opacity':d.fillOpacity??0.12,stroke,'stroke-width':weight,...(dash?{'stroke-dasharray':dash}:{})});
+    } else if (d.type === 'triangle' && b && pts[2]) {
+      el('polygon',{points:pts.slice(0,3).map(p=>`${p.x},${p.y}`).join(' '),fill:stroke,'fill-opacity':d.fillOpacity??0.12,stroke,'stroke-width':weight,...(dash?{'stroke-dasharray':dash}:{})});
     } else if ((d.type === 'rect' || d.type === 'measure') && b) {
       const [from, to] = d.points;
       const colour = d.type === 'rect' ? stroke : to.p >= from.p ? '#a9d676' : '#e57b86';
-      el('rect', { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y), fill: colour, 'fill-opacity': 0.12, stroke: colour, 'stroke-width': weight });
+      el('rect', { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y), fill: colour, 'fill-opacity': d.fillOpacity ?? 0.12, stroke: colour, 'stroke-width': weight, ...(dash ? {'stroke-dasharray':dash} : {}) });
       if (d.type === 'measure') {
         const scale = axis();
         const count = Math.round((b.x - a.x) / scale.step);
@@ -185,10 +196,9 @@ const Draw = (() => {
     }
     // Handles show what can be dragged.
     if (d === list()[selected] || d === draft) {
-      const handles = d.type === 'free' ? [a] : pts;
+      const handles = d.type === 'hline' ? [{x:width/2,y:a.y}] : d.type === 'vline' ? [{x:a.x,y:svg.clientHeight/2}] : d.type === 'free' ? [pts[0],pts[pts.length-1]] : pts;
       handles.forEach((p) => el('circle', {
-        cx: d.type === 'hline' ? width / 2 : p.x, cy: d.type === 'vline' ? svg.clientHeight / 2 : p.y,
-        r: 6, fill: '#14162b', stroke: '#a9d676',
+        cx: p.x, cy: p.y, r: 6, fill: '#14162b', stroke: '#a9d676', 'stroke-width': 1.8,
       }));
     }
   }
@@ -199,7 +209,7 @@ const Draw = (() => {
     // Measured from the container: the library's timeScale().width() is 0 when the time axis is hidden.
     const width = svg.parentElement.clientWidth - c.chart.priceScale('right').width();
     svg.style.width = `${width}px`; // keeps drawings off the price axis
-    list().forEach((d) => shape(d, width));
+    list().forEach((d) => { if (!d.hidden) shape(d, width); });
     if (draft) shape(draft, width);
   }
 
@@ -223,6 +233,7 @@ const Draw = (() => {
     const width = svg.clientWidth;
     for (let i = list().length - 1; i >= 0; i--) {
       const d = list()[i];
+      if (d.hidden) continue;
       const pts = d.points.map(toXY);
       if (pts.some((p) => !p)) continue;
       if (d.type === 'text') {
@@ -230,10 +241,9 @@ const Draw = (() => {
         if (dx > -12 && dx < d.text.length * 7 + 12 && Math.abs(pos.y - pts[0].y + 5) < 18) return { i, handle: null };
         continue;
       }
-      if (!['free', 'hline', 'vline'].includes(d.type)) {
-        const handle = pts.findIndex((p) => Math.hypot(pos.x - p.x, pos.y - p.y) < 20);
-        if (handle >= 0) return { i, handle };
-      }
+      const handles = d.type === 'hline' ? [{x:width/2,y:pts[0].y}] : d.type === 'vline' ? [{x:pts[0].x,y:svg.clientHeight/2}] : d.type === 'free' ? [pts[0],pts[pts.length-1]] : pts;
+      const handle = handles.findIndex((p) => Math.hypot(pos.x - p.x, pos.y - p.y) < 22);
+      if (handle >= 0) return { i, handle: d.type === 'hline' || d.type === 'vline' ? 0 : d.type === 'free' ? (handle === 0 ? 0 : pts.length-1) : handle };
       if (d.type === 'fib' && FIB.some((level) => Math.abs(pos.y - fibY(d, level)) < 10 && pos.x >= Math.min(pts[0].x, pts[1].x))) {
         return { i, handle: null };
       }
@@ -244,7 +254,7 @@ const Draw = (() => {
 
   function commit(drawing) {
     remember();
-    const styled = { color: drawing.color || '#7e9ce6', width: drawing.width || 2, ...drawing };
+    const styled = { color: drawing.color || COLOURS[drawing.type] || '#7e9ce6', width: drawing.width || 2, ...drawing };
     store[symbol] = [...list(), styled];
     selected = store[symbol].length - 1;
     persist();
@@ -255,6 +265,7 @@ const Draw = (() => {
     const drawing = list()[selected];
     const panel = document.getElementById('drawing-properties');
     if (panel) panel.hidden = !drawing;
+    renderObjectList();
     if (!drawing) return;
     const colour = document.getElementById('drawing-colour');
     const width = document.getElementById('drawing-width');
@@ -262,6 +273,69 @@ const Draw = (() => {
     if (width) width.value = String(drawing.width || 2);
     const widthLabel = document.getElementById('drawing-width-value');
     if (widthLabel) widthLabel.textContent = width.value;
+    const lineStyle = document.getElementById('drawing-line-style');
+    if (lineStyle) lineStyle.value = drawing.lineStyle || 'solid';
+    const opacity = document.getElementById('drawing-fill-opacity');
+    if (opacity) opacity.value = String(Math.round((drawing.fillOpacity ?? 0.12) * 100));
+    const opacityLabel = document.getElementById('drawing-fill-opacity-value');
+    if (opacityLabel) opacityLabel.textContent = opacity.value + '%';
+    const textWrap = document.getElementById('drawing-text-wrap');
+    const textInput = document.getElementById('drawing-text');
+    if (textWrap) textWrap.hidden = drawing.type !== 'text';
+    if (textInput && drawing.type === 'text') textInput.value = drawing.text || '';
+    const fillWrap = document.getElementById('drawing-fill-wrap');
+    if (fillWrap) fillWrap.hidden = !['rect','measure','ellipse','triangle'].includes(drawing.type);
+    const lock = document.getElementById('drawing-lock');
+    if (lock) lock.textContent = drawing.locked ? 'Unlock' : 'Lock';
+    const visibility = document.getElementById('drawing-visibility');
+    if (visibility) visibility.textContent = drawing.hidden ? 'Show' : 'Hide';
+  }
+
+  function renderObjectList() {
+    const root = document.getElementById('drawing-object-list');
+    if (!root) return;
+    root.replaceChildren();
+    list().forEach((drawing, index) => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'drawing-object-item' + (index === selected ? ' active' : '');
+      item.dataset.index = String(index);
+      const name = document.createElement('span');
+      name.textContent = (drawing.type || 'Drawing').replace(/^./, c => c.toUpperCase());
+      const state = document.createElement('small');
+      state.textContent = [drawing.hidden ? 'Hidden' : '', drawing.locked ? 'Locked' : ''].filter(Boolean).join(' · ') || 'Visible';
+      item.append(name, state);
+      root.append(item);
+    });
+    const empty = document.getElementById('drawing-object-empty');
+    if (empty) empty.hidden = list().length > 0;
+  }
+
+  function selectObject(index) {
+    selected = Number(index);
+    if (!Number.isInteger(selected) || selected < 0 || selected >= list().length) selected = -1;
+    if (selected >= 0 && tool !== 'move') { tool = 'move'; svg.classList.add('drawing'); onTool('move', HINTS.move); }
+    updateEditor();
+    render();
+  }
+
+  function duplicateSelected() {
+    const drawing = list()[selected];
+    if (!drawing) return;
+    remember();
+    const duplicate = copy(drawing);
+    duplicate.points = duplicate.points.map(p => ({...p, t: p.t + (times[1] - times[0]) * 2}));
+    store[symbol] = [...list(), duplicate];
+    selected = store[symbol].length - 1;
+    persist();
+    updateEditor();
+    render();
+  }
+
+  function toggleSelected(key) {
+    const drawing = list()[selected];
+    if (!drawing) return;
+    updateSelected({ [key]: !drawing[key] });
   }
 
   function updateSelected(patch) {
@@ -281,9 +355,9 @@ const Draw = (() => {
     e.preventDefault();
     svg.setPointerCapture(e.pointerId);
 
-    if (tool === 'rect') {
+    if (tool === 'rect' || tool === 'ellipse') {
       selected = -1;
-      draft = { type: 'rect', points: [point, point] };
+      draft = { type: tool, points: [point, point] };
     } else if (tool === 'hline' || tool === 'vline') {
       commit({ type: tool, points: [point] });
     } else if (tool === 'text') {
@@ -306,7 +380,7 @@ const Draw = (() => {
       const found = hit(pos);
       selected = found ? found.i : -1;
       updateEditor();
-      if (found) drag = { ...found, start: pos, before: copy(list()), moved: false };
+      if (found && !list()[found.i].locked) drag = { ...found, start: pos, before: copy(list()), moved: false };
     }
     render();
   }
@@ -314,7 +388,7 @@ const Draw = (() => {
   function move(e) {
     if (!e.isPrimary) return;
     const pos = local(e);
-    if (draft?.type === 'rect' && e.buttons) {
+    if ((draft?.type === 'rect' || draft?.type === 'ellipse') && e.buttons) {
       const point = snapped(pos.x, pos.y);
       if (point) draft.points = [draft.points[0], point];
       render();
@@ -349,11 +423,12 @@ const Draw = (() => {
   }
 
   function up() {
-    if (draft?.type === 'rect') {
+    if (draft?.type === 'rect' || draft?.type === 'ellipse') {
+      const finishedType = draft.type;
       const [a,b] = draft.points;
       if (a && b && Math.hypot((toXY(a)?.x ?? 0)-(toXY(b)?.x ?? 0),(toXY(a)?.y ?? 0)-(toXY(b)?.y ?? 0)) > 4) commit(draft);
       draft = null;
-      onTool('rect', HINTS.rect);
+      onTool(finishedType, HINTS[finishedType]);
     }
     if (draft?.type === 'free') {
       if (draft.points.length > 1) commit(draft);
@@ -377,6 +452,8 @@ const Draw = (() => {
     arrow: 'Tap the tail, then the head.',
     channel: 'Tap the two ends of one side, then the other side.',
     rect: 'Click and drag from one corner to the opposite corner. Release to finish.',
+    ellipse: 'Click and drag to size an ellipse.',
+    triangle: 'Tap three points to draw a triangle.',
     fib: 'Tap where the move starts, then where it ends.',
     measure: 'Tap where to measure from, then to.',
     text: 'Tap where the note goes.',
@@ -405,6 +482,8 @@ const Draw = (() => {
       symbol = nextSymbol;
       draft = null;
       drag = null;
+      selected = -1;
+      updateEditor();
     }
     times = candles.map((x) => x.time);
     bars = candles;
@@ -415,8 +494,10 @@ const Draw = (() => {
     if (draft) draft = null;
     else if (history[symbol]?.length) {
       store[symbol] = history[symbol].pop();
+      selected = -1;
       persist();
     }
+    updateEditor();
     render();
   }
 
@@ -432,12 +513,14 @@ const Draw = (() => {
 
   function clear() {
     draft = null;
+    selected = -1;
     if (list().length) {
       remember();
       store[symbol] = [];
       persist();
     }
     render();
+    updateEditor();
   }
 
   function init(chart, element, toolChanged) {
@@ -450,12 +533,33 @@ const Draw = (() => {
     svg.addEventListener('pointercancel', up);
     document.getElementById('delete-selected-object')?.addEventListener('click', removeSelected);
     document.getElementById('drawing-colour')?.addEventListener('input', e => updateSelected({ color: e.target.value }));
+    document.getElementById('drawing-line-style')?.addEventListener('change', e => updateSelected({ lineStyle: e.target.value }));
+    document.getElementById('drawing-text')?.addEventListener('change', e => updateSelected({ text: e.target.value.trim().slice(0,120) }));
+    document.getElementById('drawing-fill-opacity')?.addEventListener('input', e => {
+      updateSelected({ fillOpacity: Number(e.target.value) / 100 });
+      const label = document.getElementById('drawing-fill-opacity-value');
+      if (label) label.textContent = e.target.value + '%';
+    });
+    document.getElementById('drawing-duplicate')?.addEventListener('click', duplicateSelected);
+    document.getElementById('drawing-lock')?.addEventListener('click', () => toggleSelected('locked'));
+    document.getElementById('drawing-visibility')?.addEventListener('click', () => toggleSelected('hidden'));
+    document.getElementById('drawing-object-list')?.addEventListener('click', e => {
+      const item = e.target.closest('[data-index]');
+      if (item) selectObject(item.dataset.index);
+    });
     document.getElementById('drawing-width')?.addEventListener('input', e => {
       updateSelected({ width: Number(e.target.value) });
       const label = document.getElementById('drawing-width-value');
       if (label) label.textContent = e.target.value;
     });
-    document.addEventListener('keydown', (e) => { if ((e.key === 'Delete' || e.key === 'Backspace') && selected >= 0 && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) { e.preventDefault(); removeSelected(); } });
+    document.addEventListener('keydown', (e) => {
+      if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selected >= 0) { e.preventDefault(); removeSelected(); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd' && selected >= 0) { e.preventDefault(); duplicateSelected(); }
+      else if (!e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'v') { setTool('move'); }
+    });
+    renderObjectList();
     new ResizeObserver(refresh).observe(svg.parentElement);
     // Swiping, zooming and stretching an axis all move the drawings, so watch for it.
     let last = '';
