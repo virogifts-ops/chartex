@@ -111,7 +111,7 @@ const Draw = (() => {
 
   // How many taps each two-or-more point drawing needs.
   const NEED = { trend: 2, ray: 2, extended: 2, arrow: 2, rect: 2, ellipse: 2, triangle: 3, fib: 2, measure: 2, channel: 3 };
-  const COLOURS = { hline: '#d9ad6c', vline: '#d9ad6c', rect: '#6fc3c9', channel: '#6fc3c9', fib: '#a592e0', free: '#dcdef2', text: '#dcdef2' };
+  const COLOURS = { hline: '#d9ad6c', vline: '#d9ad6c', rect: '#6fc3c9', ellipse: '#6fc3c9', triangle: '#6fc3c9', channel: '#6fc3c9', fib: '#a592e0', free: '#dcdef2', text: '#dcdef2' };
   const FAR = 100; // how many segment lengths a ray runs on for
 
   const along = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
@@ -196,7 +196,7 @@ const Draw = (() => {
     }
     // Handles show what can be dragged.
     if (d === list()[selected] || d === draft) {
-      const handles = d.type === 'hline' ? [{x:width/2,y:a.y}] : d.type === 'vline' ? [{x:a.x,y:svg.clientHeight/2}] : pts;
+      const handles = d.type === 'hline' ? [{x:width/2,y:a.y}] : d.type === 'vline' ? [{x:a.x,y:svg.clientHeight/2}] : d.type === 'free' ? [pts[0],pts[pts.length-1]] : pts;
       handles.forEach((p) => el('circle', {
         cx: p.x, cy: p.y, r: 6, fill: '#14162b', stroke: '#a9d676', 'stroke-width': 1.8,
       }));
@@ -241,9 +241,9 @@ const Draw = (() => {
         if (dx > -12 && dx < d.text.length * 7 + 12 && Math.abs(pos.y - pts[0].y + 5) < 18) return { i, handle: null };
         continue;
       }
-      const handles = d.type === 'hline' ? [{x:width/2,y:pts[0].y}] : d.type === 'vline' ? [{x:pts[0].x,y:svg.clientHeight/2}] : pts;
+      const handles = d.type === 'hline' ? [{x:width/2,y:pts[0].y}] : d.type === 'vline' ? [{x:pts[0].x,y:svg.clientHeight/2}] : d.type === 'free' ? [pts[0],pts[pts.length-1]] : pts;
       const handle = handles.findIndex((p) => Math.hypot(pos.x - p.x, pos.y - p.y) < 22);
-      if (handle >= 0) return { i, handle: d.type === 'hline' || d.type === 'vline' ? 0 : handle };
+      if (handle >= 0) return { i, handle: d.type === 'hline' || d.type === 'vline' ? 0 : d.type === 'free' ? (handle === 0 ? 0 : pts.length-1) : handle };
       if (d.type === 'fib' && FIB.some((level) => Math.abs(pos.y - fibY(d, level)) < 10 && pos.x >= Math.min(pts[0].x, pts[1].x))) {
         return { i, handle: null };
       }
