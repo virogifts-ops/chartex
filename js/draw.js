@@ -147,7 +147,8 @@ const Draw = (() => {
     const [a, b] = pts;
     const stroke = d.color || COLOURS[d.type] || '#7e9ce6';
     const weight = Number(d.width) || 2;
-    const line = (p, q, extra) => el('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y, stroke, 'stroke-width': weight, 'stroke-linecap':'round', 'stroke-linejoin':'round', ...extra });
+    const dash = d.lineStyle === 'dashed' ? '7 5' : d.lineStyle === 'dotted' ? '2 5' : undefined;
+    const line = (p, q, extra) => el('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y, stroke, 'stroke-width': weight, 'stroke-linecap':'round', 'stroke-linejoin':'round', ...(dash ? {'stroke-dasharray':dash} : {}), ...extra });
 
     if (d.type === 'text') {
       el('text', { x: a.x, y: a.y, fill: stroke, 'font-size': 13 }, d.text);
@@ -165,7 +166,7 @@ const Draw = (() => {
     } else if ((d.type === 'rect' || d.type === 'measure') && b) {
       const [from, to] = d.points;
       const colour = d.type === 'rect' ? stroke : to.p >= from.p ? '#a9d676' : '#e57b86';
-      el('rect', { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y), fill: colour, 'fill-opacity': 0.12, stroke: colour, 'stroke-width': weight });
+      el('rect', { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y), fill: colour, 'fill-opacity': d.fillOpacity ?? 0.12, stroke: colour, 'stroke-width': weight, ...(dash ? {'stroke-dasharray':dash} : {}) });
       if (d.type === 'measure') {
         const scale = axis();
         const count = Math.round((b.x - a.x) / scale.step);
@@ -199,7 +200,7 @@ const Draw = (() => {
     // Measured from the container: the library's timeScale().width() is 0 when the time axis is hidden.
     const width = svg.parentElement.clientWidth - c.chart.priceScale('right').width();
     svg.style.width = `${width}px`; // keeps drawings off the price axis
-    list().forEach((d) => shape(d, width));
+    list().forEach((d) => { if (!d.hidden) shape(d, width); });
     if (draft) shape(draft, width);
   }
 
@@ -223,6 +224,7 @@ const Draw = (() => {
     const width = svg.clientWidth;
     for (let i = list().length - 1; i >= 0; i--) {
       const d = list()[i];
+      if (d.hidden) continue;
       const pts = d.points.map(toXY);
       if (pts.some((p) => !p)) continue;
       if (d.type === 'text') {
@@ -262,6 +264,63 @@ const Draw = (() => {
     if (width) width.value = String(drawing.width || 2);
     const widthLabel = document.getElementById('drawing-width-value');
     if (widthLabel) widthLabel.textContent = width.value;
+    const lineStyle = document.getElementById('drawing-line-style');
+    if (lineStyle) lineStyle.value = drawing.lineStyle || 'solid';
+    const opacity = document.getElementById('drawing-fill-opacity');
+    if (opacity) opacity.value = String(Math.round((drawing.fillOpacity ?? 0.12) * 100));
+    const opacityLabel = document.getElementById('drawing-fill-opacity-value');
+    if (opacityLabel) opacityLabel.textContent = opacity.value + '%';
+    const lock = document.getElementById('drawing-lock');
+    if (lock) lock.textContent = drawing.locked ? 'Unlock' : 'Lock';
+    const visibility = document.getElementById('drawing-visibility');
+    if (visibility) visibility.textContent = drawing.hidden ? 'Show' : 'Hide';
+    renderObjectList();
+  }
+
+  function renderObjectList() {
+    const root = document.getElementById('drawing-object-list');
+    if (!root) return;
+    root.replaceChildren();
+    list().forEach((drawing, index) => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'drawing-object-item' + (index === selected ? ' active' : '');
+      item.dataset.index = String(index);
+      const name = document.createElement('span');
+      name.textContent = (drawing.type || 'Drawing').replace(/^./, c => c.toUpperCase());
+      const state = document.createElement('small');
+      state.textContent = [drawing.hidden ? 'Hidden' : '', drawing.locked ? 'Locked' : ''].filter(Boolean).join(' · ') || 'Visible';
+      item.append(name, state);
+      root.append(item);
+    });
+    const empty = document.getElementById('drawing-object-empty');
+    if (empty) empty.hidden = list().length > 0;
+  }
+
+  function selectObject(index) {
+    selected = Number(index);
+    if (!Number.isInteger(selected) || selected < 0 || selected >= list().length) selected = -1;
+    updateEditor();
+    render();
+  }
+
+  function duplicateSelected() {
+    const drawing = list()[selected];
+    if (!drawing) return;
+    remember();
+    const duplicate = copy(drawing);
+    duplicate.points = duplicate.points.map(p => ({...p, t: p.t + (times[1] - times[0]) * 2}));
+    store[symbol] = [...list(), duplicate];
+    selected = store[symbol].length - 1;
+    persist();
+    updateEditor();
+    render();
+  }
+
+  function toggleSelected(key) {
+    const drawing = list()[selected];
+    if (!drawing) return;
+    updateSelected({ [key]: !drawing[key] });
   }
 
   function updateSelected(patch) {
@@ -306,7 +365,7 @@ const Draw = (() => {
       const found = hit(pos);
       selected = found ? found.i : -1;
       updateEditor();
-      if (found) drag = { ...found, start: pos, before: copy(list()), moved: false };
+      if (found && !list()[found.i].locked) drag = { ...found, start: pos, before: copy(list()), moved: false };
     }
     render();
   }
@@ -438,6 +497,7 @@ const Draw = (() => {
       persist();
     }
     render();
+    updateEditor();
   }
 
   function init(chart, element, toolChanged) {
@@ -450,6 +510,19 @@ const Draw = (() => {
     svg.addEventListener('pointercancel', up);
     document.getElementById('delete-selected-object')?.addEventListener('click', removeSelected);
     document.getElementById('drawing-colour')?.addEventListener('input', e => updateSelected({ color: e.target.value }));
+    document.getElementById('drawing-line-style')?.addEventListener('change', e => updateSelected({ lineStyle: e.target.value }));
+    document.getElementById('drawing-fill-opacity')?.addEventListener('input', e => {
+      updateSelected({ fillOpacity: Number(e.target.value) / 100 });
+      const label = document.getElementById('drawing-fill-opacity-value');
+      if (label) label.textContent = e.target.value + '%';
+    });
+    document.getElementById('drawing-duplicate')?.addEventListener('click', duplicateSelected);
+    document.getElementById('drawing-lock')?.addEventListener('click', () => toggleSelected('locked'));
+    document.getElementById('drawing-visibility')?.addEventListener('click', () => toggleSelected('hidden'));
+    document.getElementById('drawing-object-list')?.addEventListener('click', e => {
+      const item = e.target.closest('[data-index]');
+      if (item) selectObject(item.dataset.index);
+    });
     document.getElementById('drawing-width')?.addEventListener('input', e => {
       updateSelected({ width: Number(e.target.value) });
       const label = document.getElementById('drawing-width-value');
