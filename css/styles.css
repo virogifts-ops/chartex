@@ -323,3 +323,17 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
   .gauge-fill { display: none; }
   #sentiment[hidden] { display: none; }
 }
+
+
+/* TradingView-inspired drawing toolbar and selection controls */
+#tools .tool-divider { display:block; flex:0 0 1px; width:22px; height:1px; margin:5px 0; background:var(--border); }
+#tools button { transition:background .15s ease,color .15s ease; }
+#tools button:hover { background:var(--surface); color:var(--text); }
+#tools button.active { background:rgba(169,214,118,.14); color:var(--green); border:1px solid rgba(169,214,118,.35); }
+#tools button:focus-visible { outline:2px solid var(--green); outline-offset:1px; }
+@media (min-width:900px), (orientation:landscape) and (max-height:600px) {
+  #tools { flex-basis:48px; width:48px; padding:8px 4px; gap:3px; background:var(--bg); }
+  #tools button { width:38px; height:36px; flex-basis:36px; border:1px solid transparent; }
+  #tools button svg { width:19px; height:19px; }
+  #tools .tool-divider { width:24px; margin:4px 0; }
+}
