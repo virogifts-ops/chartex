@@ -1,5 +1,5 @@
 // sw.js — lets CharteX install and open offline. Prices are never cached.
-const CACHE = 'chartex-v1';
+const CACHE = 'chartex-v2';
 const LIBRARY = 'https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js';
 const SHELL = [
   './', 'index.html', 'css/styles.css', 'manifest.webmanifest', 'favicon.ico',
@@ -26,7 +26,8 @@ self.addEventListener('fetch', (e) => {
   const own = url.origin === self.location.origin && !url.pathname.includes('/api/');
   if (e.request.method !== 'GET' || !(own || url.href === LIBRARY)) return;
   e.respondWith(
-    fetch(e.request)
+    // 'no-cache' checks with the server rather than trusting the browser's saved copy.
+    fetch(e.request.url, { cache: 'no-cache' })
       .then((res) => {
         if (res.ok) {
           const copy = res.clone();
