@@ -1,7 +1,7 @@
 // Optional Cloudflare Worker: stock proxy for static hosting such as GitHub Pages.
 // Deploy it, then set STOCK_PROXY in js/api.js to the Worker's URL.
 // Set ALLOWED_ORIGIN to your site's origin, e.g. https://yourname.github.io
-const ALLOWED_ORIGIN = '*';
+const ALLOWED_ORIGIN = 'https://virogifts-ops.github.io';
 
 export default {
   async fetch(request) {
