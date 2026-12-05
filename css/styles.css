@@ -337,3 +337,24 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
   #tools button svg { width:19px; height:19px; }
   #tools .tool-divider { width:24px; margin:4px 0; }
 }
+
+
+/* Mobile landscape: prioritise chart width over the ticker rail */
+@media (orientation: landscape) and (max-height: 600px) and (max-width: 899px) {
+  :root { --side: 148px; }
+  .content { grid-template-columns: minmax(0, 1fr) var(--side); }
+  .side { min-width: 0; }
+  .side .search { padding: 3px 5px 6px; gap: 4px; }
+  .side .search input { padding: 7px 8px; font-size: 13px; }
+  .side .search button { padding: 0 7px; font-size: 12px; }
+  .watch-row { padding: 0 5px 6px; gap: 4px; }
+  .watch-row .menu-btn { font-size: 10px; }
+  .watchlist button { padding: 6px 5px; column-gap: 4px; font-size: 11px; }
+  .watchlist .wl-sym { font-size: 11px; }
+  .watchlist .wl-price, .watchlist .wl-chg { font-size: 10px; }
+  .watchlist button { grid-template-columns: minmax(0, 1fr) auto; }
+  .watchlist .wl-sym { grid-row: span 2; }
+  .watchlist .wl-price, .watchlist .wl-chg { grid-column: 2; }
+  .chart-area { min-width: 0; }
+  .chart-area .chart-wrapper { min-width: 0; }
+}
