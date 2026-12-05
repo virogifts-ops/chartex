@@ -413,3 +413,9 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
 @media (orientation: landscape) and (max-height: 600px) and (max-width: 899px) {
   .content:has(.side.tickers-collapsed) { grid-template-columns: minmax(0,1fr) 0; }
 }
+
+
+/* Contextual object delete: one clear action beside selected drawing settings */
+.delete-selected-object { display:flex; align-items:center; justify-content:center; gap:7px; width:100%; min-height:36px; padding:7px 10px; border:1px solid rgba(229,123,134,.35); border-radius:8px; background:rgba(229,123,134,.10); color:#e58b95; font:inherit; font-size:12px; font-weight:600; cursor:pointer; }
+.delete-selected-object svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.delete-selected-object:active { background:rgba(229,123,134,.22); }
