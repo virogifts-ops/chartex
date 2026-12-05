@@ -244,7 +244,7 @@ const Draw = (() => {
 
   function commit(drawing) {
     remember();
-    const styled = { color: drawing.color || '#7e9ce6', width: drawing.width || 2, ...drawing };
+    const styled = { color: drawing.color || COLOURS[drawing.type] || '#7e9ce6', width: drawing.width || 2, ...drawing };
     store[symbol] = [...list(), styled];
     selected = store[symbol].length - 1;
     persist();
@@ -268,6 +268,12 @@ const Draw = (() => {
     if (opacity) opacity.value = String(Math.round((drawing.fillOpacity ?? 0.12) * 100));
     const opacityLabel = document.getElementById('drawing-fill-opacity-value');
     if (opacityLabel) opacityLabel.textContent = opacity.value + '%';
+    const textWrap = document.getElementById('drawing-text-wrap');
+    const textInput = document.getElementById('drawing-text');
+    if (textWrap) textWrap.hidden = drawing.type !== 'text';
+    if (textInput && drawing.type === 'text') textInput.value = drawing.text || '';
+    const fillWrap = document.getElementById('drawing-fill-wrap');
+    if (fillWrap) fillWrap.hidden = !['rect','measure'].includes(drawing.type);
     const lock = document.getElementById('drawing-lock');
     if (lock) lock.textContent = drawing.locked ? 'Unlock' : 'Lock';
     const visibility = document.getElementById('drawing-visibility');
@@ -462,6 +468,8 @@ const Draw = (() => {
       symbol = nextSymbol;
       draft = null;
       drag = null;
+      selected = -1;
+      updateEditor();
     }
     times = candles.map((x) => x.time);
     bars = candles;
@@ -474,6 +482,7 @@ const Draw = (() => {
       store[symbol] = history[symbol].pop();
       persist();
     }
+    updateEditor();
     render();
   }
 
@@ -509,6 +518,7 @@ const Draw = (() => {
     document.getElementById('delete-selected-object')?.addEventListener('click', removeSelected);
     document.getElementById('drawing-colour')?.addEventListener('input', e => updateSelected({ color: e.target.value }));
     document.getElementById('drawing-line-style')?.addEventListener('change', e => updateSelected({ lineStyle: e.target.value }));
+    document.getElementById('drawing-text')?.addEventListener('change', e => updateSelected({ text: e.target.value.trim().slice(0,120) }));
     document.getElementById('drawing-fill-opacity')?.addEventListener('input', e => {
       updateSelected({ fillOpacity: Number(e.target.value) / 100 });
       const label = document.getElementById('drawing-fill-opacity-value');
@@ -527,6 +537,7 @@ const Draw = (() => {
       if (label) label.textContent = e.target.value;
     });
     document.addEventListener('keydown', (e) => { if ((e.key === 'Delete' || e.key === 'Backspace') && selected >= 0 && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) { e.preventDefault(); removeSelected(); } });
+    renderObjectList();
     new ResizeObserver(refresh).observe(svg.parentElement);
     // Swiping, zooming and stretching an axis all move the drawings, so watch for it.
     let last = '';
