@@ -495,3 +495,31 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
   #tools .drawing-object-item { min-height:34px; }
   #tools .drawing-properties select { min-width:95px; }
 }
+
+
+/* Keep the object manager out of the narrow desktop icon rail */
+@media (min-width:900px) {
+  #tools .drawing-objects {
+    position:absolute; z-index:9; left:54px; bottom:8px; width:196px;
+    padding:9px; border:1px solid var(--border); border-radius:11px;
+    background:rgba(20,22,43,.97); box-shadow:0 8px 24px rgba(0,0,0,.35);
+  }
+  #tools .drawing-object-list { max-height:190px; }
+  #tools .drawing-object-item { min-height:32px; }
+  #tools .drawing-properties { left:54px; top:8px; width:196px; }
+  #tools .drawing-properties input[type="text"] {
+    min-width:0; width:100%; padding:6px 8px; border:1px solid var(--border);
+    border-radius:7px; background:var(--bg); color:var(--text); font:inherit; font-size:11px;
+  }
+}
+@media (max-width:899px) {
+  #tools .drawing-objects {
+    position:static; left:auto; bottom:auto; width:auto;
+    padding:7px 0 0; border:0; border-top:1px solid var(--border);
+    border-radius:0; background:transparent; box-shadow:none;
+  }
+  #tools .drawing-properties input[type="text"] {
+    min-width:0; width:100%; padding:6px 8px; border:1px solid var(--border);
+    border-radius:7px; background:var(--bg); color:var(--text); font:inherit; font-size:11px;
+  }
+}
