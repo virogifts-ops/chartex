@@ -15,6 +15,7 @@ const Draw = (() => {
   let tool = null;      // null, 'move' or a drawing type
   let draft = null;     // drawing being created
   let drag = null;      // drawing being moved
+  let selected = -1;    // selected drawing for individual deletion
   const history = {};   // symbol -> earlier snapshots, for undo
   let store = {};
   try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* storage unavailable */ }
@@ -197,7 +198,7 @@ const Draw = (() => {
     // Measured from the container: the library's timeScale().width() is 0 when the time axis is hidden.
     const width = svg.parentElement.clientWidth - c.chart.priceScale('right').width();
     svg.style.width = `${width}px`; // keeps drawings off the price axis
-    list().forEach((d) => shape(d, width));
+    list().forEach((d, i) => { shape(d, width); if (i === selected) { const pts=d.points.map(toXY).filter(Boolean); pts.forEach(p => el('circle',{cx:p.x,cy:p.y,r:7,fill:'#a9d676','fill-opacity':0.18,stroke:'#a9d676','stroke-width':1.5})); } });
     if (draft) shape(draft, width);
   }
 
@@ -254,7 +255,10 @@ const Draw = (() => {
     e.preventDefault();
     svg.setPointerCapture(e.pointerId);
 
-    if (tool === 'hline' || tool === 'vline') {
+    if (tool === 'rect') {
+      selected = -1;
+      draft = { type: 'rect', points: [point, point] };
+    } else if (tool === 'hline' || tool === 'vline') {
       commit({ type: tool, points: [point] });
     } else if (tool === 'text') {
       const text = window.prompt('Note to place on the chart')?.trim().slice(0, 60);
@@ -262,7 +266,7 @@ const Draw = (() => {
     } else if (tool === 'free') {
       draft = { type: 'free', points: [point] };
     } else if (NEED[tool]) {
-      // One tap per point.
+      // Multi-point tools use successive taps; rectangle is drag-to-draw.
       if (!draft) draft = { type: tool, points: [point] };
       else draft = { type: tool, points: [...draft.points, point] };
       if (draft.points.length === NEED[tool]) {
@@ -274,6 +278,7 @@ const Draw = (() => {
       }
     } else if (tool === 'move') {
       const found = hit(pos);
+      selected = found ? found.i : -1;
       if (found) drag = { ...found, start: pos, before: copy(list()), moved: false };
     }
     render();
@@ -282,7 +287,11 @@ const Draw = (() => {
   function move(e) {
     if (!e.isPrimary) return;
     const pos = local(e);
-    if (draft?.type === 'free' && e.buttons) {
+    if (draft?.type === 'rect' && e.buttons) {
+      const point = snapped(pos.x, pos.y);
+      if (point) draft.points = [draft.points[0], point];
+      render();
+    } else if (draft?.type === 'free' && e.buttons) {
       const point = fromXY(pos.x, pos.y);
       if (point) draft.points.push(point);
       render();
@@ -313,6 +322,12 @@ const Draw = (() => {
   }
 
   function up() {
+    if (draft?.type === 'rect') {
+      const [a,b] = draft.points;
+      if (a && b && Math.hypot((toXY(a)?.x ?? 0)-(toXY(b)?.x ?? 0),(toXY(a)?.y ?? 0)-(toXY(b)?.y ?? 0)) > 4) commit(draft);
+      draft = null;
+      onTool('rect', HINTS.rect);
+    }
     if (draft?.type === 'free') {
       if (draft.points.length > 1) commit(draft);
       draft = null;
@@ -334,7 +349,7 @@ const Draw = (() => {
     extended: 'Tap two points the line passes through.',
     arrow: 'Tap the tail, then the head.',
     channel: 'Tap the two ends of one side, then the other side.',
-    rect: 'Tap one corner, then the opposite one.',
+    rect: 'Click and drag from one corner to the opposite corner. Release to finish.',
     fib: 'Tap where the move starts, then where it ends.',
     measure: 'Tap where to measure from, then to.',
     text: 'Tap where the note goes.',
@@ -351,6 +366,7 @@ const Draw = (() => {
     tool = next === tool ? null : next;
     draft = null;
     drag = null;
+    if (tool !== 'move') selected = -1;
     svg.classList.toggle('drawing', Boolean(tool));
     onTool(tool, HINTS[tool]);
     render();
@@ -376,6 +392,15 @@ const Draw = (() => {
     render();
   }
 
+  function removeSelected() {
+    if (selected < 0 || selected >= list().length) return;
+    remember();
+    store[symbol] = list().filter((_, i) => i !== selected);
+    selected = -1;
+    persist();
+    render();
+  }
+
   function clear() {
     draft = null;
     if (list().length) {
@@ -394,6 +419,8 @@ const Draw = (() => {
     svg.addEventListener('pointermove', move);
     svg.addEventListener('pointerup', up);
     svg.addEventListener('pointercancel', up);
+    document.getElementById('delete-drawing-btn')?.addEventListener('click', removeSelected);
+    document.addEventListener('keydown', (e) => { if ((e.key === 'Delete' || e.key === 'Backspace') && selected >= 0 && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) { e.preventDefault(); removeSelected(); } });
     new ResizeObserver(refresh).observe(svg.parentElement);
     // Swiping, zooming and stretching an axis all move the drawings, so watch for it.
     let last = '';
@@ -411,5 +438,5 @@ const Draw = (() => {
     })();
   }
 
-  return { init, cancel, setTool, setContext, refresh, undo, clear, setMagnet, isMagnet: () => magnet };
+  return { init, cancel, setTool, setContext, refresh, undo, clear, removeSelected, setMagnet, isMagnet: () => magnet };
 })();
