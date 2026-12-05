@@ -358,3 +358,21 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
   .chart-area { min-width: 0; }
   .chart-area .chart-wrapper { min-width: 0; }
 }
+
+
+/* Selected drawing inspector */
+.chart-area { position: relative; }
+.drawing-properties {
+  position: absolute; z-index: 8; top: 8px; left: 54px;
+  width: 190px; padding: 10px 12px; display: flex; flex-direction: column; gap: 9px;
+  color: var(--text); background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.32);
+}
+.drawing-properties[hidden] { display: none; }
+.drawing-properties label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-muted); }
+.drawing-properties input[type="color"] { width: 34px; height: 28px; padding: 2px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg); }
+.drawing-properties input[type="range"] { flex: 1; min-width: 60px; accent-color: var(--green); }
+.drawing-properties output { min-width: 12px; text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+@media (orientation: landscape) and (max-height: 600px) {
+  .drawing-properties { left: 50px; top: 6px; width: 170px; padding: 7px 9px; gap: 6px; }
+}
