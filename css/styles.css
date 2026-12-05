@@ -286,3 +286,40 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
   .toolbar { overflow-x: auto; scrollbar-width: none; }
   .toolbar .chip-row { flex: 0 0 auto; overflow: visible; }
 }
+
+
+/* ============ Desktop: fixed-height dashboard, ticker-only scrolling ============ */
+@media (min-width: 900px) {
+  html, body { height: 100%; min-height: 0; overflow: hidden; }
+  .app-container { height: 100dvh; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .topbar { flex: 0 0 56px; min-height: 56px; }
+  .content { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 0; }
+  .main-col { height: 100%; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .side { height: 100%; min-height: 0; top: 0; }
+  .side .watch-row { min-height: 0; }
+  .side .watchlist { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .price-section { flex: 0 0 auto; }
+  .toolbar { flex: 0 0 auto; }
+  .chart-area { flex: 1 1 auto; min-height: 150px; height: auto; overflow: hidden; }
+  .chart-area .chart-wrapper { height: 100%; min-height: 0; }
+  #tools { height: 100%; min-height: 0; }
+  .hint { flex: 0 0 16px; min-height: 16px; }
+  .panel { flex: 0 0 auto; }
+  #rsi-chart, #macd-chart { height: 72px; }
+  .stats-title { flex: 0 0 auto; padding-top: 3px; }
+  .stats { flex: 0 0 auto; padding: 6px 12px; gap: 6px; }
+  .stats div { padding: 7px 10px; }
+  .status { flex: 0 0 auto; min-height: 0; }
+  .dashboard-bottom { flex: 0 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 0.8fr); gap: 8px; padding: 0 12px 8px; align-items: stretch; }
+  .dashboard-bottom .card { margin: 0; max-width: none; min-width: 0; padding: 10px 12px; }
+  .dashboard-bottom .card-row { margin-bottom: 6px; }
+  .dashboard-bottom .holdings-card .note { display: none; }
+  .sentiment-card { display: grid; grid-template-columns: auto minmax(90px, 1fr) auto; align-items: center; column-gap: 10px; }
+  .sentiment-card .card-row { margin: 0; }
+  .sentiment-card small { grid-column: 1 / -1; font-size: 10px; margin-top: 2px; }
+  .sentiment-card #fng { margin: 0; white-space: nowrap; font-size: 14px; }
+  .gauge-track { position: relative; height: 10px; border-radius: 99px; overflow: visible; background: linear-gradient(to right, #e57b86 0%, #dfa070 25%, #d9c878 50%, #a9c98a 75%, #a9d676 100%); }
+  .gauge-marker { position: absolute; top: 50%; left: 0%; width: 3px; height: 18px; border-radius: 3px; background: var(--text); border: 1px solid var(--bg); transform: translate(-50%, -50%); transition: left .6s ease; }
+  .gauge-fill { display: none; }
+  #sentiment[hidden] { display: none; }
+}
