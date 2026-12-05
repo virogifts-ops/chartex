@@ -370,6 +370,9 @@
   // The chart still zooms, because it reads touch events itself.
   document.addEventListener('gesturestart', (e) => e.preventDefault());
 
+  // Registered first, so a failure while building the page can't block it.
+  navigator.serviceWorker?.register('sw.js').catch(() => { /* the app still works without it */ });
+
   // ---------- Init ----------
   function init() {
     state.chart = Charts.create({ price: $('chart'), rsi: $('rsi-chart'), macd: $('macd-chart') });
@@ -415,7 +418,12 @@
     };
     $('edit-btn').onclick = openEditor;
     $('editor').onclose = saveEditor;
-    $('banner-close').onclick = () => { $('banner').hidden = true; };
+    $('banner-close').onclick = () => {
+      $('banner').hidden = true;
+      Extras.clearBadge();
+    };
+    // Clear a badge left over from an earlier visit.
+    Extras.clearBadge();
     loadSentiment();
     setInterval(loadSentiment, 3600_000);
     $('search-form').onsubmit = (e) => {

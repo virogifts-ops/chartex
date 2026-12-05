@@ -1,5 +1,7 @@
 {
   "name": "CharteX",
+  "id": "./",
+  "scope": "./",
   "short_name": "CharteX",
   "start_url": "./",
   "display": "standalone",

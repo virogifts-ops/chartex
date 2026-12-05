@@ -30,28 +30,49 @@ const API = (() => {
   }
 
   // Live 24h stats for several symbols. Reconnects until close() is called.
+  // The wait doubles after each failure, up to a minute, so a rate limit isn't hammered.
   function binanceTickerStream(symbols, onTick) {
-    let ws, timer, closed = false;
+    let ws, timer, failures = 0, closed = false;
     const streams = symbols.map((s) => `${s.toLowerCase()}@miniTicker`).join('/');
     const connect = () => {
+      timer = null;
       ws = new WebSocket(BINANCE_WS + streams);
       ws.onmessage = (e) => {
-        const d = JSON.parse(e.data).data;
-        if (d) onTick({ symbol: d.s, price: +d.c, open: +d.o });
+        let d;
+        try { d = JSON.parse(e.data).data; } catch { return; }
+        if (!d) return;
+        failures = 0; // only real data counts as a working connection
+        onTick({ symbol: d.s, price: +d.c, open: +d.o });
       };
-      ws.onclose = () => { if (!closed) timer = setTimeout(connect, 3000); };
+      ws.onclose = () => {
+        if (closed) return;
+        const wait = Math.min(1000 * 2 ** failures++, 60000);
+        // Random spread so many clients don't reconnect at the same moment.
+        timer = setTimeout(connect, wait * (0.5 + Math.random() / 2));
+      };
     };
+    // Don't sit out a long wait once the network is back.
+    const retryNow = () => {
+      if (!timer) return;
+      clearTimeout(timer);
+      connect();
+    };
+    window.addEventListener('online', retryNow);
     if (symbols.length) connect();
     return {
       close() {
         closed = true;
         clearTimeout(timer);
+        window.removeEventListener('online', retryNow);
         if (ws) ws.close();
       },
     };
   }
 
   async function yahooChart(symbol, range, interval) {
+    if (STOCK_PROXY.startsWith('/') && location.hostname.endsWith('github.io')) {
+      throw new Error('Stocks need the Cloudflare Worker set up first (see the README)');
+    }
     const q = new URLSearchParams({ symbol, range, interval });
     const json = await getJSON(`${STOCK_PROXY}?${q}`);
     const result = json.chart?.result?.[0];

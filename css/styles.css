@@ -153,3 +153,4 @@ html, body, dialog { touch-action: pan-x pan-y; }
 .gauge circle { fill: #fff; }
 .gauge text { fill: var(--text-muted); font-size: 10px; text-anchor: middle; }
 #fng { display: block; text-align: center; font-size: 18px; margin: 8px 0 10px; }
+.card .note { display: block; margin-top: 10px; }

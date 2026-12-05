@@ -1,0 +1,45 @@
+// sw.js — lets CharteX install and open offline. Prices are never cached.
+const CACHE = 'chartex-v1';
+const LIBRARY = 'https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js';
+const SHELL = [
+  './', 'index.html', 'css/styles.css', 'manifest.webmanifest', 'favicon.ico',
+  'img/wordmark.png', 'img/favicon-32.png', 'img/apple-touch-icon.png', 'img/icon-192.png', 'img/icon-512.png',
+  'js/api.js', 'js/indicators.js', 'js/intervals.js', 'js/charts.js', 'js/draw.js', 'js/extras.js', 'js/app.js',
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE)
+    // The chart library is on another site, so a failure there mustn't block installing.
+    .then((c) => c.addAll(SHELL).then(() => c.add(LIBRARY).catch(() => {})))
+    .then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys()
+    .then((keys) => Promise.all(keys.filter((k) => k.startsWith('chartex-') && k !== CACHE).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+// Network first, so updates show straight away; the cache is only for offline.
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url);
+  const own = url.origin === self.location.origin && !url.pathname.includes('/api/');
+  if (e.request.method !== 'GET' || !(own || url.href === LIBRARY)) return;
+  e.respondWith(
+    fetch(e.request)
+      .then((res) => {
+        if (res.ok) {
+          const copy = res.clone();
+          e.waitUntil(caches.open(CACHE).then((c) => c.put(e.request, copy)));
+        }
+        return res;
+      })
+      .catch(async () => (await caches.match(e.request)) || Response.error()),
+  );
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window' })
+    .then((list) => (list[0] ? list[0].focus() : self.clients.openWindow('./'))));
+});
