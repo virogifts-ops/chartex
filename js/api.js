@@ -1,9 +1,11 @@
 // api.js — market data. Crypto: Binance public endpoints. Stocks: Yahoo via a proxy.
 
 const API = (() => {
-  // Yahoo blocks direct browser requests, so stocks go through a proxy.
-  // '/api/yahoo' works with server.py. On static hosting, put your Worker URL here.
-  const STOCK_PROXY = '/api/yahoo';
+  // Yahoo blocks direct browser requests, so stocks go through a proxy:
+  // the Cloudflare Worker on the live site, or server.py when run locally.
+  const STOCK_PROXY = location.hostname.endsWith('github.io')
+    ? 'https://chartex.virogifts.workers.dev/'
+    : '/api/yahoo';
 
   const BINANCE_REST = 'https://data-api.binance.vision/api/v3';
   const BINANCE_WS = 'wss://data-stream.binance.vision/stream?streams=';
@@ -70,9 +72,6 @@ const API = (() => {
   }
 
   async function yahooChart(symbol, range, interval) {
-    if (STOCK_PROXY.startsWith('/') && location.hostname.endsWith('github.io')) {
-      throw new Error('Stocks need the Cloudflare Worker set up first (see the README)');
-    }
     const q = new URLSearchParams({ symbol, range, interval });
     const json = await getJSON(`${STOCK_PROXY}?${q}`);
     const result = json.chart?.result?.[0];

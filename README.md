@@ -30,13 +30,9 @@ python3 server.py
 
 Open http://localhost:8000
 
-## Host on GitHub Pages
+## Stocks on GitHub Pages
 
-Crypto works as is. Stocks need a proxy, because Yahoo blocks direct browser requests:
-
-1. Create a Cloudflare Worker and paste in `worker.js`.
-2. Set `ALLOWED_ORIGIN` in the Worker to your site's origin.
-3. Set `STOCK_PROXY` in `js/api.js` to the Worker's URL.
+Yahoo blocks direct browser requests, so the live site uses the Cloudflare Worker in `worker.js` (settings in `wrangler.jsonc`). Its address is set in `js/api.js`. If you host a copy elsewhere, change that address and `ALLOWED_ORIGIN` in `worker.js`.
 
 ## Notes
 
