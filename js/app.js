@@ -475,7 +475,7 @@
     toolsToggle.onclick = () => setToolsOpen(!chartArea.classList.contains('tools-open'));
     mobileTools.addEventListener('change', () => setToolsOpen(false));
     setToolsOpen(false);
-    $('tools').querySelectorAll('[data-tool]').forEach((b) => { b.onclick = () => Draw.setTool(b.dataset.tool); });
+    $('tools').querySelectorAll('[data-tool]').forEach((b) => { b.onclick = () => { Draw.setTool(b.dataset.tool); if (mobileTools.matches) setToolsOpen(false); }; });
     const showMagnet = () => {
       $('magnet-btn').classList.toggle('active', Draw.isMagnet());
       $('magnet-btn').setAttribute('aria-pressed', Draw.isMagnet());
