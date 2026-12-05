@@ -19,7 +19,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png?v=2" />
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=2" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="css/styles.css?v=15" />
+  <link rel="stylesheet" href="css/styles.css?v=16" />
 </head>
 <body>
   <div class="app-container">
@@ -145,6 +145,10 @@
           <button data-tool="text" title="Text"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5V3h12v2M10 3v14M7 17h6"/></svg><span>Text</span></button>
           <button data-tool="free" title="Freehand"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 15c3-9 5-9 7-4s4 4 9-7"/></svg><span>Freehand</span></button>
           <button id="undo-btn" title="Undo"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h9a5 5 0 010 10h-2"/></svg><span>Undo</span></button>
+          <div id="drawing-properties" class="drawing-properties" hidden aria-label="Selected drawing properties">
+            <label>Colour <input id="drawing-colour" type="color" value="#7e9ce6" /></label>
+            <label>Thickness <input id="drawing-width" type="range" min="1" max="8" step="1" value="2" /><output id="drawing-width-value">2</output></label>
+          </div>
           <button id="delete-drawing-btn" title="Delete selected drawing" aria-label="Delete selected drawing"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M8 5V3h4v2M5 5l1 12h8l1-12"/></svg><span>Delete selected</span></button>
           <button id="clear-btn" title="Clear all drawings"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M8 5V3h4v2M5 5l1 12h8l1-12"/></svg><span>Clear</span></button>
           <button id="reset-btn" title="Reset view"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V3h4M17 7V3h-4M3 13v4h4M17 13v4h-4"/></svg><span>Reset view</span></button>
@@ -290,7 +294,7 @@
   <script src="js/indicators.js?v=12"></script>
   <script src="js/intervals.js?v=12"></script>
   <script src="js/charts.js?v=12"></script>
-  <script src="js/draw.js?v=14"></script>
+  <script src="js/draw.js?v=16"></script>
   <script src="js/extras.js?v=12"></script>
   <script src="js/menu.js?v=12"></script>
   <script src="js/amount.js?v=12"></script>
