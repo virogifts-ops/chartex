@@ -4,7 +4,7 @@
 const Draw = (() => {
   const NS = 'http://www.w3.org/2000/svg';
   const KEY = 'chartex-drawings';
-  const FIB = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
+  const FIB = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.272, 1.618, 2, 2.618];
 
   let c, svg, onTool;
   let times = [];
@@ -153,7 +153,7 @@ const Draw = (() => {
     if (d.type === 'text') {
       el('text', { x: a.x, y: a.y, fill: stroke, 'font-size': 13 }, d.text);
     } else if (d.type === 'free') {
-      el('polyline', { points: pts.map((p) => `${p.x},${p.y}`).join(' '), stroke, 'stroke-width': weight, 'stroke-linecap':'round', 'stroke-linejoin':'round', fill: 'none' });
+      el('polyline', { points: pts.map((p) => `${p.x},${p.y}`).join(' '), stroke, 'stroke-width': weight, 'stroke-linecap':'round', 'stroke-linejoin':'round', ...(dash ? {'stroke-dasharray':dash} : {}), fill: 'none' });
     } else if (d.type === 'fib' && b) {
       const left = Math.min(a.x, b.x);
       for (const level of FIB) {
@@ -186,10 +186,9 @@ const Draw = (() => {
     }
     // Handles show what can be dragged.
     if (d === list()[selected] || d === draft) {
-      const handles = d.type === 'free' ? [a] : pts;
+      const handles = d.type === 'hline' ? [{x:width/2,y:a.y}] : d.type === 'vline' ? [{x:a.x,y:svg.clientHeight/2}] : pts;
       handles.forEach((p) => el('circle', {
-        cx: d.type === 'hline' ? width / 2 : p.x, cy: d.type === 'vline' ? svg.clientHeight / 2 : p.y,
-        r: 6, fill: '#14162b', stroke: '#a9d676',
+        cx: p.x, cy: p.y, r: 6, fill: '#14162b', stroke: '#a9d676', 'stroke-width': 1.8,
       }));
     }
   }
@@ -232,10 +231,9 @@ const Draw = (() => {
         if (dx > -12 && dx < d.text.length * 7 + 12 && Math.abs(pos.y - pts[0].y + 5) < 18) return { i, handle: null };
         continue;
       }
-      if (!['free', 'hline', 'vline'].includes(d.type)) {
-        const handle = pts.findIndex((p) => Math.hypot(pos.x - p.x, pos.y - p.y) < 20);
-        if (handle >= 0) return { i, handle };
-      }
+      const handles = d.type === 'hline' ? [{x:width/2,y:pts[0].y}] : d.type === 'vline' ? [{x:pts[0].x,y:svg.clientHeight/2}] : pts;
+      const handle = handles.findIndex((p) => Math.hypot(pos.x - p.x, pos.y - p.y) < 22);
+      if (handle >= 0) return { i, handle: d.type === 'hline' || d.type === 'vline' ? 0 : handle };
       if (d.type === 'fib' && FIB.some((level) => Math.abs(pos.y - fibY(d, level)) < 10 && pos.x >= Math.min(pts[0].x, pts[1].x))) {
         return { i, handle: null };
       }
