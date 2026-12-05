@@ -5,6 +5,33 @@ const Charts = (() => {
   const GREEN = '#a9d676';
   const AXIS_WIDTH = 72; // same on every chart so the panels line up
 
+  // ---------- Time axis labels ----------
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const pad = (n) => String(n).padStart(2, '0');
+  let intraday = false;
+
+  // Times show in the phone's own time zone. Daily and longer candles are dated in UTC.
+  function parts(time) {
+    const d = new Date(time * 1000);
+    return intraday
+      ? { day: d.getDate(), month: MONTHS[d.getMonth()], year: d.getFullYear(), clock: `${pad(d.getHours())}:${pad(d.getMinutes())}` }
+      : { day: d.getUTCDate(), month: MONTHS[d.getUTCMonth()], year: d.getUTCFullYear(), clock: '' };
+  }
+
+  // type: 0 = year, 1 = month, 2 = day, 3 and 4 = time of day
+  function tickLabel(time, type) {
+    const t = parts(time);
+    if (type === 0) return String(t.year);
+    if (type === 1) return t.month;
+    if (type === 2) return `${t.day} ${t.month}`;
+    return t.clock;
+  }
+
+  function crosshairLabel(time) {
+    const t = parts(time);
+    return intraday ? `${t.day} ${t.month} ${t.clock}` : `${t.day} ${t.month} ${t.year}`;
+  }
+
   function base(container) {
     const guide = {
       color: 'rgba(220,222,242,0.2)',
@@ -13,13 +40,15 @@ const Charts = (() => {
       labelVisible: false,
     };
     return LightweightCharts.createChart(container, {
-      layout: { background: { color: 'transparent' }, textColor: '#8b8fb5' },
+      layout: { background: { color: 'transparent' }, textColor: '#8b8fb5', fontSize: 11 },
+      localization: { timeFormatter: crosshairLabel },
       grid: {
         vertLines: { color: 'rgba(139,143,181,0.14)' },
         horzLines: { color: 'rgba(139,143,181,0.14)' },
       },
       rightPriceScale: { visible: true, borderVisible: false, minimumWidth: AXIS_WIDTH },
-      timeScale: { visible: false, rightOffset: 3 },
+      // A short character length packs the labels, and so the vertical gridlines, closer together.
+      timeScale: { visible: false, rightOffset: 3, tickMarkFormatter: tickLabel, tickMarkMaxCharacterLength: 5 },
       crosshair: { mode: LightweightCharts.CrosshairMode.Magnet, vertLine: guide, horzLine: guide },
       autoSize: true,
       // Vertical swipes still scroll the page.
@@ -34,7 +63,10 @@ const Charts = (() => {
 
   function create(els) {
     const chart = base(els.price);
-    chart.applyOptions({ timeScale: { visible: true, borderVisible: false, secondsVisible: false } });
+    chart.applyOptions({
+      timeScale: { visible: true, borderVisible: true, borderColor: '#363a63', secondsVisible: false },
+      crosshair: { vertLine: { labelVisible: true, labelBackgroundColor: '#363a63' } },
+    });
     const volume = chart.addHistogramSeries({
       priceScaleId: '', priceFormat: { type: 'volume' }, priceLineVisible: false, lastValueVisible: false,
     });
@@ -133,6 +165,7 @@ const Charts = (() => {
   }
 
   function setIntraday(c, on) {
+    intraday = on;
     c.chart.applyOptions({ timeScale: { timeVisible: on } });
   }
 
