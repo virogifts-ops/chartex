@@ -110,7 +110,7 @@ const Draw = (() => {
   }
 
   // How many taps each two-or-more point drawing needs.
-  const NEED = { trend: 2, ray: 2, extended: 2, arrow: 2, rect: 2, fib: 2, measure: 2, channel: 3 };
+  const NEED = { trend: 2, ray: 2, extended: 2, arrow: 2, rect: 2, ellipse: 2, triangle: 3, fib: 2, measure: 2, channel: 3 };
   const COLOURS = { hline: '#d9ad6c', vline: '#d9ad6c', rect: '#6fc3c9', channel: '#6fc3c9', fib: '#a592e0', free: '#dcdef2', text: '#dcdef2' };
   const FAR = 100; // how many segment lengths a ray runs on for
 
@@ -125,6 +125,12 @@ const Draw = (() => {
     if (!b) return [];
     if (d.type === 'ray') return [[a, along(a, b, FAR)]];
     if (d.type === 'extended') return [[along(a, b, -FAR), along(a, b, FAR)]];
+    if (d.type === 'ellipse' && b) {
+      const cx=(a.x+b.x)/2, cy=(a.y+b.y)/2, rx=Math.abs(b.x-a.x)/2, ry=Math.abs(b.y-a.y)/2;
+      const ring=Array.from({length:48},(_,i)=>({x:cx+rx*Math.cos(i*Math.PI/24),y:cy+ry*Math.sin(i*Math.PI/24)}));
+      return ring.map((p,i)=>[p,ring[(i+1)%ring.length]]);
+    }
+    if (d.type === 'triangle' && b && third) return [[a,b],[b,third],[third,a]];
     if (d.type === 'rect' || d.type === 'measure') {
       const corners = [a, { x: b.x, y: a.y }, b, { x: a.x, y: b.y }];
       return corners.map((p, i) => [p, corners[(i + 1) % 4]]);
@@ -163,6 +169,10 @@ const Draw = (() => {
         el('text', { x: left + 4, y: y - 3, fill: stroke }, `${(level * 100).toFixed(1)}%`);
       }
       line(a, b, { 'stroke-dasharray': '4 4' });
+    } else if (d.type === 'ellipse' && b) {
+      el('ellipse',{cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,rx:Math.abs(b.x-a.x)/2,ry:Math.abs(b.y-a.y)/2,fill:stroke,'fill-opacity':d.fillOpacity??0.12,stroke,'stroke-width':weight,...(dash?{'stroke-dasharray':dash}:{})});
+    } else if (d.type === 'triangle' && b && pts[2]) {
+      el('polygon',{points:pts.slice(0,3).map(p=>`${p.x},${p.y}`).join(' '),fill:stroke,'fill-opacity':d.fillOpacity??0.12,stroke,'stroke-width':weight,...(dash?{'stroke-dasharray':dash}:{})});
     } else if ((d.type === 'rect' || d.type === 'measure') && b) {
       const [from, to] = d.points;
       const colour = d.type === 'rect' ? stroke : to.p >= from.p ? '#a9d676' : '#e57b86';
@@ -273,7 +283,7 @@ const Draw = (() => {
     if (textWrap) textWrap.hidden = drawing.type !== 'text';
     if (textInput && drawing.type === 'text') textInput.value = drawing.text || '';
     const fillWrap = document.getElementById('drawing-fill-wrap');
-    if (fillWrap) fillWrap.hidden = !['rect','measure'].includes(drawing.type);
+    if (fillWrap) fillWrap.hidden = !['rect','measure','ellipse','triangle'].includes(drawing.type);
     const lock = document.getElementById('drawing-lock');
     if (lock) lock.textContent = drawing.locked ? 'Unlock' : 'Lock';
     const visibility = document.getElementById('drawing-visibility');
@@ -304,6 +314,7 @@ const Draw = (() => {
   function selectObject(index) {
     selected = Number(index);
     if (!Number.isInteger(selected) || selected < 0 || selected >= list().length) selected = -1;
+    if (selected >= 0 && tool !== 'move') { tool = 'move'; svg.classList.add('drawing'); onTool('move', HINTS.move); }
     updateEditor();
     render();
   }
@@ -440,6 +451,8 @@ const Draw = (() => {
     arrow: 'Tap the tail, then the head.',
     channel: 'Tap the two ends of one side, then the other side.',
     rect: 'Click and drag from one corner to the opposite corner. Release to finish.',
+    ellipse: 'Click and drag to size an ellipse.',
+    triangle: 'Tap three points to draw a triangle.',
     fib: 'Tap where the move starts, then where it ends.',
     measure: 'Tap where to measure from, then to.',
     text: 'Tap where the note goes.',
