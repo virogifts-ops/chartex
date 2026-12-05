@@ -463,6 +463,18 @@
         applyIndicators();
       };
     });
+    const chartArea = $('chart-area');
+    const toolsToggle = $('drawing-tools-toggle');
+    const mobileTools = window.matchMedia('(max-width: 899px)');
+    const setToolsOpen = (open) => {
+      chartArea.classList.toggle('tools-open', open);
+      toolsToggle.setAttribute('aria-expanded', String(open));
+      toolsToggle.querySelector('span').textContent = open ? 'Close tools' : 'Drawing tools';
+      toolsToggle.querySelector('b').textContent = open ? '⌄' : '⌃';
+    };
+    toolsToggle.onclick = () => setToolsOpen(!chartArea.classList.contains('tools-open'));
+    mobileTools.addEventListener('change', () => setToolsOpen(false));
+    setToolsOpen(false);
     $('tools').querySelectorAll('[data-tool]').forEach((b) => { b.onclick = () => Draw.setTool(b.dataset.tool); });
     const showMagnet = () => {
       $('magnet-btn').classList.toggle('active', Draw.isMagnet());
