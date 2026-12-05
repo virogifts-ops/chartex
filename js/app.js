@@ -172,22 +172,34 @@
     $('editor').returnValue = '';
     $('editor-title').textContent = label(symbol);
     $('alert-label').textContent = `Alert price (${currency === 'GBp' ? 'pence' : currency || 'USD'})`;
+    Amount.setup($('input-mode'), $('input-holding'), state.market);
     $('input-holding').value = Extras.holding(key) || '';
     $('input-alert').value = Extras.alertFor(key)?.target || '';
     $('editor').showModal();
   }
 
-  function saveEditor() {
+  async function saveEditor() {
     const { key, symbol } = $('editor').dataset;
     if ($('editor').returnValue !== 'save') return;
     const target = Number($('input-alert').value);
     const price = state.quotes[symbol]?.price;
-    Extras.setHolding(key, Number($('input-holding').value));
+    const entered = Number($('input-holding').value);
+    const mode = $('input-mode').value;
+    let failed = '';
+    try {
+      let quote = state.quotes[symbol];
+      // The live stream may not have sent this coin's price yet.
+      if (!quote && mode !== 'units' && key.startsWith('crypto:')) quote = await API.binanceTicker(symbol);
+      Extras.setHolding(key, entered > 0 ? await Amount.toUnits(entered, mode, quote) : 0);
+    } catch (err) {
+      failed = err.message; // the old holding is kept
+    }
     if (target > 0 && !Number.isFinite(price)) setStatus('No live price yet, so the alert was not changed.', true);
     else {
       Extras.setAlert(key, target, price);
       if (target > 0) Extras.askPermission();
     }
+    if (failed) setStatus(`Holding not changed: ${failed}.`, true);
     renderCard();
   }
 

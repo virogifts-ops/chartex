@@ -15,6 +15,7 @@ A mobile-first dashboard for tracking and charting crypto and stocks. Plain HTML
 - Drawing: horizontal and trend lines, Fibonacci, freehand, drag to edit, magnet snap, undo and clear
 - Drawings are saved per symbol on your device
 - Suggestions as you type for coins and stock tickers
+- Enter holdings as a number of coins or shares, or as a £ or $ value
 - Several named portfolios with totals, daily change and profit or loss, stored on your device
 - Holdings value and price alerts for each symbol (alerts work while the app is open)
 - Crypto priced in BTC, and the Fear & Greed barometer using the alternative.me index

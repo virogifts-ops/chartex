@@ -103,6 +103,7 @@ const Portfolio = (() => {
   function fillForm(market, symbol, amount, cost) {
     $('pf-market').value = market;
     $('pf-symbol').value = opts.label(symbol);
+    Amount.setup($('pf-mode'), $('pf-amount'), market); // saved amounts are units
     $('pf-amount').value = amount;
     $('pf-cost').value = cost || '';
     $('pf-message').textContent = `Editing ${opts.label(symbol)}.`;
@@ -113,17 +114,20 @@ const Portfolio = (() => {
     e.preventDefault();
     const market = $('pf-market').value;
     let symbol = $('pf-symbol').value.trim().toUpperCase();
-    const amount = Number($('pf-amount').value);
+    const entered = Number($('pf-amount').value);
+    const mode = $('pf-mode').value;
     const cost = Number($('pf-cost').value);
     const say = (text) => { $('pf-message').textContent = text; };
     if (!/^[A-Z0-9.^=-]{1,15}$/.test(symbol)) return say('Enter a valid symbol.');
-    if (!(amount > 0)) return say('Enter how much you hold.');
+    if (!(entered > 0)) return say('Enter how much you hold.');
     if (market === 'crypto' && !(symbol.length > 4 && symbol.endsWith('USDT'))) symbol += 'USDT';
 
     say('Checking…');
     const key = `${market}:${symbol}`;
+    let amount;
     try {
       quotes[key] = await fetchQuote(market, symbol);
+      amount = await Amount.toUnits(entered, mode, quotes[key]);
     } catch (err) {
       return say(`Couldn't add ${opts.label(symbol)}: ${err.message}`);
     }
@@ -131,7 +135,8 @@ const Portfolio = (() => {
     Extras.setCost(key, cost);
     $('pf-form').reset();
     $('pf-market').value = market;
-    say(`Saved ${opts.label(symbol)}.`);
+    Amount.setup($('pf-mode'), $('pf-amount'), market);
+    say(`Saved ${amount} ${opts.label(symbol)}.`);
     render();
   }
 
@@ -147,6 +152,7 @@ const Portfolio = (() => {
   function refresh() {
     showPortfolios();
     $('pf-form').reset();
+    Amount.setup($('pf-mode'), $('pf-amount'), 'crypto');
     $('pf-message').textContent = '';
     load();
   }
@@ -155,6 +161,7 @@ const Portfolio = (() => {
     showPortfolios();
     $('pf-message').textContent = '';
     $('pf-form').reset();
+    Amount.setup($('pf-mode'), $('pf-amount'), 'crypto');
     $('portfolio').showModal();
     $('portfolio').scrollTop = 0;
     load();
@@ -189,6 +196,8 @@ const Portfolio = (() => {
     $('pf-market').onchange = () => {
       suggest.close();
       $('pf-symbol').value = '';
+      $('pf-amount').value = '';
+      Amount.setup($('pf-mode'), $('pf-amount'), $('pf-market').value);
     };
     $('pf-form').onsubmit = save;
   }
