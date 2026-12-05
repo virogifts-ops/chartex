@@ -494,6 +494,7 @@ const Draw = (() => {
     if (draft) draft = null;
     else if (history[symbol]?.length) {
       store[symbol] = history[symbol].pop();
+      selected = -1;
       persist();
     }
     updateEditor();
@@ -512,6 +513,7 @@ const Draw = (() => {
 
   function clear() {
     draft = null;
+    selected = -1;
     if (list().length) {
       remember();
       store[symbol] = [];
@@ -550,7 +552,13 @@ const Draw = (() => {
       const label = document.getElementById('drawing-width-value');
       if (label) label.textContent = e.target.value;
     });
-    document.addEventListener('keydown', (e) => { if ((e.key === 'Delete' || e.key === 'Backspace') && selected >= 0 && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) { e.preventDefault(); removeSelected(); } });
+    document.addEventListener('keydown', (e) => {
+      if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selected >= 0) { e.preventDefault(); removeSelected(); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd' && selected >= 0) { e.preventDefault(); duplicateSelected(); }
+      else if (!e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'v') { setTool('move'); }
+    });
     renderObjectList();
     new ResizeObserver(refresh).observe(svg.parentElement);
     // Swiping, zooming and stretching an axis all move the drawings, so watch for it.
