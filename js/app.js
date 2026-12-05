@@ -413,6 +413,20 @@
       save();
       renderControls();
     };
+    Menu.init({
+      label,
+      onReorder(market, list) {
+        state.lists[market] = list;
+        save();
+        if (market === state.market) renderWatchlist();
+      },
+      onPick(market, symbol) {
+        state.selected[market] = symbol;
+        if (market === state.market) select(symbol);
+        else switchMarket(market);
+      },
+    });
+    $('menu-btn').onclick = () => Menu.open(state.lists, state.selected);
     $('remove-btn').onclick = removeCurrent;
     $('ratio-btn').onclick = () => {
       state.ratio = !state.ratio;

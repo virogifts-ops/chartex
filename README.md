@@ -6,6 +6,7 @@ A mobile-first dashboard for tracking and charting crypto and stocks. Plain HTML
 
 - Live crypto prices from Binance (WebSocket)
 - Stock prices from Yahoo Finance, refreshed every minute
+- Side menu to reorder watchlists by dragging
 - Editable watchlists, saved in your browser
 - Line and candlestick charts with candle sizes from 1 minute to 3 years
 - Swipe to scroll, pinch to zoom
