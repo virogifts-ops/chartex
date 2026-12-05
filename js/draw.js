@@ -8,6 +8,9 @@ const Draw = (() => {
 
   let c, svg, onTool;
   let times = [];
+  let bars = [];        // the candles on the chart, for snapping
+  let magnet = true;
+  try { magnet = localStorage.getItem('chartex-magnet') !== 'off'; } catch { /* storage unavailable */ }
   let symbol = '';
   let tool = null;      // null | 'hline' | 'trend' | 'fib' | 'free' | 'move'
   let draft = null;     // drawing being created
@@ -63,6 +66,38 @@ const Draw = (() => {
     const logical = (x - a.x0) / a.step;
     const i = Math.max(0, Math.min(times.length - 2, Math.floor(logical)));
     return { t: times[i] + (logical - i) * (times[i + 1] - times[i]), p };
+  }
+
+  // ---------- Magnet ----------
+  const REACH = 18; // pixels
+
+  // The nearest candle price to a screen position, or null if none is close.
+  function nearest(x, y) {
+    const a = axis();
+    if (!magnet || !a) return null;
+    const centre = Math.round((x - a.x0) / a.step);
+    const span = Math.ceil(REACH / Math.abs(a.step));
+    const keys = c.type === 'candles' ? ['open', 'high', 'low', 'close'] : ['close']; // only what's visible
+    let best = null;
+    for (let i = Math.max(0, centre - span); i <= Math.min(bars.length - 1, centre + span); i++) {
+      for (const key of keys) {
+        const py = series().priceToCoordinate(bars[i][key]);
+        if (py === null) continue;
+        const px = a.x0 + i * a.step;
+        const distance = Math.hypot(px - x, py - y);
+        if (distance <= REACH && (!best || distance < best.distance)) {
+          best = { distance, dx: px - x, dy: py - y, point: { t: times[i], p: bars[i][key] } };
+        }
+      }
+    }
+    return best;
+  }
+
+  const snapped = (x, y) => nearest(x, y)?.point || fromXY(x, y);
+
+  function setMagnet(on) {
+    magnet = on;
+    try { localStorage.setItem('chartex-magnet', on ? 'on' : 'off'); } catch { /* storage unavailable */ }
   }
 
   // ---------- Rendering ----------
@@ -162,7 +197,7 @@ const Draw = (() => {
   function down(e) {
     if (!tool || !ready() || !e.isPrimary) return;
     const pos = local(e);
-    const point = fromXY(pos.x, pos.y);
+    const point = tool === 'free' ? fromXY(pos.x, pos.y) : snapped(pos.x, pos.y);
     if (!point) return;
     e.preventDefault();
     svg.setPointerCapture(e.pointerId);
@@ -200,10 +235,21 @@ const Draw = (() => {
       if (!drag.moved && Math.hypot(dx, dy) < 4) return;
       drag.moved = true;
       const original = drag.before[drag.i];
-      const points = original.points.map((point, k) => {
-        if (drag.handle !== null && k !== drag.handle) return point;
+      const moving = (k) => drag.handle === null || k === drag.handle;
+      const targets = original.points.map((point) => {
         const xy = toXY(point);
-        return fromXY(xy.x + dx, xy.y + dy);
+        return { x: xy.x + dx, y: xy.y + dy };
+      });
+      // When a whole line moves, its closest end snaps and the rest follows by the same amount.
+      const snap = original.type === 'free' ? null : targets
+        .filter((_, k) => moving(k))
+        // A horizontal line has no meaningful x, so it snaps near the finger.
+        .map((t) => nearest(original.type === 'hline' ? pos.x : t.x, t.y))
+        .filter(Boolean)
+        .sort((a, b) => a.distance - b.distance)[0];
+      const points = original.points.map((point, k) => {
+        if (!moving(k)) return point;
+        return fromXY(targets[k].x + (snap?.dx || 0), targets[k].y + (snap?.dy || 0));
       });
       if (points.every(Boolean)) list()[drag.i] = { ...original, points };
       render();
@@ -248,6 +294,7 @@ const Draw = (() => {
       drag = null;
     }
     times = candles.map((x) => x.time);
+    bars = candles;
     refresh();
   }
 
@@ -295,5 +342,5 @@ const Draw = (() => {
     })();
   }
 
-  return { init, setTool, setContext, refresh, undo, clear };
+  return { init, setTool, setContext, refresh, undo, clear, setMagnet, isMagnet: () => magnet };
 })();

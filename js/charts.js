@@ -14,7 +14,10 @@ const Charts = (() => {
     };
     return LightweightCharts.createChart(container, {
       layout: { background: { color: 'transparent' }, textColor: '#8b8fb5' },
-      grid: { vertLines: { visible: false }, horzLines: { visible: false } },
+      grid: {
+        vertLines: { color: 'rgba(139,143,181,0.14)' },
+        horzLines: { color: 'rgba(139,143,181,0.14)' },
+      },
       rightPriceScale: { visible: true, borderVisible: false, minimumWidth: AXIS_WIDTH },
       timeScale: { visible: false, rightOffset: 3 },
       crosshair: { mode: LightweightCharts.CrosshairMode.Magnet, vertLine: guide, horzLine: guide },

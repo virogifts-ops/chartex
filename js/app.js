@@ -392,6 +392,15 @@
       };
     });
     $('tools').querySelectorAll('[data-tool]').forEach((b) => { b.onclick = () => Draw.setTool(b.dataset.tool); });
+    const showMagnet = () => {
+      $('magnet-btn').classList.toggle('active', Draw.isMagnet());
+      $('magnet-btn').setAttribute('aria-pressed', Draw.isMagnet());
+    };
+    $('magnet-btn').onclick = () => {
+      Draw.setMagnet(!Draw.isMagnet());
+      showMagnet();
+    };
+    showMagnet();
     $('undo-btn').onclick = Draw.undo;
     $('clear-btn').onclick = Draw.clear;
 

@@ -12,7 +12,7 @@ A mobile-first dashboard for tracking and charting crypto and stocks. Plain HTML
 - Swipe to scroll, pinch to zoom
 - Open, high, low and volume for the latest candle
 - Indicators: volume, SMA 20, EMA 50, Bollinger Bands, RSI, MACD
-- Drawing: horizontal and trend lines, Fibonacci, freehand, drag to edit, undo and clear
+- Drawing: horizontal and trend lines, Fibonacci, freehand, drag to edit, magnet snap, undo and clear
 - Drawings are saved per symbol on your device
 - Holdings value and price alerts for each symbol (alerts work while the app is open)
 - Crypto priced in BTC, and the Fear & Greed barometer using the alternative.me index
