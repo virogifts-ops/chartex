@@ -443,6 +443,7 @@
       startCryptoStream();
       loadChart();
     };
+    Portfolio.init({ label, money: fmtMoney, onClose: renderCard });
     $('edit-btn').onclick = openEditor;
     $('editor').onclose = saveEditor;
     $('banner-close').onclick = () => {

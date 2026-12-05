@@ -173,3 +173,30 @@ html, body, dialog { touch-action: pan-x pan-y; }
   .chart-wrapper { height: calc(100vh - 110px); height: calc(100dvh - 110px); min-height: 200px; }
   .stats { grid-template-columns: repeat(4, 1fr); }
 }
+
+/* ============ Profile and portfolio ============ */
+.profile-btn { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; background: var(--surface); display: flex; align-items: center; justify-content: center; }
+.topbar { justify-content: flex-start; }
+.topbar .tabs { margin-left: auto; }
+#portfolio { width: 100%; max-width: 500px; height: 100%; height: 100dvh; max-height: none; border-radius: 0; background: var(--bg); overflow-y: auto; overscroll-behavior: contain; padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
+.pf-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+#portfolio .pf-head h2 { margin: 0; }
+.pf-head button { padding: 8px; color: var(--text-muted); }
+#portfolio input, #portfolio select { display: block; width: 100%; margin-top: 6px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 11px; font: inherit; font-size: 16px; }
+.pf-total { background: var(--surface); border-radius: 16px; padding: 14px; margin-bottom: 10px; }
+.pf-total span, .pf-total strong, .pf-total small { display: block; }
+.pf-total span { color: var(--text-muted); font-size: 13px; }
+.pf-total strong { font-size: 28px; font-weight: 600; margin: 2px 0 4px; }
+.pf-empty { color: var(--text-muted); font-size: 13px; margin-bottom: 10px; }
+#pf-list { list-style: none; }
+#pf-list li { display: flex; align-items: center; gap: 8px; background: var(--surface); border-radius: 12px; margin-bottom: 6px; }
+.pf-main { flex: 1; text-align: left; padding: 10px 12px; }
+.pf-main b, .pf-main small, .pf-side b, .pf-side small { display: block; font-weight: 500; }
+.pf-side { text-align: right; font-size: 14px; }
+#pf-list small { font-size: 12px; }
+.pf-main small { color: var(--text-muted); }
+.pf-remove { padding: 12px; color: var(--text-muted); }
+#pf-form { border-top: 1px solid var(--border); margin: 16px 0 12px; padding-top: 14px; }
+#pf-form h3 { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+#pf-form .primary { width: 100%; margin-top: 12px; }
+#pf-message { font-size: 13px; margin-top: 8px; min-height: 18px; }

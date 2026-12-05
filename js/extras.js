@@ -2,7 +2,7 @@
 
 const Extras = (() => {
   const KEY = 'chartex-extras';
-  let data = { holdings: {}, alerts: {} };
+  let data = { holdings: {}, alerts: {}, costs: {} };
   try { data = { ...data, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /* storage unavailable */ }
   const persist = () => {
     try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* storage unavailable */ }
@@ -13,9 +13,20 @@ const Extras = (() => {
 
   function setHolding(key, amount) {
     if (amount > 0) data.holdings[key] = amount;
-    else delete data.holdings[key];
+    else {
+      delete data.holdings[key];
+      delete data.costs[key];
+    }
     persist();
   }
+
+  // Average buy price, in the currency the symbol is quoted in.
+  function setCost(key, price) {
+    if (price > 0) data.costs[key] = price;
+    else delete data.costs[key];
+    persist();
+  }
+  const holdings = () => Object.entries(data.holdings).map(([key, amount]) => ({ key, amount, cost: data.costs[key] || 0 }));
 
   // The direction is fixed when the alert is set, from where the price is then.
   function setAlert(key, target, price) {
@@ -65,5 +76,5 @@ const Extras = (() => {
     return { value: Number(item.value), label: item.value_classification };
   }
 
-  return { holding, alertFor, setHolding, setAlert, check, notify, askPermission, clearBadge, fearAndGreed };
+  return { holding, holdings, setCost, alertFor, setHolding, setAlert, check, notify, askPermission, clearBadge, fearAndGreed };
 })();
