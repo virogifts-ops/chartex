@@ -419,3 +419,58 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
 .delete-selected-object { display:flex; align-items:center; justify-content:center; gap:7px; width:100%; min-height:36px; padding:7px 10px; border:1px solid rgba(229,123,134,.35); border-radius:8px; background:rgba(229,123,134,.10); color:#e58b95; font:inherit; font-size:12px; font-weight:600; cursor:pointer; }
 .delete-selected-object svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
 .delete-selected-object:active { background:rgba(229,123,134,.22); }
+
+
+/* Mobile drawing tools: compact floating, collapsible icon palette */
+.drawing-tools-toggle { display:none; }
+@media (max-width: 899px) {
+  .chart-area { position:relative; min-width:0; }
+  .drawing-tools-toggle {
+    display:flex; position:absolute; z-index:11; top:8px; left:8px;
+    align-items:center; gap:8px; min-height:38px; padding:0 12px;
+    border:1px solid var(--border); border-radius:11px;
+    background:rgba(31,34,64,.96); color:var(--text);
+    box-shadow:0 4px 16px rgba(0,0,0,.28); font-size:12px; font-weight:600;
+    touch-action:manipulation;
+  }
+  .drawing-tools-toggle svg { width:17px; height:17px; fill:none; stroke:var(--green); stroke-width:1.8; stroke-linecap:round; }
+  .drawing-tools-toggle b { color:var(--green); font-size:15px; margin-left:2px; }
+  #tools {
+    display:none; position:absolute; z-index:10; top:52px; left:8px;
+    width:min(218px, calc(100% - 16px)); height:auto; max-height:min(70%, 340px);
+    min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain;
+    display:none; grid-template-columns:repeat(3,minmax(0,1fr)); align-content:start;
+    gap:5px; padding:8px; border:1px solid var(--border); border-radius:14px;
+    background:rgba(20,22,43,.97); box-shadow:0 10px 30px rgba(0,0,0,.42);
+    scrollbar-width:thin;
+  }
+  .chart-area.tools-open #tools { display:grid; }
+  #tools button {
+    display:flex; flex:0 0 auto; flex-direction:column; align-items:center; justify-content:center;
+    gap:3px; width:auto; min-width:0; height:52px; padding:5px 2px;
+    border:1px solid transparent; border-radius:9px; background:transparent;
+    color:var(--text-muted); touch-action:manipulation;
+  }
+  #tools button.active { background:rgba(169,214,118,.14); border-color:rgba(169,214,118,.45); color:var(--green); }
+  #tools button svg { display:block; width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+  #tools button span { display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:9px; line-height:1.1; }
+  #tools .tool-divider { display:none; }
+  #tools #magnet-btn { font-size:19px; }
+  #tools .drawing-properties {
+    position:sticky; left:auto; top:auto; grid-column:1/-1; width:100%; max-width:none;
+    padding:9px; margin-top:3px; box-shadow:none;
+  }
+  #tools .drawing-properties label { font-size:11px; }
+  #tools .drawing-properties input[type="color"] { width:38px; height:32px; }
+  #tools .delete-selected-object { min-height:40px; font-size:12px; }
+}
+@media (max-width: 899px) and (orientation: landscape) and (max-height: 600px) {
+  .drawing-tools-toggle { top:6px; left:6px; min-height:34px; }
+  #tools { top:46px; left:6px; width:204px; max-height:calc(100% - 52px); grid-template-columns:repeat(3,minmax(0,1fr)); }
+  #tools button { height:46px; }
+  #tools button svg { width:19px; height:19px; }
+  #tools button span { font-size:8px; }
+}
+@media (min-width: 900px) {
+  .drawing-tools-toggle { display:none !important; }
+}
