@@ -78,27 +78,27 @@ const Draw = (() => {
     if (pts.some((p) => !p)) return;
     const [a, b] = pts;
     if (d.type === 'hline') {
-      el('line', { x1: 0, x2: width, y1: a.y, y2: a.y, stroke: '#ffb020' });
-      el('text', { x: 4, y: a.y - 4, fill: '#ffb020' }, String(+d.points[0].p.toPrecision(6)));
+      el('line', { x1: 0, x2: width, y1: a.y, y2: a.y, stroke: '#d9ad6c' });
+      el('text', { x: 4, y: a.y - 4, fill: '#d9ad6c' }, String(+d.points[0].p.toPrecision(6)));
     } else if (d.type === 'trend' && b) {
-      el('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: '#4c8dff' });
+      el('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: '#7e9ce6' });
     } else if (d.type === 'fib' && b) {
       const left = Math.min(a.x, b.x);
       for (const level of FIB) {
         // 0% sits at the second point (end of the move), 100% at the first.
         const price = d.points[1].p + (d.points[0].p - d.points[1].p) * level;
         const y = series().priceToCoordinate(price);
-        el('line', { x1: left, x2: width, y1: y, y2: y, stroke: '#9b7bff', 'stroke-opacity': 0.7 });
-        el('text', { x: left + 4, y: y - 3, fill: '#9b7bff' }, `${(level * 100).toFixed(1)}%`);
+        el('line', { x1: left, x2: width, y1: y, y2: y, stroke: '#a592e0', 'stroke-opacity': 0.7 });
+        el('text', { x: left + 4, y: y - 3, fill: '#a592e0' }, `${(level * 100).toFixed(1)}%`);
       }
-      el('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: '#9b7bff', 'stroke-dasharray': '4 4' });
+      el('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: '#a592e0', 'stroke-dasharray': '4 4' });
     } else if (d.type === 'free') {
-      el('polyline', { points: pts.map((p) => `${p.x},${p.y}`).join(' '), stroke: '#fff', fill: 'none' });
+      el('polyline', { points: pts.map((p) => `${p.x},${p.y}`).join(' '), stroke: '#dcdef2', fill: 'none' });
     }
     // Handles show what can be dragged.
     if (tool === 'move' || d === draft) {
       const handles = d.type === 'free' ? [a] : pts;
-      handles.forEach((p) => el('circle', { cx: d.type === 'hline' ? width / 2 : p.x, cy: p.y, r: 6, fill: '#000', stroke: '#a3ff12' }));
+      handles.forEach((p) => el('circle', { cx: d.type === 'hline' ? width / 2 : p.x, cy: p.y, r: 6, fill: '#14162b', stroke: '#a9d676' }));
     }
   }
 

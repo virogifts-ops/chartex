@@ -1,19 +1,19 @@
 // charts.js — Lightweight Charts wrapper: price chart, overlays, RSI and MACD panels.
 
 const Charts = (() => {
-  const RED = '#ff4b4b';
-  const GREEN = '#a3ff12';
+  const RED = '#e57b86';
+  const GREEN = '#a9d676';
   const AXIS_WIDTH = 72; // same on every chart so the panels line up
 
   function base(container) {
     const guide = {
-      color: 'rgba(255,255,255,0.2)',
+      color: 'rgba(220,222,242,0.2)',
       width: 1,
       style: LightweightCharts.LineStyle.Dashed,
       labelVisible: false,
     };
     return LightweightCharts.createChart(container, {
-      layout: { background: { color: 'transparent' }, textColor: '#8e8e93' },
+      layout: { background: { color: 'transparent' }, textColor: '#8b8fb5' },
       grid: { vertLines: { visible: false }, horzLines: { visible: false } },
       rightPriceScale: { visible: true, borderVisible: false, minimumWidth: AXIS_WIDTH },
       timeScale: { visible: false, rightOffset: 3 },
@@ -42,23 +42,23 @@ const Charts = (() => {
       borderVisible: false, visible: false,
     });
     const overlays = {
-      sma: thin(chart, '#ffb020'),
-      ema: thin(chart, '#4c8dff'),
-      bbUpper: thin(chart, '#9b7bff'),
-      bbMid: thin(chart, '#5e4b99'),
-      bbLower: thin(chart, '#9b7bff'),
+      sma: thin(chart, '#d9ad6c'),
+      ema: thin(chart, '#7e9ce6'),
+      bbUpper: thin(chart, '#a592e0'),
+      bbMid: thin(chart, '#5d548c'),
+      bbLower: thin(chart, '#a592e0'),
     };
 
     const rsiChart = base(els.rsi);
-    const rsi = thin(rsiChart, '#ff4b8b');
+    const rsi = thin(rsiChart, '#d885b4');
     for (const price of [70, 30]) {
-      rsi.createPriceLine({ price, color: '#48484a', lineWidth: 1, axisLabelVisible: true });
+      rsi.createPriceLine({ price, color: '#363a63', lineWidth: 1, axisLabelVisible: true });
     }
 
     const macdChart = base(els.macd);
     const hist = macdChart.addHistogramSeries({ priceLineVisible: false, lastValueVisible: false });
-    const macd = thin(macdChart, '#4c8dff');
-    const signal = thin(macdChart, '#ffb020');
+    const macd = thin(macdChart, '#7e9ce6');
+    const signal = thin(macdChart, '#d9ad6c');
 
     // The panels follow the price chart when it is swiped or zoomed.
     chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
@@ -90,7 +90,7 @@ const Charts = (() => {
     c.line.setData(points(closes));
     c.candles.setData(data);
     c.volume.setData(data.map((d) => ({
-      time: d.time, value: d.volume, color: d.close >= d.open ? 'rgba(163,255,18,0.3)' : 'rgba(255,75,75,0.3)',
+      time: d.time, value: d.volume, color: d.close >= d.open ? 'rgba(169,214,118,0.28)' : 'rgba(229,123,134,0.28)',
     })));
     if (data.length) {
       const priceFormat = precisionFor(closes[closes.length - 1]);
