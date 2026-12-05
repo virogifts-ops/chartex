@@ -424,10 +424,11 @@ const Draw = (() => {
 
   function up() {
     if (draft?.type === 'rect' || draft?.type === 'ellipse') {
+      const finishedType = draft.type;
       const [a,b] = draft.points;
       if (a && b && Math.hypot((toXY(a)?.x ?? 0)-(toXY(b)?.x ?? 0),(toXY(a)?.y ?? 0)-(toXY(b)?.y ?? 0)) > 4) commit(draft);
       draft = null;
-      onTool(draft?.type || 'rect', HINTS[draft?.type || 'rect']);
+      onTool(finishedType, HINTS[finishedType]);
     }
     if (draft?.type === 'free') {
       if (draft.points.length > 1) commit(draft);
