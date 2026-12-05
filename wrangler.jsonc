@@ -1,6 +1,6 @@
 // Settings for deploying the stock proxy (worker.js) to Cloudflare.
 {
-  "name": "chartex-stocks",
+  "name": "chartex",
   "main": "worker.js",
   "compatibility_date": "2026-12-01"
 }
