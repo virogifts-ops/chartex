@@ -448,7 +448,7 @@ const Draw = (() => {
     svg.addEventListener('pointermove', move);
     svg.addEventListener('pointerup', up);
     svg.addEventListener('pointercancel', up);
-    document.getElementById('delete-drawing-btn')?.addEventListener('click', removeSelected);
+    document.getElementById('delete-selected-object')?.addEventListener('click', removeSelected);
     document.getElementById('drawing-colour')?.addEventListener('input', e => updateSelected({ color: e.target.value }));
     document.getElementById('drawing-width')?.addEventListener('input', e => {
       updateSelected({ width: Number(e.target.value) });
