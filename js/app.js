@@ -373,6 +373,10 @@
   // Registered first, so a failure while building the page can't block it.
   navigator.serviceWorker?.register('sw.js').catch(() => { /* the app still works without it */ });
 
+  // Turning the phone sideways starts at the top, with the header and chart in view.
+  window.matchMedia('(orientation: landscape) and (max-height: 600px)')
+    .addEventListener('change', (e) => { if (e.matches) window.scrollTo(0, 0); });
+
   // ---------- Init ----------
   function init() {
     state.chart = Charts.create({ price: $('chart'), rsi: $('rsi-chart'), macd: $('macd-chart') });
