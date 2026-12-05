@@ -8,15 +8,18 @@ A mobile-first dashboard for tracking and charting crypto and stocks. Plain HTML
 - Stock prices from Yahoo Finance, refreshed every minute
 - Side menu to reorder watchlists by dragging
 - Editable watchlists, saved in your browser
-- Line and candlestick charts with candle sizes from 1 minute to 3 years
+- Line, area, candlestick, bar and Heikin Ashi charts with candle sizes from 1 minute to 3 years
+- Wide layout on computers and sideways phones, with the watchlist on the right and a drawing toolbar on the left
 - Swipe to scroll, pinch to zoom
 - Open, high, low and volume for the latest candle
-- Indicators: volume, SMA 20, EMA 50, Bollinger Bands, RSI, MACD
-- Drawing: horizontal and trend lines, Fibonacci, freehand, drag to edit, magnet snap, undo and clear
+- Indicators: volume, SMA 20, 50 and 200, EMA 20 and 50, Bollinger Bands, RSI, MACD
+- Drawing: horizontal, vertical, trend, ray and extended lines, arrows, channels, rectangles, Fibonacci, measure, text notes, freehand, drag to edit, magnet snap, undo and clear
 - Drawings are saved per symbol on your device
 - Suggestions as you type for coins and stock tickers
-- Enter holdings as a number of coins or shares, or as a £ or $ value
+- Enter holdings as a number of coins or shares, or as a money value
 - Several named portfolios with totals, daily change and profit or loss, stored on your device
+- Choose your currency for holdings and totals
+- Share a portfolio as an image or PDF, with a 1 month, 6 month or 1 year trend
 - Holdings value and price alerts for each symbol (alerts work while the app is open)
 - Crypto priced in BTC, and the Fear & Greed barometer using the alternative.me index
 

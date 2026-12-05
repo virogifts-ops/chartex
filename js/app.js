@@ -15,10 +15,10 @@
   const state = {
     market: saved.market === 'stocks' ? 'stocks' : 'crypto',
     interval: Intervals.ALL[saved.interval] ? saved.interval : '1D',
-    type: saved.type === 'candles' ? 'candles' : 'line',
+    type: ['line', 'area', 'candles', 'bars', 'heikin'].includes(saved.type) ? saved.type : 'line',
     lists: { ...DEFAULTS, ...saved.lists },
     selected: { crypto: 'BTCUSDT', stocks: 'AAPL', ...saved.selected },
-    indicators: { volume: true, sma: false, ema: false, bb: false, rsi: false, macd: false, ...saved.indicators },
+    indicators: { volume: true, sma: false, sma50: false, sma200: false, ema20: false, ema: false, bb: false, rsi: false, macd: false, ...saved.indicators },
     ratio: false,
     quotes: {},      // symbol -> { price, base, currency }
     candles: [],
@@ -79,6 +79,7 @@
         span.textContent = cls === 'wl-sym' ? label(symbol) : '—';
         btn.append(span);
       }
+      btn.title = label(symbol);
       btn.onclick = () => select(symbol);
       return btn;
     }));
@@ -98,6 +99,7 @@
   }
 
   function renderHeader() {
+    renderConverted();
     const symbol = charted();
     const isCrypto = state.market === 'crypto';
     const inBtc = symbol !== current();
@@ -122,6 +124,20 @@
     }
   }
 
+  // The price in the user's own currency, when the market quotes another.
+  function renderConverted() {
+    const symbol = current();
+    const quote = state.quotes[symbol];
+    const price = quote?.price ?? state.candles.at(-1)?.close;
+    const quoted = state.market === 'crypto' ? 'USD' : quote?.currency || state.meta?.currency;
+    let text = '';
+    if (Number.isFinite(price) && quoted && Money.major(1, quoted)[1] !== Money.current() && charted() === symbol) {
+      const value = Money.now(price, quoted);
+      if (value !== null) text = `≈ ${fmtMoney(value, Money.current())}`;
+    }
+    $('converted-price').textContent = text;
+  }
+
   function renderStats() {
     const bar = state.candles.at(-1);
     const currency = charted() !== current() ? 'BTC' : state.quotes[current()]?.currency || state.meta?.currency;
@@ -139,12 +155,20 @@
     const amount = Extras.holding(key);
     const alert = Extras.alertFor(key);
     $('holding-label').textContent = `Holdings · ${Extras.active().name}`;
-    $('holding-value').textContent = amount
-      ? `${amount} ${label(symbol)} · ${quote ? fmtMoney(amount * quote.price, quote.currency) : '—'}`
-      : 'None';
+    // Holdings show as money only, in the user's currency.
+    const value = amount && quote ? Money.now(amount * quote.price, quote.currency) : null;
+    $('holding-value').textContent = amount ? (value === null ? '—' : Money.format(value)) : 'None';
     $('alert-value').textContent = alert
       ? `${alert.above ? 'At or above' : 'At or below'} ${fmtMoney(alert.target, quote?.currency)}`
       : 'None';
+  }
+
+  let toastTimer;
+  function toast(message) {
+    $('toast').textContent = message;
+    $('toast').hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { $('toast').hidden = true; }, 2500);
   }
 
   // Runs on every new quote.
@@ -163,19 +187,34 @@
     if (symbol === current()) renderCard();
   }
 
-  function openEditor() {
+  let editorState; // what the editor opened with, so untouched boxes change nothing
+
+  async function openEditor() {
     const symbol = current();
     const key = `${state.market}:${symbol}`;
-    const currency = state.quotes[symbol]?.currency;
+    const quote = state.quotes[symbol];
+    const currency = quote?.currency;
     $('editor').dataset.key = key;
     $('editor').dataset.symbol = symbol;
     $('editor').returnValue = '';
     $('editor-title').textContent = label(symbol);
     $('alert-label').textContent = `Alert price (${currency === 'GBp' ? 'pence' : currency || 'USD'})`;
     Amount.setup($('input-mode'), $('input-holding'), state.market);
-    $('input-holding').value = Extras.holding(key) || '';
+    $('input-holding').value = '';
     $('input-alert').value = Extras.alertFor(key)?.target || '';
+    const mine = (editorState = { dirty: false });
     $('editor').showModal();
+    const units = Extras.holding(key);
+    if (!units) return;
+    const mode = $('input-mode').value;
+    const select = document.createElement('select');
+    select.append(...[...$('input-mode').options].map((o) => new Option(o.text, o.value)));
+    const box = document.createElement('input');
+    await Amount.show(select, box, units, quote);
+    // Don't overwrite anything typed while the exchange rate was loading.
+    if (mine !== editorState || mine.dirty || $('input-mode').value !== mode) return;
+    $('input-mode').value = select.value;
+    $('input-holding').value = box.value;
   }
 
   async function saveEditor() {
@@ -187,10 +226,12 @@
     const mode = $('input-mode').value;
     let failed = '';
     try {
-      let quote = state.quotes[symbol];
-      // The live stream may not have sent this coin's price yet.
-      if (!quote && mode !== 'units' && key.startsWith('crypto:')) quote = await API.binanceTicker(symbol);
-      Extras.setHolding(key, entered > 0 ? await Amount.toUnits(entered, mode, quote) : 0);
+      if (editorState.dirty) {
+        let quote = state.quotes[symbol];
+        // The live stream may not have sent this coin's price yet.
+        if (!quote && mode !== 'units' && key.startsWith('crypto:')) quote = await API.binanceTicker(symbol);
+        Extras.setHolding(key, entered > 0 ? await Amount.toUnits(entered, mode, quote) : 0);
+      }
     } catch (err) {
       failed = err.message; // the old holding is kept
     }
@@ -200,6 +241,7 @@
       if (target > 0) Extras.askPermission();
     }
     if (failed) setStatus(`Holding not changed: ${failed}.`, true);
+    else toast('Saved');
     renderCard();
   }
 
@@ -223,19 +265,19 @@
     const inMore = [...more.options].some((o) => o.value === state.interval);
     more.value = inMore ? state.interval : '';
     more.classList.toggle('active', inMore);
-    $('type-btn').textContent = state.type === 'line' ? 'Candles' : 'Line';
+    $('type-select').value = state.type;
     $('ratio-btn').hidden = !canRatio();
     $('ratio-btn').classList.toggle('active', state.ratio);
     $('sentiment').hidden = state.market !== 'crypto';
     renderCard();
-    $('search-input').placeholder = state.market === 'crypto' ? 'Add coin, e.g. DOGE' : 'Add ticker, e.g. VOD.L';
+    $('search-input').placeholder = state.market === 'crypto' ? 'Add coin, e.g. DOGE' : 'Add stock, ETF, index, FX';
   }
 
   // ---------- Chart ----------
   function showCandles(keepView = false) {
     Charts.setIntraday(state.chart, /[mh]$/.test(state.interval));
     Charts.setData(state.chart, state.candles, keepView);
-    Draw.setContext(`${state.market}:${charted()}`, state.candles);
+    Draw.setContext(`${state.market}:${charted()}`, Charts.shown(state.chart, state.candles));
   }
 
   function applyIndicators() {
@@ -289,15 +331,32 @@
     }
   }
 
-  // Daily quotes for the stock watchlist.
-  function loadStockQuotes() {
-    state.lists.stocks.forEach(async (symbol) => {
+  // Daily quotes for the stock watchlist, a few at a time. Long lists refresh
+  // less often, so the price service isn't flooded.
+  const fetchedAt = {};
+  let queue = [];
+  let workers = 0;
+
+  async function worker() {
+    workers++;
+    while (queue.length) {
+      const symbol = queue.shift();
       try {
         const { meta } = await API.yahooChart(symbol, '1d', '5m');
         state.quotes[symbol] = { price: meta.price, base: meta.prevClose, currency: meta.currency };
         onQuote('stocks', symbol);
       } catch { /* the row keeps its last value */ }
-    });
+    }
+    workers--;
+  }
+
+  function loadStockQuotes() {
+    const list = state.lists.stocks;
+    const maxAge = Math.max(50, list.length * 3) * 1000;
+    const due = list.filter((s) => !(Date.now() - fetchedAt[s] < maxAge));
+    due.forEach((s) => { fetchedAt[s] = Date.now(); });
+    queue.push(...due);
+    while (workers < Math.min(4, queue.length)) worker();
   }
 
   function startCryptoStream() {
@@ -428,12 +487,11 @@
       Charts.resetView(state.chart, state.candles.length);
       Draw.refresh();
     };
-    $('type-btn').onclick = () => {
-      state.type = state.type === 'line' ? 'candles' : 'line';
+    $('type-select').onchange = (e) => {
+      state.type = e.target.value;
       Charts.setType(state.chart, state.type);
-      Draw.refresh();
+      showCandles(true);
       save();
-      renderControls();
     };
     Menu.init({
       label,
@@ -456,12 +514,26 @@
       startCryptoStream();
       loadChart();
     };
-    Portfolio.init({ label, money: fmtMoney, onClose: renderCard });
+    Portfolio.init({
+      label,
+      toast,
+      onClose: renderCard,
+      onCurrency: () => { renderConverted(); renderCard(); },
+    });
+    Money.onRate(() => { renderConverted(); renderCard(); });
     Suggest.attach($('search-input'), () => state.market, (symbol) => {
       $('search-input').blur();
       addSymbol(symbol);
     });
     $('edit-btn').onclick = openEditor;
+    $('input-holding').oninput = () => { editorState.dirty = true; };
+    // The side watchlist sits under the header, whatever its height.
+    new ResizeObserver(([entry]) => {
+      document.documentElement.style.setProperty('--top', `${entry.target.offsetHeight}px`);
+    }).observe(document.querySelector('.topbar'));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !document.querySelector('dialog[open]')) Draw.cancel();
+    });
     $('editor').onclose = saveEditor;
     $('banner-close').onclick = () => {
       $('banner').hidden = true;

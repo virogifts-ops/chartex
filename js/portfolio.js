@@ -1,12 +1,19 @@
-// portfolio.js — local profile and portfolio. Everything stays on this device.
+// portfolio.js — local profile and portfolios. Everything stays on this device.
 
 const Portfolio = (() => {
   let opts;
-  let quotes = {};   // "market:symbol" -> { price, prev, currency } or { error: true }
+  let quotes = {};   // "market:symbol" -> { price, prev, currency, value, today, gain } or { error: true }
   let request = 0;
+  let editing = null; // { key, units, shown, mode } while changing a saved holding
+  let suggest;
   const $ = (id) => document.getElementById(id);
 
-  let suggest;
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
 
   async function fetchQuote(market, symbol) {
     if (market === 'crypto') {
@@ -17,20 +24,10 @@ const Portfolio = (() => {
     return { price: meta.price, prev: meta.prevClose, currency: meta.currency };
   }
 
-  // London prices come in pence; totals are shown in pounds.
-  const inMajor = (value, currency) => (currency === 'GBp' ? [value / 100, 'GBP'] : [value, currency]);
-  const signed = (n, currency) => `${n >= 0 ? '+' : '−'}${opts.money(Math.abs(n), currency)}`;
-
-  function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-  }
-
+  // ---------- Holdings view ----------
   function render() {
     const holdings = Extras.holdings();
-    const totals = {}; // currency -> { value, today, gain, hasGain }
+    const total = { value: 0, today: 0, gain: 0, hasGain: false, count: 0 };
     let missing = 0;
 
     const rows = holdings.map(({ key, amount, cost }) => {
@@ -39,75 +36,105 @@ const Portfolio = (() => {
       const li = el('li');
       const main = el('button', 'pf-main');
       main.type = 'button';
-      main.append(el('b', '', opts.label(symbol)), el('small', '', `${amount} held`));
-      main.onclick = () => fillForm(market, symbol, amount, cost);
+      const name = el('span', 'pf-name-col');
+      name.append(el('b', '', opts.label(symbol)), el('small', '', market === 'crypto' ? 'Crypto' : 'Stock'));
+      const side = el('span', 'pf-side');
+      main.append(name, side);
+      main.onclick = () => edit(key);
 
-      const side = el('div', 'pf-side');
-      if (q && !q.error) {
-        const value = amount * q.price;
-        const [major, currency] = inMajor(value, q.currency);
-        const total = (totals[currency] ||= { value: 0, today: 0, gain: 0, hasGain: false });
-        total.value += major;
-        if (q.prev > 0) total.today += inMajor(amount * (q.price - q.prev), q.currency)[0];
-        side.append(el('b', '', opts.money(major, currency)));
+      if (q && Number.isFinite(q.value)) {
+        total.value += q.value;
+        total.today += q.today;
+        total.count++;
+        side.append(el('b', '', Money.format(q.value)));
         if (cost > 0) {
-          const [gain] = inMajor(amount * (q.price - cost), q.currency);
-          total.gain += gain;
+          total.gain += q.gain;
           total.hasGain = true;
-          side.append(el('small', gain >= 0 ? 'up' : 'down', `${signed(gain, currency)} (${((q.price / cost - 1) * 100).toFixed(2)}%)`));
+          side.append(el('small', q.gain >= 0 ? 'up' : 'down', `${Money.signed(q.gain)} (${((q.price / cost - 1) * 100).toFixed(2)}%)`));
+        } else {
+          side.append(el('small', q.today >= 0 ? 'up' : 'down', `${Money.signed(q.today)} today`));
         }
       } else {
         missing++;
         side.append(el('small', '', q?.error ? 'No price' : 'Loading…'));
       }
-
-      const remove = el('button', 'pf-remove', '✕');
-      remove.type = 'button';
-      remove.setAttribute('aria-label', `Remove ${opts.label(symbol)}`);
-      remove.onclick = () => {
-        if (!confirm(`Remove ${opts.label(symbol)} from your portfolio?`)) return;
-        Extras.setHolding(key, 0);
-        render();
-      };
-      li.append(main, side, remove);
+      li.append(main);
       return li;
     });
     $('pf-list').replaceChildren(...rows);
 
-    const blocks = Object.entries(totals).map(([currency, t]) => {
+    const blocks = [];
+    if (total.count) {
       const block = el('div', 'pf-total');
-      block.append(el('span', '', `Total value (${currency})`), el('strong', '', opts.money(t.value, currency)));
-      block.append(el('small', t.today >= 0 ? 'up' : 'down', `${signed(t.today, currency)} today`));
-      if (t.hasGain) block.append(el('small', t.gain >= 0 ? 'up' : 'down', `${signed(t.gain, currency)} since you bought`));
-      return block;
-    });
-    if (!holdings.length) blocks.push(el('p', 'pf-empty', 'No holdings yet. Add your first one below.'));
-    else if (missing) blocks.push(el('p', 'pf-empty', `Totals leave out ${missing} without a price.`));
+      block.append(el('span', '', `Total value (${Money.current()})`), el('strong', '', Money.format(total.value)));
+      block.append(el('small', total.today >= 0 ? 'up' : 'down', `${Money.signed(total.today)} today`));
+      if (total.hasGain) block.append(el('small', total.gain >= 0 ? 'up' : 'down', `${Money.signed(total.gain)} since you bought`));
+      blocks.push(block);
+    }
+    if (!holdings.length) blocks.push(el('p', 'pf-empty', 'No holdings in this portfolio yet.'));
+    else if (missing && total.count) blocks.push(el('p', 'pf-empty', `Total leaves out ${missing} without a price.`));
     $('pf-totals').replaceChildren(...blocks);
+    $('pf-export').hidden = !total.count;
   }
 
   async function load() {
     const id = ++request;
     quotes = {};
     render();
-    await Promise.all(Extras.holdings().map(async ({ key }) => {
+    await Promise.all(Extras.holdings().map(async ({ key, amount, cost }) => {
       const [market, symbol] = key.split(':');
       let q;
-      try { q = await fetchQuote(market, symbol); } catch { q = { error: true }; }
+      try {
+        q = await fetchQuote(market, symbol);
+        const unit = await Money.convert(q.price, q.currency);
+        q.value = amount * unit;
+        q.today = q.prev > 0 ? q.value - amount * await Money.convert(q.prev, q.currency) : 0;
+        q.gain = cost > 0 ? q.value - amount * await Money.convert(cost, q.currency) : 0;
+      } catch {
+        q = { error: true };
+      }
       if (id !== request) return;
       quotes[key] = q;
       render();
     }));
   }
 
-  function fillForm(market, symbol, amount, cost) {
+  // ---------- Add and edit ----------
+  function costLabel(market, symbol) {
+    const q = quotes[`${market}:${symbol}`];
+    const unit = market === 'crypto' ? 'USD' : q?.currency === 'GBp' ? 'pence' : q?.currency || (symbol.endsWith('.L') ? 'pence' : 'the share’s currency');
+    $('pf-cost-label').textContent = `Average buy price in ${unit} (optional)`;
+  }
+
+  function blankForm(market = 'crypto') {
+    editing = null;
+    suggest?.close();
+    $('pf-form').reset();
     $('pf-market').value = market;
+    Amount.setup($('pf-mode'), $('pf-amount'), market);
+    $('pf-form-title').textContent = 'Add a holding';
+    $('pf-remove').hidden = true;
+    $('pf-market').disabled = false;
+    $('pf-symbol').disabled = false;
+    $('pf-cost-label').textContent = 'Average buy price (optional)';
+    $('pf-message').textContent = '';
+  }
+
+  async function edit(key) {
+    const [market, symbol] = key.split(':');
+    const { amount, cost } = Extras.holdings().find((h) => h.key === key);
+    showView('add');
+    blankForm(market);
+    $('pf-form-title').textContent = `Edit ${opts.label(symbol)}`;
     $('pf-symbol').value = opts.label(symbol);
-    Amount.setup($('pf-mode'), $('pf-amount'), market); // saved amounts are units
-    $('pf-amount').value = amount;
+    $('pf-market').disabled = true;
+    $('pf-symbol').disabled = true;
+    $('pf-remove').hidden = false;
     $('pf-cost').value = cost || '';
-    $('pf-message').textContent = `Editing ${opts.label(symbol)}.`;
-    $('pf-amount').focus();
+    costLabel(market, symbol);
+    const mine = (editing = { key, units: amount });
+    mine.shown = await Amount.show($('pf-mode'), $('pf-amount'), amount, quotes[key]);
+    mine.mode = $('pf-mode').value;
   }
 
   async function save(e) {
@@ -122,22 +149,39 @@ const Portfolio = (() => {
     if (!(entered > 0)) return say('Enter how much you hold.');
     if (market === 'crypto' && !(symbol.length > 4 && symbol.endsWith('USDT'))) symbol += 'USDT';
 
-    say('Checking…');
+    say('Saving…');
     const key = `${market}:${symbol}`;
-    let amount;
-    try {
-      quotes[key] = await fetchQuote(market, symbol);
-      amount = await Amount.toUnits(entered, mode, quotes[key]);
-    } catch (err) {
-      return say(`Couldn't add ${opts.label(symbol)}: ${err.message}`);
+    // An untouched value keeps the exact number held, whatever the price has done since.
+    const untouched = editing?.key === key && editing.mode === mode && editing.shown === $('pf-amount').value;
+    let amount = editing?.units;
+    if (!untouched) {
+      try {
+        const quote = await fetchQuote(market, symbol);
+        amount = await Amount.toUnits(entered, mode, quote);
+      } catch (err) {
+        return say(`Couldn't save ${opts.label(symbol)}: ${err.message}`);
+      }
     }
     Extras.setHolding(key, amount);
     Extras.setCost(key, cost);
-    $('pf-form').reset();
-    $('pf-market').value = market;
-    Amount.setup($('pf-mode'), $('pf-amount'), market);
-    say(`Saved ${amount} ${opts.label(symbol)}.`);
-    render();
+    $('portfolio').close();
+    opts.toast(`Saved ${opts.label(symbol)} to ${Extras.active().name}`);
+  }
+
+  function remove() {
+    const [, symbol] = editing.key.split(':');
+    if (!confirm(`Remove ${opts.label(symbol)} from this portfolio?`)) return;
+    Extras.setHolding(editing.key, 0);
+    showView('holdings');
+    load();
+  }
+
+  // ---------- Views ----------
+  function showView(name) {
+    for (const section of $('portfolio').querySelectorAll('[data-view]')) section.hidden = section.dataset.view !== name;
+    $('pf-tabs').querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
+    $('pf-tabs').hidden = name === 'export';
+    $('portfolio').scrollTop = 0;
   }
 
   function showPortfolios() {
@@ -148,23 +192,18 @@ const Portfolio = (() => {
     $('pf-delete').hidden = all.length < 2;
   }
 
-  // After switching, creating or deleting a portfolio.
+  // After switching, creating or deleting a portfolio, or changing currency.
   function refresh() {
     showPortfolios();
-    $('pf-form').reset();
-    Amount.setup($('pf-mode'), $('pf-amount'), 'crypto');
-    $('pf-message').textContent = '';
+    blankForm();
     load();
   }
 
   function open() {
-    showPortfolios();
-    $('pf-message').textContent = '';
-    $('pf-form').reset();
-    Amount.setup($('pf-mode'), $('pf-amount'), 'crypto');
+    $('pf-currency').value = Money.current();
+    showView('holdings');
     $('portfolio').showModal();
-    $('portfolio').scrollTop = 0;
-    load();
+    refresh();
   }
 
   function init(options) {
@@ -175,7 +214,16 @@ const Portfolio = (() => {
       request++;
       opts.onClose();
     });
-    $('pf-select').onchange = (e) => { Extras.selectPortfolio(e.target.value); refresh(); };
+    $('pf-tabs').querySelectorAll('button').forEach((b) => {
+      b.onclick = () => {
+        if (b.dataset.tab === 'add') blankForm();
+        showView(b.dataset.tab);
+      };
+    });
+    $('pf-select').onchange = (e) => {
+      Extras.selectPortfolio(e.target.value);
+      refresh();
+    };
     $('pf-new').onclick = () => {
       Extras.addPortfolio();
       refresh();
@@ -190,9 +238,21 @@ const Portfolio = (() => {
     $('pf-name').onblur = showPortfolios; // restores the name if the box was left empty
     $('pf-delete').onclick = () => {
       if (!confirm(`Delete "${Extras.active().name}" and its holdings?`)) return;
-      if (Extras.deletePortfolio()) refresh();
+      if (Extras.deletePortfolio()) {
+        refresh();
+        showView('holdings');
+      }
     };
-    suggest = Suggest.attach($('pf-symbol'), () => $('pf-market').value, () => $('pf-amount').focus());
+    $('pf-currency').replaceChildren(...Money.CODES.map((c) => new Option(c, c)));
+    $('pf-currency').onchange = (e) => {
+      Money.set(e.target.value);
+      refresh();
+      opts.onCurrency();
+    };
+    suggest = Suggest.attach($('pf-symbol'), () => $('pf-market').value, (symbol) => {
+      costLabel($('pf-market').value, symbol);
+      $('pf-amount').focus();
+    });
     $('pf-market').onchange = () => {
       suggest.close();
       $('pf-symbol').value = '';
@@ -200,7 +260,13 @@ const Portfolio = (() => {
       Amount.setup($('pf-mode'), $('pf-amount'), $('pf-market').value);
     };
     $('pf-form').onsubmit = save;
+    $('pf-remove').onclick = remove;
+    $('pf-export').onclick = () => {
+      showView('export');
+      Report.open(opts.label);
+    };
+    $('ex-back').onclick = () => showView('holdings');
   }
 
-  return { init };
+  return { init, fetchQuote };
 })();

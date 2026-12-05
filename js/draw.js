@@ -12,7 +12,7 @@ const Draw = (() => {
   let magnet = true;
   try { magnet = localStorage.getItem('chartex-magnet') !== 'off'; } catch { /* storage unavailable */ }
   let symbol = '';
-  let tool = null;      // null | 'hline' | 'trend' | 'fib' | 'free' | 'move'
+  let tool = null;      // null, 'move' or a drawing type
   let draft = null;     // drawing being created
   let drag = null;      // drawing being moved
   const history = {};   // symbol -> earlier snapshots, for undo
@@ -30,7 +30,7 @@ const Draw = (() => {
   }
 
   // ---------- Time and price <-> pixels ----------
-  const series = () => (c.type === 'candles' ? c.candles : c.line);
+  const series = () => ({ candles: c.candles, heikin: c.candles, bars: c.bars, area: c.area }[c.type] || c.line);
   const ready = () => times.length > 1;
 
   function axis() {
@@ -77,7 +77,7 @@ const Draw = (() => {
     if (!magnet || !a) return null;
     const centre = Math.round((x - a.x0) / a.step);
     const span = Math.ceil(REACH / Math.abs(a.step));
-    const keys = c.type === 'candles' ? ['open', 'high', 'low', 'close'] : ['close']; // only what's visible
+    const keys = ['candles', 'heikin', 'bars'].includes(c.type) ? ['open', 'high', 'low', 'close'] : ['close']; // only what's visible
     let best = null;
     for (let i = Math.max(0, centre - span); i <= Math.min(bars.length - 1, centre + span); i++) {
       for (const key of keys) {
@@ -108,32 +108,86 @@ const Draw = (() => {
     svg.append(node);
   }
 
+  // How many taps each two-or-more point drawing needs.
+  const NEED = { trend: 2, ray: 2, extended: 2, arrow: 2, rect: 2, fib: 2, measure: 2, channel: 3 };
+  const COLOURS = { hline: '#d9ad6c', vline: '#d9ad6c', rect: '#6fc3c9', channel: '#6fc3c9', fib: '#a592e0', free: '#dcdef2', text: '#dcdef2' };
+  const FAR = 100; // how many segment lengths a ray runs on for
+
+  const along = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+
+  // The straight pieces of a drawing, used both to draw it and to find it under a finger.
+  function segments(d, pts, width) {
+    const [a, b, third] = pts;
+    const height = svg.clientHeight;
+    if (d.type === 'hline') return [[{ x: 0, y: a.y }, { x: width, y: a.y }]];
+    if (d.type === 'vline') return [[{ x: a.x, y: 0 }, { x: a.x, y: height }]];
+    if (!b) return [];
+    if (d.type === 'ray') return [[a, along(a, b, FAR)]];
+    if (d.type === 'extended') return [[along(a, b, -FAR), along(a, b, FAR)]];
+    if (d.type === 'rect' || d.type === 'measure') {
+      const corners = [a, { x: b.x, y: a.y }, b, { x: a.x, y: b.y }];
+      return corners.map((p, i) => [p, corners[(i + 1) % 4]]);
+    }
+    if (d.type === 'channel') {
+      if (!third) return [[a, b]];
+      // The second line is parallel, passing through the third point.
+      const dy = b.x === a.x ? 0 : third.y - along(a, b, (third.x - a.x) / (b.x - a.x)).y;
+      return [[a, b], [{ x: a.x, y: a.y + dy }, { x: b.x, y: b.y + dy }]];
+    }
+    if (d.type === 'free') return pts.slice(1).map((p, i) => [pts[i], p]);
+    return [[a, b]]; // trend, arrow, fib
+  }
+
+  const fibY = (d, level) => series().priceToCoordinate(d.points[1].p + (d.points[0].p - d.points[1].p) * level);
+
   function shape(d, width) {
     const pts = d.points.map(toXY);
     if (pts.some((p) => !p)) return;
     const [a, b] = pts;
-    if (d.type === 'hline') {
-      el('line', { x1: 0, x2: width, y1: a.y, y2: a.y, stroke: '#d9ad6c' });
-      el('text', { x: 4, y: a.y - 4, fill: '#d9ad6c' }, String(+d.points[0].p.toPrecision(6)));
-    } else if (d.type === 'trend' && b) {
-      el('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: '#7e9ce6' });
+    const stroke = COLOURS[d.type] || '#7e9ce6';
+    const line = (p, q, extra) => el('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y, stroke, ...extra });
+
+    if (d.type === 'text') {
+      el('text', { x: a.x, y: a.y, fill: stroke, 'font-size': 13 }, d.text);
+    } else if (d.type === 'free') {
+      el('polyline', { points: pts.map((p) => `${p.x},${p.y}`).join(' '), stroke, fill: 'none' });
     } else if (d.type === 'fib' && b) {
       const left = Math.min(a.x, b.x);
       for (const level of FIB) {
         // 0% sits at the second point (end of the move), 100% at the first.
-        const price = d.points[1].p + (d.points[0].p - d.points[1].p) * level;
-        const y = series().priceToCoordinate(price);
-        el('line', { x1: left, x2: width, y1: y, y2: y, stroke: '#a592e0', 'stroke-opacity': 0.7 });
-        el('text', { x: left + 4, y: y - 3, fill: '#a592e0' }, `${(level * 100).toFixed(1)}%`);
+        const y = fibY(d, level);
+        el('line', { x1: left, x2: width, y1: y, y2: y, stroke, 'stroke-opacity': 0.7 });
+        el('text', { x: left + 4, y: y - 3, fill: stroke }, `${(level * 100).toFixed(1)}%`);
       }
-      el('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: '#a592e0', 'stroke-dasharray': '4 4' });
-    } else if (d.type === 'free') {
-      el('polyline', { points: pts.map((p) => `${p.x},${p.y}`).join(' '), stroke: '#dcdef2', fill: 'none' });
+      line(a, b, { 'stroke-dasharray': '4 4' });
+    } else if ((d.type === 'rect' || d.type === 'measure') && b) {
+      const [from, to] = d.points;
+      const colour = d.type === 'rect' ? stroke : to.p >= from.p ? '#a9d676' : '#e57b86';
+      el('rect', { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y), fill: colour, 'fill-opacity': 0.12, stroke: colour });
+      if (d.type === 'measure') {
+        const scale = axis();
+        const count = Math.round((b.x - a.x) / scale.step);
+        const change = to.p - from.p;
+        const percent = from.p ? ` (${(change / from.p * 100).toFixed(2)}%)` : '';
+        el('text', { x: Math.min(a.x, b.x) + 4, y: Math.min(a.y, b.y) - 4, fill: colour, 'font-size': 11 }, `${change >= 0 ? '+' : ''}${+change.toPrecision(5)}${percent} · ${Math.abs(count)} bars`);
+      }
+    } else {
+      segments(d, pts, width).forEach(([p, q]) => line(p, q));
+      if (d.type === 'hline') el('text', { x: 4, y: a.y - 4, fill: stroke }, String(+d.points[0].p.toPrecision(6)));
+      if (d.type === 'arrow' && b) {
+        const angle = Math.atan2(b.y - a.y, b.x - a.x);
+        for (const side of [-1, 1]) {
+          line(b, { x: b.x - 10 * Math.cos(angle + side * 0.45), y: b.y - 10 * Math.sin(angle + side * 0.45) });
+        }
+      }
     }
     // Handles show what can be dragged.
     if (tool === 'move' || d === draft) {
       const handles = d.type === 'free' ? [a] : pts;
-      handles.forEach((p) => el('circle', { cx: d.type === 'hline' ? width / 2 : p.x, cy: p.y, r: 6, fill: '#14162b', stroke: '#a9d676' }));
+      handles.forEach((p) => el('circle', {
+        cx: d.type === 'hline' ? width / 2 : p.x, cy: d.type === 'vline' ? svg.clientHeight / 2 : p.y,
+        r: 6, fill: '#14162b', stroke: '#a9d676',
+      }));
     }
   }
 
@@ -164,26 +218,24 @@ const Draw = (() => {
 
   // Finds the drawing under a finger. handle = index of one end point, or null for the whole shape.
   function hit(pos) {
+    const width = svg.clientWidth;
     for (let i = list().length - 1; i >= 0; i--) {
       const d = list()[i];
       const pts = d.points.map(toXY);
       if (pts.some((p) => !p)) continue;
-      if (d.type === 'hline') {
-        if (Math.abs(pos.y - pts[0].y) < 18) return { i, handle: null };
+      if (d.type === 'text') {
+        const dx = pos.x - pts[0].x;
+        if (dx > -12 && dx < d.text.length * 7 + 12 && Math.abs(pos.y - pts[0].y + 5) < 18) return { i, handle: null };
         continue;
       }
-      if (d.type !== 'free') {
+      if (!['free', 'hline', 'vline'].includes(d.type)) {
         const handle = pts.findIndex((p) => Math.hypot(pos.x - p.x, pos.y - p.y) < 20);
         if (handle >= 0) return { i, handle };
       }
-      if (d.type === 'fib') {
-        const onLevel = FIB.some((level) => {
-          const y = series().priceToCoordinate(d.points[1].p + (d.points[0].p - d.points[1].p) * level);
-          return Math.abs(pos.y - y) < 10 && pos.x >= Math.min(pts[0].x, pts[1].x);
-        });
-        if (onLevel) return { i, handle: null };
+      if (d.type === 'fib' && FIB.some((level) => Math.abs(pos.y - fibY(d, level)) < 10 && pos.x >= Math.min(pts[0].x, pts[1].x))) {
+        return { i, handle: null };
       }
-      if (pts.some((p, k) => k > 0 && distToSegment(pos, pts[k - 1], p) < 16)) return { i, handle: null };
+      if (segments(d, pts, width).some(([p, q]) => distToSegment(pos, p, q) < 16)) return { i, handle: null };
     }
     return null;
   }
@@ -202,19 +254,23 @@ const Draw = (() => {
     e.preventDefault();
     svg.setPointerCapture(e.pointerId);
 
-    if (tool === 'hline') {
-      commit({ type: 'hline', points: [point] });
+    if (tool === 'hline' || tool === 'vline') {
+      commit({ type: tool, points: [point] });
+    } else if (tool === 'text') {
+      const text = window.prompt('Note to place on the chart')?.trim().slice(0, 60);
+      if (text) commit({ type: 'text', points: [point], text });
     } else if (tool === 'free') {
       draft = { type: 'free', points: [point] };
-    } else if (tool === 'trend' || tool === 'fib') {
-      // Two taps: start, then end.
-      if (!draft) {
-        draft = { type: tool, points: [point] };
-        onTool(tool, 'Now tap the end point.');
-      } else {
-        commit({ type: tool, points: [draft.points[0], point] });
+    } else if (NEED[tool]) {
+      // One tap per point.
+      if (!draft) draft = { type: tool, points: [point] };
+      else draft = { type: tool, points: [...draft.points, point] };
+      if (draft.points.length === NEED[tool]) {
+        commit(draft);
         draft = null;
         onTool(tool);
+      } else {
+        onTool(tool, draft.points.length === 1 ? 'Now tap the second point.' : 'Tap to set the channel width.');
       }
     } else if (tool === 'move') {
       const found = hit(pos);
@@ -241,7 +297,7 @@ const Draw = (() => {
         return { x: xy.x + dx, y: xy.y + dy };
       });
       // When a whole line moves, its closest end snaps and the rest follows by the same amount.
-      const snap = original.type === 'free' ? null : targets
+      const snap = original.type === 'free' || original.type === 'text' ? null : targets
         .filter((_, k) => moving(k))
         // A horizontal line has no meaningful x, so it snaps near the finger.
         .map((t) => nearest(original.type === 'hline' ? pos.x : t.x, t.y))
@@ -272,11 +328,24 @@ const Draw = (() => {
   // ---------- Public ----------
   const HINTS = {
     hline: 'Tap the chart to place a horizontal line.',
+    vline: 'Tap the chart to place a vertical line.',
     trend: 'Tap the start point.',
+    ray: 'Tap the start, then a point it passes through.',
+    extended: 'Tap two points the line passes through.',
+    arrow: 'Tap the tail, then the head.',
+    channel: 'Tap the two ends of one side, then the other side.',
+    rect: 'Tap one corner, then the opposite one.',
     fib: 'Tap where the move starts, then where it ends.',
+    measure: 'Tap where to measure from, then to.',
+    text: 'Tap where the note goes.',
     free: 'Draw with your finger.',
-    move: 'Drag a line, or one of its end points.',
+    move: 'Drag a drawing, or one of its end points.',
   };
+
+  // Stops using the current tool.
+  function cancel() {
+    if (tool) setTool(tool);
+  }
 
   function setTool(next) {
     tool = next === tool ? null : next;
@@ -342,5 +411,5 @@ const Draw = (() => {
     })();
   }
 
-  return { init, setTool, setContext, refresh, undo, clear, setMagnet, isMagnet: () => magnet };
+  return { init, cancel, setTool, setContext, refresh, undo, clear, setMagnet, isMagnet: () => magnet };
 })();

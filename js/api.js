@@ -54,6 +54,14 @@ const API = (() => {
   // Live 24h stats for several symbols. Reconnects until close() is called.
   // The wait doubles after each failure, up to a minute, so a rate limit isn't hammered.
   function binanceTickerStream(symbols, onTick) {
+    // Long watchlists are spread over several connections.
+    const groups = [];
+    for (let i = 0; i < symbols.length; i += 150) groups.push(symbols.slice(i, i + 150));
+    const streams = groups.map((group) => oneStream(group, onTick));
+    return { close: () => streams.forEach((s) => s.close()) };
+  }
+
+  function oneStream(symbols, onTick) {
     let ws, timer, failures = 0, closed = false;
     const streams = symbols.map((s) => `${s.toLowerCase()}@miniTicker`).join('/');
     const connect = () => {

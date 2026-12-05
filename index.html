@@ -19,7 +19,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png?v=2" />
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=2" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="css/styles.css?v=11" />
+  <link rel="stylesheet" href="css/styles.css?v=12" />
 </head>
 <body>
   <div class="app-container">
@@ -35,6 +35,7 @@
     </header>
 
     <main class="content">
+      <aside class="side">
       <form class="search" id="search-form">
         <input id="search-input" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" aria-label="Symbol" />
         <button type="submit">Add</button>
@@ -46,6 +47,9 @@
         </button>
         <div class="watchlist" id="watchlist"></div>
       </div>
+      </aside>
+
+      <div class="main-col">
 
       <section class="price-section">
         <div class="asset-row">
@@ -60,8 +64,10 @@
           <span id="change-text">—</span>
           <span class="period-label" id="period-label"></span>
         </div>
+        <div class="converted" id="converted-price"></div>
       </section>
 
+      <div class="toolbar">
       <section class="chart-controls">
         <div class="timeframes" id="timeframes">
           <button data-interval="1m">1m</button>
@@ -91,33 +97,53 @@
             </optgroup>
           </select>
         </div>
-        <button class="type-btn" id="type-btn">Candles</button>
+        <select class="type-select" id="type-select" aria-label="Chart type">
+          <option value="line">Line</option>
+          <option value="area">Area</option>
+          <option value="candles">Candles</option>
+          <option value="bars">Bars</option>
+          <option value="heikin">Heikin Ashi</option>
+        </select>
       </section>
 
       <div class="chip-row" id="indicators" aria-label="Indicators">
         <button data-ind="volume">Volume</button>
         <button data-ind="sma">SMA 20</button>
+        <button data-ind="sma50">SMA 50</button>
+        <button data-ind="sma200">SMA 200</button>
+        <button data-ind="ema20">EMA 20</button>
         <button data-ind="ema">EMA 50</button>
         <button data-ind="bb">Bollinger</button>
         <button data-ind="rsi">RSI</button>
         <button data-ind="macd">MACD</button>
       </div>
+      </div>
 
-      <section class="chart-wrapper">
-        <div id="chart"></div>
-        <svg id="draw-layer"></svg>
-      </section>
+      <div class="chart-area">
+        <section class="chart-wrapper">
+          <div id="chart"></div>
+          <svg id="draw-layer"></svg>
+        </section>
 
-      <div class="chip-row" id="tools" aria-label="Drawing tools">
-        <button id="magnet-btn" aria-label="Magnet snap" title="Magnet snap">🧲</button>
-        <button data-tool="hline">Horizontal</button>
-        <button data-tool="trend">Trend</button>
-        <button data-tool="fib">Fibonacci</button>
-        <button data-tool="free">Freehand</button>
-        <button data-tool="move">Move</button>
-        <button id="undo-btn">Undo</button>
-        <button id="clear-btn">Clear</button>
-        <button id="reset-btn">Reset view</button>
+        <div class="chip-row" id="tools" aria-label="Drawing tools">
+          <button id="magnet-btn" aria-label="Magnet snap" title="Magnet snap">🧲</button>
+          <button data-tool="hline" title="Horizontal"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h16"/><circle cx="10" cy="10" r="1.8"/></svg><span>Horizontal</span></button>
+          <button data-tool="vline" title="Vertical"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v16"/><circle cx="10" cy="10" r="1.8"/></svg><span>Vertical</span></button>
+          <button data-tool="trend" title="Trend"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16L16 4"/><circle cx="4" cy="16" r="1.8"/><circle cx="16" cy="4" r="1.8"/></svg><span>Trend</span></button>
+          <button data-tool="ray" title="Ray"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16L18 2"/><circle cx="4" cy="16" r="1.8"/><circle cx="11" cy="9" r="1.8"/></svg><span>Ray</span></button>
+          <button data-tool="extended" title="Extended"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 18L18 2"/><circle cx="7" cy="13" r="1.8"/><circle cx="13" cy="7" r="1.8"/></svg><span>Extended</span></button>
+          <button data-tool="arrow" title="Arrow"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16L16 4M9 4h7v7"/></svg><span>Arrow</span></button>
+          <button data-tool="channel" title="Channel"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 13L13 2M7 18L18 7"/></svg><span>Channel</span></button>
+          <button data-tool="rect" title="Rectangle"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14v10H3z"/></svg><span>Rectangle</span></button>
+          <button data-tool="fib" title="Fibonacci"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 4h16M2 8h16M2 12h16M2 16h16"/></svg><span>Fibonacci</span></button>
+          <button data-tool="measure" title="Measure"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 13L13 2l5 5L7 18zM6 9l2 2M9 6l2 2"/></svg><span>Measure</span></button>
+          <button data-tool="text" title="Text"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5V3h12v2M10 3v14M7 17h6"/></svg><span>Text</span></button>
+          <button data-tool="free" title="Freehand"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 15c3-9 5-9 7-4s4 4 9-7"/></svg><span>Freehand</span></button>
+          <button data-tool="move" title="Move"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v16M2 10h16M8 4l2-2 2 2M8 16l2 2 2-2M4 8l-2 2 2 2M16 8l2 2-2 2"/></svg><span>Move</span></button>
+          <button id="undo-btn" title="Undo"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h9a5 5 0 010 10h-2"/></svg><span>Undo</span></button>
+          <button id="clear-btn" title="Clear"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M8 5V3h4v2M5 5l1 12h8l1-12"/></svg><span>Clear</span></button>
+          <button id="reset-btn" title="Reset view"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V3h4M17 7V3h-4M3 13v4h4M17 13v4h-4"/></svg><span>Reset view</span></button>
+        </div>
       </div>
       <p class="hint" id="draw-hint"></p>
 
@@ -163,12 +189,15 @@
         <b id="fng">—</b>
         <small>Source: alternative.me</small>
       </section>
+      </div>
     </main>
 
     <div class="banner" id="banner" role="alert" hidden>
       <span id="banner-text"></span>
       <button id="banner-close">Dismiss</button>
     </div>
+
+    <div class="toast" id="toast" role="status" hidden></div>
 
     <dialog id="menu" aria-label="Watchlists">
       <div class="menu-head">
@@ -182,41 +211,70 @@
       <ul id="menu-stocks"></ul>
     </dialog>
 
-    <dialog id="portfolio" aria-label="Your profile and portfolio">
+    <dialog id="portfolio" aria-label="Your profile and portfolios">
       <div class="pf-head">
         <h2>Portfolios</h2>
         <button type="button" id="pf-close" aria-label="Close">✕</button>
       </div>
-      <div class="pf-picker">
-        <select id="pf-select" aria-label="Choose portfolio"></select>
-        <button type="button" id="pf-new">+ New</button>
-      </div>
-      <label>Portfolio name<input id="pf-name" maxlength="30" autocomplete="off" /></label>
-      <div id="pf-totals"></div>
-      <ul id="pf-list"></ul>
+      <select id="pf-select" aria-label="Choose portfolio"></select>
+      <nav class="seg" id="pf-tabs">
+        <button type="button" data-tab="holdings">Holdings</button>
+        <button type="button" data-tab="add">Add new</button>
+        <button type="button" data-tab="settings">Settings</button>
+      </nav>
 
-      <form id="pf-form" novalidate>
-        <h3>Add or update a holding</h3>
-        <label>Type
-          <select id="pf-market"><option value="crypto">Crypto</option><option value="stocks">Stock</option></select>
-        </label>
-        <label>Symbol<input id="pf-symbol" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. BTC or AAPL" /></label>
-        <label>Enter holding as<select id="pf-mode"></select></label>
-        <label>Amount held<input id="pf-amount" type="number" min="0" step="any" inputmode="decimal" /></label>
-        <label>Average buy price (optional)<input id="pf-cost" type="number" min="0" step="any" inputmode="decimal" /></label>
-        <small>A £ or $ value means what it's worth now, converted to a number of coins or shares. Buy price uses the currency the market quotes: pence for most London shares.</small>
-        <button class="primary">Save holding</button>
-        <p id="pf-message" role="status"></p>
-      </form>
-      <button type="button" id="pf-delete">Delete this portfolio</button>
-      <small>Saved only on this device. There is no account or backup, so clearing browser data erases it.</small>
+      <section data-view="holdings">
+        <div id="pf-totals"></div>
+        <ul id="pf-list"></ul>
+        <button type="button" class="outline" id="pf-export">Export or share</button>
+      </section>
+
+      <section data-view="add" hidden>
+        <form id="pf-form" novalidate>
+          <h3 id="pf-form-title">Add a holding</h3>
+          <label>Type
+            <select id="pf-market"><option value="crypto">Crypto</option><option value="stocks">Stock</option></select>
+          </label>
+          <label>Symbol<input id="pf-symbol" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. BTC or AAPL" /></label>
+          <label>Enter holding as<select id="pf-mode"></select></label>
+          <label>Amount<input id="pf-amount" type="number" min="0" step="any" inputmode="decimal" /></label>
+          <label><span id="pf-cost-label">Average buy price (optional)</span><input id="pf-cost" type="number" min="0" step="any" inputmode="decimal" /></label>
+          <button class="primary">Save holding</button>
+          <p id="pf-message" role="status"></p>
+        </form>
+        <button type="button" class="danger" id="pf-remove" hidden>Remove this holding</button>
+      </section>
+
+      <section data-view="settings" hidden>
+        <label>App currency<select id="pf-currency"></select></label>
+        <small>Used for your holdings, totals and exports. Market prices and charts stay in the currency they trade in.</small>
+        <label>Portfolio name<input id="pf-name" maxlength="30" autocomplete="off" /></label>
+        <button type="button" class="outline" id="pf-new">+ New portfolio</button>
+        <button type="button" class="danger" id="pf-delete">Delete this portfolio</button>
+        <small>Saved only on this device. There is no account or backup, so clearing browser data erases it.</small>
+      </section>
+
+      <section data-view="export" hidden>
+        <button type="button" class="back" id="ex-back">‹ Back to holdings</button>
+        <nav class="seg" id="ex-periods">
+          <button type="button" data-period="1M">1 month</button>
+          <button type="button" data-period="6M">6 months</button>
+          <button type="button" data-period="1Y">1 year</button>
+        </nav>
+        <p id="ex-status" role="status"></p>
+        <div class="ex-actions">
+          <button type="button" class="primary" id="ex-image">Share image</button>
+          <button type="button" class="primary" id="ex-pdf">Share PDF</button>
+        </div>
+        <img id="ex-preview" alt="Preview of the portfolio export" hidden />
+      </section>
     </dialog>
 
     <dialog id="editor">
       <form method="dialog" id="editor-form">
         <h2 id="editor-title"></h2>
         <label>Enter holding as<select id="input-mode"></select></label>
-        <label>Amount you hold<input type="number" id="input-holding" min="0" step="any" inputmode="decimal" /></label>
+        <label>Amount held<input type="number" id="input-holding" min="0" step="any" inputmode="decimal" /></label>
         <label><span id="alert-label">Alert price</span><input type="number" id="input-alert" min="0" step="any" inputmode="decimal" /></label>
         <small>Alerts only work while CharteX is open. Leave a box empty to remove it.</small>
         <div class="dialog-actions">
@@ -228,16 +286,18 @@
   </div>
 
   <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
-  <script src="js/api.js?v=11"></script>
-  <script src="js/indicators.js?v=11"></script>
-  <script src="js/intervals.js?v=11"></script>
-  <script src="js/charts.js?v=11"></script>
-  <script src="js/draw.js?v=11"></script>
-  <script src="js/extras.js?v=11"></script>
-  <script src="js/menu.js?v=11"></script>
-  <script src="js/amount.js?v=11"></script>
-  <script src="js/suggest.js?v=11"></script>
-  <script src="js/portfolio.js?v=11"></script>
-  <script src="js/app.js?v=11"></script>
+  <script src="js/api.js?v=12"></script>
+  <script src="js/money.js?v=12"></script>
+  <script src="js/indicators.js?v=12"></script>
+  <script src="js/intervals.js?v=12"></script>
+  <script src="js/charts.js?v=12"></script>
+  <script src="js/draw.js?v=12"></script>
+  <script src="js/extras.js?v=12"></script>
+  <script src="js/menu.js?v=12"></script>
+  <script src="js/amount.js?v=12"></script>
+  <script src="js/suggest.js?v=12"></script>
+  <script src="js/portfolio.js?v=12"></script>
+  <script src="js/export.js?v=12"></script>
+  <script src="js/app.js?v=12"></script>
 </body>
 </html>

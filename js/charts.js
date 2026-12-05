@@ -76,7 +76,14 @@ const Charts = (() => {
       upColor: GREEN, downColor: RED, wickUpColor: GREEN, wickDownColor: RED,
       borderVisible: false, visible: false,
     });
+    const area = chart.addAreaSeries({
+      lineColor: GREEN, lineWidth: 2, topColor: 'rgba(169,214,118,0.25)', bottomColor: 'rgba(169,214,118,0)', visible: false,
+    });
+    const bars = chart.addBarSeries({ upColor: GREEN, downColor: RED, visible: false });
     const overlays = {
+      sma50: thin(chart, '#6fc3c9'),
+      sma200: thin(chart, '#e0e0a0'),
+      ema20: thin(chart, '#e39a6f'),
       sma: thin(chart, '#d9ad6c'),
       ema: thin(chart, '#7e9ce6'),
       bbUpper: thin(chart, '#a592e0'),
@@ -100,7 +107,7 @@ const Charts = (() => {
       if (range) [rsiChart, macdChart].forEach((x) => x.timeScale().setVisibleLogicalRange(range));
     });
 
-    return { chart, line, candles, volume, overlays, rsiChart, rsi, macdChart, hist, macd, signal, type: 'line' };
+    return { chart, line, area, bars, candles, volume, overlays, rsiChart, rsi, macdChart, hist, macd, signal, type: 'line' };
   }
 
   function precisionFor(price) {
@@ -123,18 +130,23 @@ const Charts = (() => {
     const points = (values) => data.map((d, i) => (values[i] === null ? { time: d.time } : { time: d.time, value: values[i] }));
 
     c.line.setData(points(closes));
-    c.candles.setData(data);
+    c.area.setData(points(closes));
+    c.bars.setData(data);
+    c.candles.setData(c.type === 'heikin' ? heikin(data) : data);
     c.volume.setData(data.map((d) => ({
       time: d.time, value: d.volume, color: d.close >= d.open ? 'rgba(169,214,118,0.28)' : 'rgba(229,123,134,0.28)',
     })));
     if (data.length) {
       const priceFormat = precisionFor(closes[closes.length - 1]);
-      [c.line, c.candles, ...Object.values(c.overlays)].forEach((s) => s.applyOptions({ priceFormat }));
+      [c.line, c.area, c.bars, c.candles, ...Object.values(c.overlays)].forEach((s) => s.applyOptions({ priceFormat }));
     }
 
     const bb = Indicators.bollinger(closes);
     c.overlays.sma.setData(points(Indicators.sma(closes, 20)));
     c.overlays.ema.setData(points(Indicators.ema(closes, 50)));
+    c.overlays.sma50.setData(points(Indicators.sma(closes, 50)));
+    c.overlays.sma200.setData(points(Indicators.sma(closes, 200)));
+    c.overlays.ema20.setData(points(Indicators.ema(closes, 20)));
     c.overlays.bbUpper.setData(points(bb.upper));
     c.overlays.bbMid.setData(points(bb.mid));
     c.overlays.bbLower.setData(points(bb.lower));
@@ -150,7 +162,7 @@ const Charts = (() => {
 
   function setIndicators(c, on) {
     c.volume.applyOptions({ visible: on.volume });
-    c.overlays.sma.applyOptions({ visible: on.sma });
+    for (const key of ['sma', 'sma50', 'sma200', 'ema20']) c.overlays[key].applyOptions({ visible: on[key] });
     c.overlays.ema.applyOptions({ visible: on.ema });
     [c.overlays.bbUpper, c.overlays.bbMid, c.overlays.bbLower].forEach((s) => s.applyOptions({ visible: on.bb }));
     // The panels may have just been unhidden, so line them up once they have a size.
@@ -161,8 +173,26 @@ const Charts = (() => {
   }
 
   function setTrend(c, isUp) {
-    c.line.applyOptions({ color: isUp ? GREEN : RED });
+    const color = isUp ? GREEN : RED;
+    c.line.applyOptions({ color });
+    c.area.applyOptions({
+      lineColor: color, topColor: isUp ? 'rgba(169,214,118,0.25)' : 'rgba(229,123,134,0.25)',
+    });
   }
+
+  // Heikin Ashi candles: each is averaged with the one before it.
+  function heikin(data) {
+    let open;
+    let close;
+    return data.map((d) => {
+      open = open === undefined ? (d.open + d.close) / 2 : (open + close) / 2;
+      close = (d.open + d.high + d.low + d.close) / 4;
+      return { ...d, open, close, high: Math.max(d.high, open, close), low: Math.min(d.low, open, close) };
+    });
+  }
+
+  // The candles as drawn, for the magnet to snap to.
+  const shown = (c, data) => (c.type === 'heikin' ? heikin(data) : data);
 
   function setIntraday(c, on) {
     intraday = on;
@@ -172,8 +202,10 @@ const Charts = (() => {
   function setType(c, type) {
     c.type = type;
     c.line.applyOptions({ visible: type === 'line' });
-    c.candles.applyOptions({ visible: type === 'candles' });
+    c.area.applyOptions({ visible: type === 'area' });
+    c.bars.applyOptions({ visible: type === 'bars' });
+    c.candles.applyOptions({ visible: type === 'candles' || type === 'heikin' });
   }
 
-  return { create, setData, setIndicators, setTrend, setType, setIntraday, resetView };
+  return { create, shown, setData, setIndicators, setTrend, setType, setIntraday, resetView };
 })();
