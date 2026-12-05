@@ -19,7 +19,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png?v=2" />
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=2" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="css/styles.css?v=20" />
+  <link rel="stylesheet" href="css/styles.css?v=21" />
 </head>
 <body>
   <div class="app-container">
@@ -150,8 +150,19 @@
           <div id="drawing-properties" class="drawing-properties" hidden aria-label="Selected drawing properties">
             <label>Colour <input id="drawing-colour" type="color" value="#7e9ce6" /></label>
             <label>Thickness <input id="drawing-width" type="range" min="1" max="8" step="1" value="2" /><output id="drawing-width-value">2</output></label>
+            <label>Line style <select id="drawing-line-style"><option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option></select></label>
+            <label>Fill opacity <input id="drawing-fill-opacity" type="range" min="0" max="60" step="5" value="12" /><output id="drawing-fill-opacity-value">12%</output></label>
+            <div class="drawing-object-actions">
+              <button type="button" id="drawing-duplicate">Duplicate</button>
+              <button type="button" id="drawing-lock">Lock</button>
+              <button type="button" id="drawing-visibility">Hide</button>
+            </div>
             <button type="button" id="delete-selected-object" class="delete-selected-object" title="Delete this drawing" aria-label="Delete this drawing"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5h12M8 5V3h4v2M6 5l1 12h6l1-12"/></svg><span>Delete drawing</span></button>
           </div>
+          <section class="drawing-objects" aria-label="Drawing objects">
+            <div class="drawing-objects-heading"><strong>Objects</strong><span id="drawing-object-empty">No drawings yet</span></div>
+            <div id="drawing-object-list" class="drawing-object-list"></div>
+          </section>
           <button id="clear-btn" title="Clear all drawings"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14M10 3v14"/></svg><span>Clear all</span></button>
           <button id="reset-btn" title="Reset view"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V3h4M17 7V3h-4M3 13v4h4M17 13v4h-4"/></svg><span>Reset view</span></button>
         </div>
@@ -296,7 +307,7 @@
   <script src="js/indicators.js?v=12"></script>
   <script src="js/intervals.js?v=12"></script>
   <script src="js/charts.js?v=12"></script>
-  <script src="js/draw.js?v=16"></script>
+  <script src="js/draw.js?v=17"></script>
   <script src="js/extras.js?v=12"></script>
   <script src="js/menu.js?v=12"></script>
   <script src="js/amount.js?v=12"></script>
