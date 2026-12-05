@@ -35,7 +35,7 @@ self.addEventListener('fetch', (e) => {
         }
         return res;
       })
-      .catch(async () => (await caches.match(e.request)) || Response.error()),
+      .catch(async () => (await caches.match(e.request, { ignoreSearch: true })) || Response.error()),
   );
 });
 
