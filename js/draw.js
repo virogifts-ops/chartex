@@ -16,6 +16,7 @@ const Draw = (() => {
   let draft = null;     // drawing being created
   let drag = null;      // drawing being moved
   let selected = -1;    // selected drawing for individual deletion
+  let selectedAt = null;
   const history = {};   // symbol -> earlier snapshots, for undo
   let store = {};
   try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* storage unavailable */ }
@@ -312,10 +313,12 @@ const Draw = (() => {
     if (context) {
       context.hidden = !drawing;
       if (drawing) {
-        const p = toXY(drawing.points[Math.min(1,drawing.points.length-1)]) || toXY(drawing.points[0]);
+        const p = selectedAt || toXY(drawing.points[0]) || {x:24,y:24};
         const box = svg.parentElement.getBoundingClientRect();
-        context.style.left = Math.max(8,Math.min(box.width-300,(p?.x || 24)-80)) + 'px';
-        context.style.top = Math.max(8,Math.min(box.height-52,(p?.y || 24)-54)) + 'px';
+        const menuW = Math.min(context.offsetWidth || 360, box.width - 12);
+        context.style.left = Math.max(6,Math.min(box.width-menuW-6,p.x-menuW/2)) + 'px';
+        context.style.top = Math.max(6,p.y-(context.offsetHeight || 48)-14) + 'px';
+        context.querySelector('[data-context=opacity]').value = String(Math.round((drawing.fillOpacity ?? 0.12)*100));
         context.querySelector('[data-context=color]').value = drawing.color || COLOURS[drawing.type] || '#7e9ce6';
         context.querySelector('[data-context=width]').value = String(drawing.width || 2);
         context.querySelector('[data-context=style]').value = drawing.lineStyle || 'solid';
@@ -412,14 +415,17 @@ const Draw = (() => {
       const picked = hit(pos);
       if (picked) {
         e.preventDefault();
-        svg.setPointerCapture(e.pointerId);
+        e.stopPropagation();
+        svg.parentElement.setPointerCapture?.(e.pointerId);
         selected = picked.i;
+        selectedAt = pos;
         updateEditor();
         if (!list()[picked.i].locked) drag = { ...picked, start: pos, before: copy(list()), moved: false };
         render();
         return;
       }
       selected = -1;
+      selectedAt = null;
       updateEditor();
       render();
       return;
@@ -427,7 +433,7 @@ const Draw = (() => {
     const point = tool === 'free' ? fromXY(pos.x, pos.y) : snapped(pos.x, pos.y);
     if (!point) return;
     e.preventDefault();
-    svg.setPointerCapture(e.pointerId);
+    svg.parentElement.setPointerCapture?.(e.pointerId);
 
     if (tool === 'rect' || tool === 'ellipse') {
       selected = -1;
@@ -632,12 +638,13 @@ const Draw = (() => {
     context.className = 'drawing-context-menu';
     context.setAttribute('role', 'toolbar');
     context.setAttribute('aria-label', 'Selected drawing options');
-    context.innerHTML = '<label title="Line colour"><input data-context="color" type="color" aria-label="Line colour"></label><label title="Line thickness"><span>↕</span><select data-context="width" aria-label="Line thickness"><option value="1">1 px</option><option value="2">2 px</option><option value="3">3 px</option><option value="4">4 px</option><option value="5">5 px</option><option value="6">6 px</option><option value="7">7 px</option><option value="8">8 px</option></select></label><select data-context="style" aria-label="Line style"><option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option></select><button type="button" data-context="duplicate" title="Duplicate drawing">Duplicate</button><button type="button" data-context="delete" class="context-delete" title="Delete drawing">Delete</button>';
+    context.innerHTML = '<label title="Colour"><input data-context="color" type="color" aria-label="Colour"></label><label title="Line thickness">Width <select data-context="width" aria-label="Line thickness"><option value="1">1 px</option><option value="2">2 px</option><option value="3">3 px</option><option value="4">4 px</option><option value="5">5 px</option><option value="6">6 px</option><option value="7">7 px</option><option value="8">8 px</option></select></label><label title="Fill opacity">Fill <input data-context="opacity" type="range" min="0" max="60" step="5" aria-label="Fill opacity"></label><select data-context="style" aria-label="Line style"><option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option></select><button type="button" data-context="duplicate" title="Duplicate drawing">Duplicate</button><button type="button" data-context="delete" class="context-delete" title="Delete drawing">Delete</button>';
     svg.parentElement.append(context);
     context.addEventListener('input', e => {
       const key=e.target.dataset.context;
       if(key==='color') updateSelected({color:e.target.value});
       if(key==='width') updateSelected({width:Number(e.target.value)});
+      if(key==='opacity') updateSelected({fillOpacity:Number(e.target.value)/100});
     });
     context.addEventListener('change', e => {
       if(e.target.dataset.context==='style') updateSelected({lineStyle:e.target.value});
@@ -647,20 +654,35 @@ const Draw = (() => {
       if(action==='delete') removeSelected();
       if(action==='duplicate') duplicateSelected();
     });
-    // Clicking anywhere outside the selected drawing or its floating editor
-    // dismisses the editor and clears selection, including taps elsewhere on the page.
-    document.addEventListener('pointerdown', e => {
-      if (selected < 0) return;
+    // Drag the toolbar from its blank grip area, without moving the drawing.
+    let menuDrag = null;
+    context.addEventListener('pointerdown', e => {
+      if (e.target.closest('input,select,button')) return;
+      menuDrag = {x:e.clientX,y:e.clientY,left:parseFloat(context.style.left)||6,top:parseFloat(context.style.top)||6};
+      context.setPointerCapture(e.pointerId); e.preventDefault(); e.stopPropagation();
+    });
+    context.addEventListener('pointermove', e => {
+      if (!menuDrag) return;
+      const box=svg.parentElement.getBoundingClientRect();
+      context.style.left=Math.max(4,Math.min(box.width-context.offsetWidth-4,menuDrag.left+e.clientX-menuDrag.x))+'px';
+      context.style.top=Math.max(4,Math.min(box.height-context.offsetHeight-4,menuDrag.top+e.clientY-menuDrag.y))+'px';
+    });
+    context.addEventListener('pointerup',()=>menuDrag=null);
+    context.addEventListener('pointercancel',()=>menuDrag=null);
+    const wrapper=svg.parentElement;
+    wrapper.addEventListener('pointerdown', e => {
       if (context.contains(e.target)) return;
-      if (svg.contains(e.target)) return; // SVG handler selects another object or clears on empty chart
-      selected = -1;
-      updateEditor();
-      render();
+      const pos=local(e), picked=hit(pos);
+      if (tool && tool!=='move') { down(e); e.stopPropagation(); return; }
+      if (picked) { down(e); e.stopPropagation(); return; }
+      if (selected>=0) { selected=-1; selectedAt=null; updateEditor(); render(); }
     }, true);
-    svg.addEventListener('pointerdown', down);
-    svg.addEventListener('pointermove', move);
-    svg.addEventListener('pointerup', up);
-    svg.addEventListener('pointercancel', up);
+    wrapper.addEventListener('pointermove', e => {
+      if (drag || draft || (tool && tool!=='move')) { move(e); if (drag || draft) e.stopPropagation(); return; }
+      wrapper.style.cursor=hit(local(e))?'pointer':'';
+    }, true);
+    wrapper.addEventListener('pointerup', e => { if (drag || draft) { up(e); e.stopPropagation(); } }, true);
+    wrapper.addEventListener('pointercancel', e => { if (drag || draft) { up(e); e.stopPropagation(); } }, true);
     document.getElementById('delete-selected-object')?.addEventListener('click', removeSelected);
     document.getElementById('drawing-colour')?.addEventListener('input', e => updateSelected({ color: e.target.value }));
     document.getElementById('drawing-line-style')?.addEventListener('change', e => updateSelected({ lineStyle: e.target.value }));
