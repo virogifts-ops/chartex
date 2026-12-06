@@ -299,8 +299,8 @@
     more.value = inMore ? state.interval : '';
     more.classList.toggle('active', inMore);
     $('type-select').value = state.type;
-    $('mobile-candles')?.classList.toggle('active', state.type === 'candles');
-    $('mobile-line')?.classList.toggle('active', state.type === 'line');
+    $('mobile-candles').hidden = state.type !== 'candles';
+    $('mobile-line').hidden = state.type === 'candles';
     $('ratio-btn').hidden = !canRatio();
     $('ratio-btn').classList.toggle('active', state.ratio);
     $('sentiment').hidden = state.market !== 'crypto';
