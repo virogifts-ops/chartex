@@ -582,3 +582,6 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
 .wl-logo,.wl-logo-fallback{width:20px;height:20px;flex:0 0 20px;border-radius:50%;object-fit:contain;background:#fff}
 .wl-logo-fallback{display:inline-flex;align-items:center;justify-content:center;background:#29304a;color:#e8edf8;font-size:8px;font-weight:800;letter-spacing:-.3px}
 .wl-logo-fallback[hidden],.wl-logo[hidden]{display:none!important}
+
+/* The floating contextual toolbar is the sole drawing-properties editor. */
+#drawing-properties { display:none !important; }
