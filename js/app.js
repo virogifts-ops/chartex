@@ -18,7 +18,7 @@
     type: ['line', 'area', 'candles', 'bars', 'heikin'].includes(saved.type) ? saved.type : 'candles',
     lists: { ...DEFAULTS, ...saved.lists },
     selected: { crypto: 'BTCUSDT', stocks: 'AAPL', ...saved.selected },
-    indicators: { volume: true, harmonics: false, sma: false, sma50: false, sma200: false, ema20: false, ema: false, bb: false, rsi: false, macd: false, ...saved.indicators },
+    indicators: { volume: true, harmonics: false, sma: false, sma50: false, sma200: false, ema20: false, ema: false, bb: false, rsi: false, macd: false, orderflow: false, ...saved.indicators },
     ratio: false,
     quotes: {},      // symbol -> { price, base, currency }
     candles: [],
@@ -347,6 +347,11 @@
     $('ind-count').textContent = buttons.filter((b) => state.indicators[b.dataset.ind]).length || '';
     $('panel-rsi').hidden = !state.indicators.rsi;
     $('panel-macd').hidden = !state.indicators.macd;
+    $('panel-orderflow').hidden = !state.indicators.orderflow;
+    $('orderflow-note').hidden = state.market === 'crypto';
+    $('orderflow-note').textContent = state.market === 'crypto'
+      ? ''
+      : 'True buyer/seller order flow needs trade-side data. The current stock feed supplies OHLCV only.';
     Charts.setIndicators(state.chart, state.indicators);
     showHarmonics();
     Draw.refresh();
@@ -551,7 +556,7 @@
 
   // ---------- Init ----------
   function init() {
-    state.chart = Charts.create({ price: $('chart'), rsi: $('rsi-chart'), macd: $('macd-chart') });
+    state.chart = Charts.create({ price: $('chart'), rsi: $('rsi-chart'), macd: $('macd-chart'), orderflow: $('orderflow-chart') });
     Charts.setType(state.chart, state.type);
     Draw.init(state.chart, $('draw-layer'), showTool);
     applyIndicators();
