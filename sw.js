@@ -1,5 +1,5 @@
 // sw.js — lets CharteX install and open offline. Prices are never cached.
-const CACHE = 'chartex-v12';
+const CACHE = 'chartex-v13';
 const LIBRARY = 'https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js';
 const SHELL = [
   './', 'index.html', 'css/styles.css', 'manifest.webmanifest', 'favicon.ico',
@@ -58,14 +58,11 @@ self.addEventListener('push', (e) => {
         messages = (await res.json()).messages || [];
       }
     } catch { /* show the general message below */ }
-    // If CharteX is already visible, deliver the alert inside the app instead
-    // of creating a second iPhone notification for the same price hit.
+    // Also notify the user when CharteX is open. Keep the in-app banner,
+    // but do not suppress the native iOS notification in the foreground.
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const visibleClient = windows.find((client) => client.visibilityState === 'visible');
-    if (visibleClient) {
-      visibleClient.postMessage({ type: 'CHARTEX_PRICE_ALERT', messages });
-      return;
-    }
+    if (visibleClient) visibleClient.postMessage({ type: 'CHARTEX_PRICE_ALERT', messages });
     if (!messages.length) messages = ['A price alert was reached. Open CharteX to see it.'];
     await Promise.all(messages.map((m) => self.registration.showNotification('CharteX price alert', { body: m, icon: 'img/icon-192.png', tag: m })));
   })());
