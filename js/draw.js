@@ -683,6 +683,10 @@ const Draw = (() => {
     }, true);
     wrapper.addEventListener('pointerup', e => { if (drag || draft) { up(e); e.stopPropagation(); } }, true);
     wrapper.addEventListener('pointercancel', e => { if (drag || draft) { up(e); e.stopPropagation(); } }, true);
+    document.addEventListener('pointerdown', e => {
+      if (selected < 0 || wrapper.contains(e.target) || context.contains(e.target)) return;
+      selected=-1; selectedAt=null; updateEditor(); render();
+    }, true);
     document.getElementById('delete-selected-object')?.addEventListener('click', removeSelected);
     document.getElementById('drawing-colour')?.addEventListener('input', e => updateSelected({ color: e.target.value }));
     document.getElementById('drawing-line-style')?.addEventListener('change', e => updateSelected({ lineStyle: e.target.value }));
