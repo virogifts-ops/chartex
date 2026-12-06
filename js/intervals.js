@@ -42,6 +42,20 @@ const Intervals = (() => {
 
   function build(candles, name, market) {
     const { months, stockSecs } = ALL[name];
+    if (market === 'crypto' && name === '1W') {
+      // Aggregate daily history into UTC Monday-start weeks.
+      return combine(candles, (t) => {
+        const d = new Date(t * 1000);
+        const day = (d.getUTCDay() + 6) % 7;
+        return Math.floor((t - day * 86400) / 604800);
+      });
+    }
+    if (market === 'crypto' && name === '1M') {
+      return combine(candles, (t) => {
+        const d = new Date(t * 1000);
+        return d.getUTCFullYear() * 12 + d.getUTCMonth();
+      });
+    }
     if (months) {
       // +12h so exchanges east of UTC don't fall into the previous month.
       return combine(candles, (t) => {
