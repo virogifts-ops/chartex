@@ -345,9 +345,12 @@
     <dialog id="editor">
       <form method="dialog" id="editor-form">
         <h2 id="editor-title"></h2>
-        <label>Enter holding as<select id="input-mode"></select></label>
-        <label>Amount held<input type="number" id="input-holding" min="0" step="any" inputmode="decimal" /></label>
-        <label><span id="alert-label">Alert price</span><input type="number" id="input-alert" min="0" step="any" inputmode="decimal" /></label>
+        <details class="holding-edit-details">
+          <summary>Edit holdings (optional)</summary>
+          <label>Enter holding as<select id="input-mode"></select></label>
+          <label>Amount held<input type="number" id="input-holding" min="0" step="any" inputmode="decimal" /></label>
+        </details>
+        <label><span id="alert-label">Alert price</span><input type="text" id="input-alert" inputmode="decimal" autocomplete="off" spellcheck="false" /></label>
         <small>You get a notification when the price is reached, even with CharteX closed, once notifications are allowed and the app is on your Home Screen. Leave a box empty to remove it.</small>
         <div class="dialog-actions">
           <button value="cancel" formnovalidate>Cancel</button>
