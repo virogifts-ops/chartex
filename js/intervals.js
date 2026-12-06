@@ -35,6 +35,10 @@ const Intervals = (() => {
         bar.low = Math.min(bar.low, c.low);
         bar.close = c.close;
         bar.volume += c.volume;
+        // Preserve aggressor-side volume when candles are combined.
+        bar.buyVolume = Number.isFinite(bar.buyVolume) && Number.isFinite(c.buyVolume) ? bar.buyVolume + c.buyVolume : null;
+        bar.sellVolume = Number.isFinite(bar.sellVolume) && Number.isFinite(c.sellVolume) ? bar.sellVolume + c.sellVolume : null;
+        bar.delta = Number.isFinite(bar.delta) && Number.isFinite(c.delta) ? bar.delta + c.delta : null;
       }
     }
     return out;
