@@ -563,3 +563,13 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
  #tools .drawing-objects{position:absolute;left:54px;bottom:8px;width:210px;padding:9px;border:1px solid var(--border);border-radius:11px;background:rgba(20,22,43,.98);box-shadow:0 8px 24px rgba(0,0,0,.35)}
  #tools .drawing-properties{left:54px;top:8px;width:210px}
 }
+
+/* TradingView-style contextual drawing toolbar */
+.drawing-context-menu{position:absolute;z-index:40;display:flex;align-items:center;gap:5px;padding:6px;border:1px solid var(--border);border-radius:10px;background:rgba(20,22,43,.98);box-shadow:0 8px 28px rgba(0,0,0,.42);color:var(--text);max-width:calc(100% - 16px)}
+.drawing-context-menu[hidden]{display:none}
+.drawing-context-menu label{display:flex;align-items:center;gap:3px}
+.drawing-context-menu input[type=color]{width:28px;height:28px;padding:1px;border:0;background:transparent}
+.drawing-context-menu select,.drawing-context-menu button{height:29px;max-width:90px;padding:3px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font:inherit;font-size:11px}
+.drawing-context-menu button{cursor:pointer}
+.drawing-context-menu .context-delete{color:#ff929b;border-color:rgba(255,120,130,.45)}
+@media(max-width:699px){.drawing-context-menu{gap:3px;padding:4px}.drawing-context-menu select,.drawing-context-menu button{font-size:10px;padding:3px 4px}.drawing-context-menu input[type=color]{width:24px;height:24px}}
