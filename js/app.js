@@ -15,7 +15,7 @@
   const state = {
     market: saved.market === 'stocks' ? 'stocks' : 'crypto',
     interval: Intervals.ALL[saved.interval] ? saved.interval : '1D',
-    type: ['line', 'area', 'candles', 'bars', 'heikin'].includes(saved.type) ? saved.type : 'line',
+    type: ['line', 'area', 'candles', 'bars', 'heikin'].includes(saved.type) ? saved.type : 'candles',
     lists: { ...DEFAULTS, ...saved.lists },
     selected: { crypto: 'BTCUSDT', stocks: 'AAPL', ...saved.selected },
     indicators: { volume: true, harmonics: false, sma: false, sma50: false, sma200: false, ema20: false, ema: false, bb: false, rsi: false, macd: false, ...saved.indicators },
@@ -299,6 +299,8 @@
     more.value = inMore ? state.interval : '';
     more.classList.toggle('active', inMore);
     $('type-select').value = state.type;
+    $('mobile-candles')?.classList.toggle('active', state.type === 'candles');
+    $('mobile-line')?.classList.toggle('active', state.type === 'line');
     $('ratio-btn').hidden = !canRatio();
     $('ratio-btn').classList.toggle('active', state.ratio);
     $('sentiment').hidden = state.market !== 'crypto';
@@ -630,6 +632,16 @@
       showAuto();
       Draw.refresh();
     };
+    const setChartType = (type) => {
+      state.type = type;
+      $('type-select').value = type;
+      Charts.setType(state.chart, type);
+      showCandles(true);
+      save();
+      renderControls();
+    };
+    $('mobile-candles').onclick = () => setChartType('candles');
+    $('mobile-line').onclick = () => setChartType('line');
     $('type-select').onchange = (e) => {
       state.type = e.target.value;
       Charts.setType(state.chart, state.type);
