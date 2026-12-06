@@ -294,8 +294,9 @@ const Draw = (() => {
 
   function updateEditor() {
     const drawing = list()[selected];
+    // Keep one editor only: the floating contextual toolbar beside the selection.
     const panel = document.getElementById('drawing-properties');
-    if (panel) panel.hidden = !drawing;
+    if (panel) panel.hidden = true;
     const context = svg?.parentElement?.querySelector('.drawing-context-menu');
     if (context) {
       context.hidden = !drawing;
@@ -633,6 +634,16 @@ const Draw = (() => {
       if(action==='delete') removeSelected();
       if(action==='duplicate') duplicateSelected();
     });
+    // Clicking anywhere outside the selected drawing or its floating editor
+    // dismisses the editor and clears selection, including taps elsewhere on the page.
+    document.addEventListener('pointerdown', e => {
+      if (selected < 0) return;
+      if (context.contains(e.target)) return;
+      if (svg.contains(e.target)) return; // SVG handler selects another object or clears on empty chart
+      selected = -1;
+      updateEditor();
+      render();
+    }, true);
     svg.addEventListener('pointerdown', down);
     svg.addEventListener('pointermove', move);
     svg.addEventListener('pointerup', up);
