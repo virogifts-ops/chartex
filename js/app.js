@@ -304,6 +304,12 @@
     $('ratio-btn').hidden = !canRatio();
     $('ratio-btn').classList.toggle('active', state.ratio);
     $('sentiment').hidden = state.market !== 'crypto';
+    const orderflowNote = $('orderflow-note');
+    if (orderflowNote) {
+      const supported = state.market === 'crypto';
+      orderflowNote.hidden = supported;
+      orderflowNote.textContent = supported ? '' : 'True buyer/seller order flow needs trade-side data. The current stock feed supplies OHLCV only.';
+    }
     renderCard();
     $('search-input').placeholder = state.market === 'crypto' ? 'Add coin, e.g. DOGE' : 'Add stock, ETF, index, FX';
   }
