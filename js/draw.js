@@ -374,7 +374,7 @@ const Draw = (() => {
     if (tool === 'rect' || tool === 'ellipse') {
       selected = -1;
       draft = { type: tool, points: [point, point] };
-    } else if (tool === 'hline' || tool === 'vline') {
+    } else if (tool === 'hline' || tool === 'vline' || tool === 'hray' || tool === 'vray') {
       commit({ type: tool, points: [point] });
     } else if (tool === 'text') {
       const text = window.prompt('Note to place on the chart')?.trim().slice(0, 60);
