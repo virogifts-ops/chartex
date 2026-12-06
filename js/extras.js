@@ -94,11 +94,10 @@ const Extras = (() => {
     // Some mobile browsers expose Notification but throw when it is used.
     try {
       if (window.Notification?.permission !== 'granted') return;
-      // The visible app already displays its in-app banner. A system notification
-      // here would duplicate the foreground alert.
-      if (document.visibilityState === 'visible') return;
-      const options = { body: message, icon: 'img/icon-192.png' };
-      const worker = await navigator.serviceWorker?.getRegistration();
+      // Keep iOS notifications enabled in the foreground as well as in the background.
+      // The tag replaces a simultaneous Worker notification for the same alert.
+      const options = { body: message, icon: 'img/icon-192.png', tag: message };
+      const worker = await navigator.serviceWorker?.ready;
       if (worker) await worker.showNotification('CharteX price alert', options);
       else new Notification('CharteX price alert', options);
     } catch { /* the on-screen banner still shows */ }
