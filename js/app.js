@@ -279,9 +279,13 @@
       Extras.setAlert(key, target, price, `${label(symbol)} reached ${fmtMoney(target, quoted)}`);
       if (target > 0) {
         // Notifications work in the background only with permission and the installed app.
-        if (await Extras.askPermission() !== 'granted') note = 'Saved. Allow notifications to be alerted.';
-        else if (await Push.sync(Extras.alerts(), true) === 'unsupported') note = 'Saved. Background alerts need the app added to your Home Screen.';
-        else if (Push.live) note = 'Saved. You will be alerted even when the app is closed.';
+        if (await Extras.askPermission() !== 'granted') note = 'Saved, but notifications are not permitted. Enable notifications for CharteX.';
+        else {
+          const pushState = await Push.sync(Extras.alerts(), true);
+          if (pushState === 'unsupported') note = 'Saved, but background alerts are unsupported here. Install CharteX to your Home Screen and use a supported iOS version.';
+          else if (pushState === 'error') note = 'Saved, but background alert registration failed. Keep CharteX open and try saving the alert again.';
+          else if (pushState === 'on') note = 'Saved. Background alert registration confirmed.';
+        }
       } else Push.sync(Extras.alerts());
     }
     if (failed) setStatus(`Holding not changed: ${failed}.`, true);
