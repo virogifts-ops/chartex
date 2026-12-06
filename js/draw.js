@@ -514,6 +514,7 @@ const Draw = (() => {
     }
     drag = null;
     render();
+    updateEditor();
   }
 
   // ---------- Public ----------
