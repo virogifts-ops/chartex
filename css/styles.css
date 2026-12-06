@@ -566,3 +566,8 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
   .indicator-stack { max-height:36vh; overflow-y:auto; }
   .indicator-stack .pane-chart { height:var(--pane-height, 82px) !important; }
 }
+
+.indicator-stack > .harmonic-info { position:relative; flex:0 0 auto; border-top:1px solid var(--border); padding:4px 12px 8px; }
+.indicator-stack > .harmonic-info .pane-head { padding:0; }
+.indicator-stack > .harmonic-info.pane-text-panel { max-height:var(--pane-height, 112px); overflow:auto; }
+.indicator-stack > .harmonic-info .harmonic-nav { padding-bottom:3px; }
