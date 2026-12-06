@@ -8,28 +8,24 @@
   --border: #363a63;
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
+/* Only the sideways-phone layout shows this; see further down. */
+.ticker-drawer-toggle { display: none; }
 
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-
 body { background: var(--bg); color: var(--text); font-family: var(--font-sans); }
 button, input { font: inherit; }
 button { border: none; cursor: pointer; background: transparent; color: inherit; }
 button:active { opacity: 0.7; }
-
 .app-container { max-width: 500px; margin: 0 auto; min-height: 100vh; }
-
 .topbar {
   display: flex; align-items: center; justify-content: space-between;
   padding: 16px; padding-top: max(16px, env(safe-area-inset-top));
 }
 .brand { height: 23px; width: auto; min-width: 0; object-fit: contain; mix-blend-mode: screen; opacity: 0.9; }
-
 .tabs { display: flex; background: var(--surface); border-radius: 20px; padding: 3px; }
 .tabs button { padding: 7px 16px; border-radius: 17px; color: var(--text-muted); font-size: 14px; font-weight: 500; }
 .tabs button.active { background: var(--green); color: var(--bg); }
-
 .content { padding-bottom: max(24px, env(safe-area-inset-bottom)); }
-
 .search { display: flex; gap: 8px; padding: 0 16px 12px; }
 .search input {
   flex: 1; min-width: 0; background: var(--surface); color: var(--text);
@@ -37,7 +33,6 @@ button:active { opacity: 0.7; }
 }
 .search input:focus { outline: none; border-color: var(--green); }
 .search button { border: 1px solid var(--green); color: var(--green); border-radius: 20px; padding: 0 18px; font-weight: 500; }
-
 .watchlist { display: flex; gap: 8px; overflow-x: auto; padding: 0 16px; scrollbar-width: none; }
 .watchlist button {
   flex: 0 0 auto; min-width: 96px; text-align: left; background: var(--surface);
@@ -50,7 +45,6 @@ button:active { opacity: 0.7; }
 .wl-chg { color: var(--text-muted); }
 .up { color: var(--green) !important; }
 .down { color: var(--red) !important; }
-
 .price-section { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 12px; row-gap: 4px; padding: 12px 16px 10px; }
 .asset-row { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
 .asset-name { color: var(--text-muted); font-size: 14px; font-weight: 500; }
@@ -58,7 +52,6 @@ button:active { opacity: 0.7; }
 .current-price { font-size: 30px; font-weight: 600; letter-spacing: -0.5px; line-height: 1.15; }
 .price-change { display: flex; flex-direction: column; align-items: flex-end; text-align: right; font-size: 13px; font-weight: 500; line-height: 1.35; }
 .period-label { color: var(--text-muted); font-size: 12px; }
-
 .chart-controls { display: flex; align-items: center; justify-content: space-between; padding: 0 16px; margin-bottom: 12px; }
 .timeframes { display: flex; gap: 2px; }
 .timeframes button { color: var(--text-muted); font-size: 14px; font-weight: 500; padding: 8px 11px; border-radius: 16px; }
@@ -71,7 +64,6 @@ button:active { opacity: 0.7; }
 .timeframes select.active { background: var(--surface); color: var(--text); }
 .stats-title { padding: 8px 16px 0; font-size: 12px; color: var(--text-muted); }
 .type-select { background: var(--surface); color: var(--text); border: none; border-radius: 16px; padding: 8px 10px; font: inherit; font-size: 13px; font-weight: 500; }
-
 .chart-wrapper { height: 340px; width: 100%; position: relative; }
 #draw-layer {
   position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 5;
@@ -82,26 +74,17 @@ button:active { opacity: 0.7; }
 #draw-layer > * { pointer-events: visiblePainted; }
 #draw-layer.drawing { pointer-events: all; touch-action: none; cursor: crosshair; }
 #draw-layer.drawing > * { pointer-events: visiblePainted; }
-
-.chip-row { display: flex; gap: 6px; overflow-x: auto; padding: 0 16px 8px; scrollbar-width: none; }
-.chip-row button { flex: 0 0 auto; background: var(--surface); border: 1px solid transparent; border-radius: 16px; padding: 7px 12px; font-size: 13px; font-weight: 500; color: var(--text-muted); }
-.chip-row button.active { color: var(--text); border-color: var(--green); }
-#tools { padding-top: 8px; }
 .hint { padding: 0 16px; min-height: 16px; font-size: 12px; color: var(--green); }
-
 .panel { padding-top: 8px; }
 .panel h2 { padding: 0 16px; font-size: 12px; color: var(--text-muted); font-weight: 500; }
 #rsi-chart, #macd-chart { height: 120px; }
 #chart { width: 100%; height: 100%; }
-
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 16px; }
 .stats div { background: var(--surface); border-radius: 14px; padding: 12px; }
 .stats span { display: block; color: var(--text-muted); font-size: 12px; margin-bottom: 4px; }
 .stats b { font-size: 15px; font-weight: 500; }
-
 .status { padding: 0 16px; color: var(--text-muted); font-size: 12px; line-height: 1.4; }
 .status.error { color: var(--red); }
-
 .asset-actions { display: flex; gap: 12px; align-items: center; }
 .ratio-btn { background: var(--surface); color: var(--text-muted); border-radius: 12px; padding: 5px 10px; font-size: 12px; font-weight: 500; }
 .ratio-btn.active { background: #7e8ce0; color: #fff; }
@@ -121,11 +104,9 @@ dialog input { display: block; width: 100%; margin-top: 6px; background: var(--b
 .dialog-actions .primary { border-color: var(--green); }
 .banner { position: fixed; left: 16px; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); max-width: 468px; margin: 0 auto; z-index: 20; display: flex; justify-content: space-between; gap: 12px; background: var(--green); color: var(--bg); border-radius: 14px; padding: 14px; font-size: 14px; font-weight: 500; }
 .banner[hidden] { display: none; }
-
 /* No page zoom. The chart handles its own pinch, and vertical swipes still scroll. */
 html, body, dialog { touch-action: pan-x pan-y; }
 .chart-wrapper, #rsi-chart, #macd-chart { touch-action: pan-y; }
-
 /* Fear & Greed barometer */
 .gauge { display: block; width: 100%; max-width: 280px; margin: 0 auto; }
 .gauge path { fill: none; stroke-width: 18; }
@@ -134,7 +115,6 @@ html, body, dialog { touch-action: pan-x pan-y; }
 .gauge text { fill: var(--text-muted); font-size: 10px; text-anchor: middle; }
 #fng { display: block; text-align: center; font-size: 18px; margin: 8px 0 10px; }
 .card .note { display: block; margin-top: 10px; }
-
 /* ============ Side menu ============ */
 .topbar { gap: 8px; }
 .topbar .tabs button { padding-left: 12px; padding-right: 12px; }
@@ -160,11 +140,8 @@ html, body, dialog { touch-action: pan-x pan-y; }
 #menu li.dragging { background: var(--border); }
 .menu-name { flex: 1; text-align: left; padding: 12px; font-weight: 500; }
 .menu-handle { padding: 8px 18px; font-size: 22px; color: var(--text-muted); touch-action: none; cursor: grab; }
-
-/* ============ Sticky header ============ */
 /* Above the drawing layer, so the chart scrolls underneath. */
 .topbar { position: sticky; top: 0; z-index: 10; background: var(--bg); padding-bottom: 10px; }
-
 /* ============ Profile and portfolio ============ */
 .profile-btn { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; background: var(--surface); display: flex; align-items: center; justify-content: center; }
 .topbar { justify-content: flex-start; }
@@ -208,7 +185,6 @@ html, body, dialog { touch-action: pan-x pan-y; }
 #ex-preview[hidden] { display: none; }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(20px, env(safe-area-inset-bottom)); z-index: 25; max-width: 90vw; background: var(--green); color: var(--bg); border-radius: 20px; padding: 10px 18px; font-size: 14px; font-weight: 500; }
 .toast[hidden] { display: none; }
-
 /* ============ Suggestions ============ */
 .suggest-wrap { position: relative; flex: 1; min-width: 0; }
 .search .suggest-wrap input { width: 100%; }
@@ -220,21 +196,16 @@ html, body, dialog { touch-action: pan-x pan-y; }
 .suggest-list li.active { background: var(--border); }
 .suggest-list li.suggest-empty { color: var(--text-muted); font-size: 13px; cursor: default; }
 #portfolio .suggest-wrap { margin-top: 0; }
-
 .pf-picker { display: flex; gap: 8px; margin-bottom: 12px; }
 #portfolio .pf-picker select { flex: 1; min-width: 0; margin: 0; }
 .pf-picker button { flex: 0 0 auto; border: 1px solid var(--green); color: var(--green); border-radius: 12px; padding: 0 14px; font-weight: 500; }
 #pf-delete { display: block; margin: 0 0 12px; color: var(--red); font-size: 14px; padding: 6px 0; }
 #pf-delete[hidden] { display: none; }
-
 dialog select { display: block; width: 100%; margin-top: 6px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 11px; font: inherit; font-size: 16px; }
-
 .converted { grid-column: 1 / -1; font-size: 13px; color: var(--text-muted); }
 .converted:empty { display: none; }
 .harmonic-info { flex: 0 0 auto; padding: 2px 16px 6px; font-size: 12px; line-height: 1.5; color: var(--text-muted); white-space: pre-line; }
 .harmonic-info[hidden] { display: none; }
-.chip-row button svg { display: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-
 /* ============ Computer, or phone held sideways: chart left, watchlist right ============ */
 @media (min-width: 900px), (orientation: landscape) and (max-height: 600px) {
   :root { --side: 300px; }
@@ -260,7 +231,6 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
   .watchlist button.active { background: var(--surface); }
   .watchlist .wl-sym, .watchlist .wl-price, .watchlist .wl-chg { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .wl-price, .wl-chg { text-align: right; font-variant-numeric: tabular-nums; }
-
   .price-section { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 4px 12px 6px; }
   .asset-row { display: contents; }
   .asset-actions { order: 5; margin-left: auto; }
@@ -268,16 +238,9 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
   .price-change { flex-direction: row; gap: 6px; align-items: baseline; }
   .toolbar { display: flex; align-items: center; gap: 4px; padding-bottom: 6px; }
   .chart-controls { flex: 0 0 auto; gap: 6px; margin: 0; padding: 0 0 0 12px; }
-  .toolbar .chip-row { flex: 1; min-width: 0; padding: 0 8px 0 4px; }
-
   .chart-area { display: flex; flex-direction: row-reverse; }
   .chart-area .chart-wrapper { flex: 1; min-width: 0; width: auto; }
-  .chart-area, .chart-area .chart-wrapper, #tools { height: calc(100vh - var(--top, 56px) - 100px); height: calc(100dvh - var(--top, 56px) - 100px); min-height: 220px; }
-  #tools { flex: 0 0 44px; flex-direction: column; align-items: center; gap: 2px; padding: 0 0 6px; overflow-x: hidden; overflow-y: auto; border-right: 1px solid var(--border); }
-  #tools button { display: flex; align-items: center; justify-content: center; width: 36px; height: 34px; flex: 0 0 34px; padding: 0; border-radius: 8px; background: transparent; }
-  #tools button.active { background: var(--surface); }
-  #tools button svg { display: block; }
-  #tools button span { display: none; }
+  .chart-area, .chart-area .chart-wrapper { height: calc(100vh - var(--top, 56px) - 100px); height: calc(100dvh - var(--top, 56px) - 100px); min-height: 220px; }
   .stats { grid-template-columns: repeat(4, 1fr); }
   .card { max-width: 520px; }
 }
@@ -289,10 +252,7 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
 }
 @media (orientation: landscape) and (max-height: 600px) {
   .toolbar { overflow-x: auto; scrollbar-width: none; }
-  .toolbar .chip-row { flex: 0 0 auto; overflow: visible; }
 }
-
-
 /* ============ Desktop: fixed-height dashboard, ticker-only scrolling ============ */
 @media (min-width: 900px) {
   html, body { height: 100%; min-height: 0; overflow: hidden; }
@@ -307,7 +267,6 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
   .toolbar { flex: 0 0 auto; }
   .chart-area { flex: 1 1 auto; min-height: 150px; height: auto; overflow: hidden; }
   .chart-area .chart-wrapper { height: 100%; min-height: 0; }
-  #tools { height: 100%; min-height: 0; }
   .hint { flex: 0 0 16px; min-height: 16px; }
   .panel { flex: 0 0 auto; }
   #rsi-chart, #macd-chart { height: 72px; }
@@ -328,22 +287,6 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
   .gauge-fill { display: none; }
   #sentiment[hidden] { display: none; }
 }
-
-
-/* TradingView-inspired drawing toolbar and selection controls */
-#tools .tool-divider { display:block; flex:0 0 1px; width:22px; height:1px; margin:5px 0; background:var(--border); }
-#tools button { transition:background .15s ease,color .15s ease; }
-#tools button:hover { background:var(--surface); color:var(--text); }
-#tools button.active { background:rgba(169,214,118,.14); color:var(--green); border:1px solid rgba(169,214,118,.35); }
-#tools button:focus-visible { outline:2px solid var(--green); outline-offset:1px; }
-@media (min-width:900px), (orientation:landscape) and (max-height:600px) {
-  #tools { flex-basis:48px; width:48px; padding:8px 4px; gap:3px; background:var(--bg); }
-  #tools button { width:38px; height:36px; flex-basis:36px; border:1px solid transparent; }
-  #tools button svg { width:19px; height:19px; }
-  #tools .tool-divider { width:24px; margin:4px 0; }
-}
-
-
 /* Mobile landscape: prioritise chart width over the ticker rail */
 @media (orientation: landscape) and (max-height: 600px) and (max-width: 899px) {
   :root { --side: 148px; }
@@ -363,26 +306,8 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
   .chart-area { min-width: 0; }
   .chart-area .chart-wrapper { min-width: 0; }
 }
-
-
 /* Selected drawing inspector */
 .chart-area { position: relative; }
-.drawing-properties {
-  position: absolute; z-index: 8; top: 8px; left: 54px;
-  width: 190px; padding: 10px 12px; display: flex; flex-direction: column; gap: 9px;
-  color: var(--text); background: var(--surface); border: 1px solid var(--border);
-  border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.32);
-}
-.drawing-properties[hidden] { display: none; }
-.drawing-properties label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-muted); }
-.drawing-properties input[type="color"] { width: 34px; height: 28px; padding: 2px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg); }
-.drawing-properties input[type="range"] { flex: 1; min-width: 60px; accent-color: var(--green); }
-.drawing-properties output { min-width: 12px; text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
-@media (orientation: landscape) and (max-height: 600px) {
-  .drawing-properties { left: 50px; top: 6px; width: 170px; padding: 7px 9px; gap: 6px; }
-}
-
-
 /* Mobile landscape: collapsible ticker drawer, chart-first layout */
 @media (orientation: landscape) and (max-height: 600px) and (max-width: 899px) {
   html, body { height: 100%; min-height: 0; overflow: hidden; }
@@ -418,190 +343,75 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
 @media (orientation: landscape) and (max-height: 600px) and (max-width: 899px) {
   .content:has(.side.tickers-collapsed) { grid-template-columns: minmax(0,1fr) 0; }
 }
-
-
-/* Contextual object delete: one clear action beside selected drawing settings */
-.delete-selected-object { display:flex; align-items:center; justify-content:center; gap:7px; width:100%; min-height:36px; padding:7px 10px; border:1px solid rgba(229,123,134,.35); border-radius:8px; background:rgba(229,123,134,.10); color:#e58b95; font:inherit; font-size:12px; font-weight:600; cursor:pointer; }
-.delete-selected-object svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
-.delete-selected-object:active { background:rgba(229,123,134,.22); }
-
-
 /* Mobile drawing tools: compact floating, collapsible icon palette */
-.drawing-tools-toggle { display:none; }
 @media (max-width: 899px) {
   .chart-area { position:relative; min-width:0; }
-  .drawing-tools-toggle {
-    display:flex; position:absolute; z-index:11; top:8px; left:8px;
-    align-items:center; gap:8px; min-height:38px; padding:0 12px;
-    border:1px solid var(--border); border-radius:11px;
-    background:rgba(31,34,64,.96); color:var(--text);
-    box-shadow:0 4px 16px rgba(0,0,0,.28); font-size:12px; font-weight:600;
-    touch-action:manipulation;
-  }
-  .drawing-tools-toggle svg { width:17px; height:17px; fill:none; stroke:var(--green); stroke-width:1.8; stroke-linecap:round; }
-  .drawing-tools-toggle b { color:var(--green); font-size:15px; margin-left:2px; }
-  #tools {
-    display:none; position:absolute; z-index:10; top:52px; left:8px;
-    width:min(218px, calc(100% - 16px)); height:auto; max-height:min(70%, 340px);
-    min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain;
-    display:none; grid-template-columns:repeat(3,minmax(0,1fr)); align-content:start;
-    gap:5px; padding:8px; border:1px solid var(--border); border-radius:14px;
-    background:rgba(20,22,43,.97); box-shadow:0 10px 30px rgba(0,0,0,.42);
-    scrollbar-width:thin;
-  }
-  .chart-area.tools-open #tools { display:grid; }
-  #tools button {
-    display:flex; flex:0 0 auto; flex-direction:column; align-items:center; justify-content:center;
-    gap:3px; width:auto; min-width:0; height:52px; padding:5px 2px;
-    border:1px solid transparent; border-radius:9px; background:transparent;
-    color:var(--text-muted); touch-action:manipulation;
-  }
-  #tools button.active { background:rgba(169,214,118,.14); border-color:rgba(169,214,118,.45); color:var(--green); }
-  #tools button svg { display:block; width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
-  #tools button span { display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:9px; line-height:1.1; }
-  #tools .tool-divider { display:none; }
-  #tools #magnet-btn { font-size:19px; }
-  #tools .drawing-properties {
-    position:sticky; left:auto; top:auto; grid-column:1/-1; width:100%; max-width:none;
-    padding:9px; margin-top:3px; box-shadow:none;
-  }
-  #tools .drawing-properties label { font-size:11px; }
-  #tools .drawing-properties input[type="color"] { width:38px; height:32px; }
-  #tools .delete-selected-object { min-height:40px; font-size:12px; }
 }
-@media (max-width: 899px) and (orientation: landscape) and (max-height: 600px) {
-  .drawing-tools-toggle { top:6px; left:6px; min-height:34px; }
-  #tools { top:46px; left:6px; width:204px; max-height:calc(100% - 52px); grid-template-columns:repeat(3,minmax(0,1fr)); }
-  #tools button { height:46px; }
-  #tools button svg { width:19px; height:19px; }
-  #tools button span { font-size:8px; }
-}
-@media (min-width: 900px) {
-  .drawing-tools-toggle { display:none !important; }
-}
-
-
-/* Drawing object manager and expanded object properties */
-.drawing-object-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
-.drawing-object-actions button, .drawing-properties select {
-  min-height:32px; padding:5px 7px; border:1px solid var(--border);
-  border-radius:7px; background:var(--bg); color:var(--text); font:inherit; font-size:11px;
-}
-.drawing-objects { grid-column:1/-1; min-width:0; border-top:1px solid var(--border); padding-top:7px; margin-top:3px; }
-.drawing-objects-heading { display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:5px; font-size:11px; color:var(--text-muted); }
-.drawing-object-list { display:flex; flex-direction:column; gap:3px; max-height:150px; overflow:auto; }
-.drawing-object-item { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; min-width:0; padding:6px 8px; border:1px solid transparent; border-radius:7px; background:var(--bg); color:var(--text); text-align:left; font:inherit; font-size:11px; }
-.drawing-object-item.active { border-color:var(--green); background:rgba(169,214,118,.12); }
-.drawing-object-item small { color:var(--text-muted); font-size:9px; }
-.drawing-objects-heading span { font-size:9px; }
-@media (max-width:899px) {
-  #tools .drawing-objects { grid-column:1/-1; }
-  #tools .drawing-object-list { max-height:110px; }
-  #tools .drawing-object-item { min-height:34px; }
-  #tools .drawing-properties select { min-width:95px; }
-}
-
-
-/* Keep the object manager out of the narrow desktop icon rail */
-@media (min-width:900px) {
-  #tools .drawing-objects {
-    position:absolute; z-index:9; left:54px; bottom:8px; width:196px;
-    padding:9px; border:1px solid var(--border); border-radius:11px;
-    background:rgba(20,22,43,.97); box-shadow:0 8px 24px rgba(0,0,0,.35);
-  }
-  #tools .drawing-object-list { max-height:190px; }
-  #tools .drawing-object-item { min-height:32px; }
-  #tools .drawing-properties { left:54px; top:8px; width:196px; }
-  #tools .drawing-properties input[type="text"] {
-    min-width:0; width:100%; padding:6px 8px; border:1px solid var(--border);
-    border-radius:7px; background:var(--bg); color:var(--text); font:inherit; font-size:11px;
-  }
-}
-@media (max-width:899px) {
-  #tools .drawing-objects {
-    position:static; left:auto; bottom:auto; width:auto;
-    padding:7px 0 0; border:0; border-top:1px solid var(--border);
-    border-radius:0; background:transparent; box-shadow:none;
-  }
-  #tools .drawing-properties input[type="text"] {
-    min-width:0; width:100%; padding:6px 8px; border:1px solid var(--border);
-    border-radius:7px; background:var(--bg); color:var(--text); font:inherit; font-size:11px;
-  }
-}
-
-/* Adaptive drawing workspaces */
-.advanced-tools-toggle,.drawing-objects-toggle{min-height:34px;padding:6px 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-size:11px;font-weight:600;cursor:pointer}
-.drawing-objects[hidden]{display:none!important}
-.drawing-objects-heading span{display:none}
-@media(max-width:1199px){
- .drawing-tools-toggle{display:flex!important}
- #tools{display:none;position:absolute;z-index:30;top:46px;left:8px;width:min(270px,calc(100% - 16px));height:auto;max-height:calc(100% - 54px);min-height:0;overflow:auto;overscroll-behavior:contain;grid-template-columns:repeat(4,minmax(0,1fr));align-content:start;gap:5px;padding:9px;border:1px solid var(--border);border-radius:13px;background:rgba(20,22,43,.98);box-shadow:0 12px 32px rgba(0,0,0,.45)}
- .chart-area.tools-open #tools{display:grid}
- #tools>button{display:flex;flex-direction:column;align-items:center;justify-content:center;width:auto;min-width:0;height:48px;flex:0 0 auto;gap:3px}
- #tools>button svg{display:block;width:20px;height:20px}
- #tools>button span{display:block;font-size:9px;white-space:nowrap}
- #tools .tool-divider{display:none}
- #tools .drawing-properties,#tools .drawing-objects{position:static;grid-column:1/-1;width:100%;max-width:none;margin:4px 0 0;box-shadow:none}
- #tools .drawing-object-list{max-height:120px}
- #tools .drawing-properties{padding:9px}
- #tools .drawing-object-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
- #tools .advanced-tools-toggle{grid-column:1/-1}
-}
-@media(max-width:699px) and (orientation:portrait){
- #tools{width:min(232px,calc(100% - 16px));grid-template-columns:repeat(3,minmax(0,1fr))}
- #tools [data-advanced=true]{display:none}
- .chart-area.tools-advanced #tools [data-advanced=true]{display:flex}
- #tools .advanced-tools-toggle{display:block}
-}
-@media(min-width:700px) and (max-width:1199px){
- #tools{width:min(290px,calc(100% - 16px));grid-template-columns:repeat(4,minmax(0,1fr))}
- #tools [data-advanced=true]{display:flex}
- #tools .advanced-tools-toggle{display:none}
-}
-@media(max-width:899px) and (orientation:landscape) and (max-height:600px){
- #tools{top:42px;left:6px;width:230px;max-height:calc(100% - 48px);grid-template-columns:repeat(4,minmax(0,1fr))}
- #tools>button{height:42px}
- #tools>button svg{width:18px;height:18px}
-}
-@media(min-width:1200px){
- .drawing-tools-toggle,.advanced-tools-toggle,.drawing-objects-toggle{display:none!important}
- #tools .drawing-objects{position:absolute;left:54px;bottom:8px;width:210px;padding:9px;border:1px solid var(--border);border-radius:11px;background:rgba(20,22,43,.98);box-shadow:0 8px 24px rgba(0,0,0,.35)}
- #tools .drawing-properties{left:54px;top:8px;width:210px}
-}
-
-/* TradingView-style contextual drawing toolbar */
-.drawing-context-menu{position:absolute;z-index:40;display:flex;align-items:center;gap:5px;padding:6px;border:1px solid var(--border);border-radius:10px;background:rgba(20,22,43,.98);box-shadow:0 8px 28px rgba(0,0,0,.42);color:var(--text);max-width:calc(100% - 16px)}
-.drawing-context-menu[hidden]{display:none}
-.drawing-context-menu label{display:flex;align-items:center;gap:3px}
-.drawing-context-menu input[type=color]{width:28px;height:28px;padding:1px;border:0;background:transparent}
-.drawing-context-menu select,.drawing-context-menu button{height:29px;max-width:90px;padding:3px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font:inherit;font-size:11px}
-.drawing-context-menu button{cursor:pointer}
-.drawing-context-menu .context-delete{color:#ff929b;border-color:rgba(255,120,130,.45)}
-@media(max-width:699px){.drawing-context-menu{gap:3px;padding:4px}.drawing-context-menu select,.drawing-context-menu button{font-size:10px;padding:3px 4px}.drawing-context-menu input[type=color]{width:24px;height:24px}}
-
 /* Watchlist ticker brand marks */
-.watchlist .wl-sym{display:flex;align-items:center;gap:7px;white-space:nowrap;min-height:22px}
-.wl-logo,.wl-logo-fallback{width:20px;height:20px;flex:0 0 20px;border-radius:50%;object-fit:contain;background:#fff}
-.wl-logo-fallback{display:inline-flex;align-items:center;justify-content:center;background:#29304a;color:#e8edf8;font-size:8px;font-weight:800;letter-spacing:-.3px}
-.wl-logo-fallback[hidden],.wl-logo[hidden]{display:none!important}
+.watchlist .wl-sym {display:flex;align-items:center;gap:7px;white-space:nowrap;min-height:22px}
+.wl-logo, .wl-logo-fallback {width:20px;height:20px;flex:0 0 20px;border-radius:50%;object-fit:contain;background:#fff}
+.wl-logo-fallback {display:inline-flex;align-items:center;justify-content:center;background:#29304a;color:#e8edf8;font-size:8px;font-weight:800;letter-spacing:-.3px}
+.wl-logo-fallback[hidden], .wl-logo[hidden] {display:none!important}
 
-/* The floating contextual toolbar is the sole drawing-properties editor. */
-#drawing-properties { display:none !important; }
+/* ============ Tool rail, pop-out menus and drawing options ============ */
+.ind-bar { padding: 0 16px 8px; }
+.ind-btn { display: inline-flex; align-items: center; gap: 7px; background: var(--surface); border-radius: 16px; padding: 7px 14px; font-size: 13px; font-weight: 500; }
+.ind-btn svg { width: 16px; height: 16px; }
+.ind-btn b { min-width: 18px; border-radius: 9px; background: var(--green); color: var(--bg); font-size: 11px; line-height: 18px; }
+.ind-btn b:empty { display: none; }
+#tools svg, .fly svg, .ind-btn svg { flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
-/* Responsive, draggable drawing context editor */
-.drawing-context-menu{position:absolute;z-index:60;display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:8px 10px 8px 16px;min-height:44px;max-width:calc(100% - 12px);border:1px solid var(--border);border-radius:12px;background:rgba(20,22,43,.98);box-shadow:0 10px 32px rgba(0,0,0,.48);color:var(--text);touch-action:pan-y;cursor:grab;user-select:none}
-.drawing-context-menu[hidden]{display:none}
-.drawing-context-menu label{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text-muted);white-space:nowrap}
-.drawing-context-menu input[type=color]{width:32px;height:30px;padding:1px;border:0;background:transparent}
-.drawing-context-menu input[type=range]{width:76px;accent-color:var(--green)}
-.drawing-context-menu select,.drawing-context-menu button{height:32px;padding:4px 8px;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--text);font:inherit;font-size:11px}
-.drawing-context-menu button{cursor:pointer}
-.drawing-context-menu .context-delete{color:#ff929b;border-color:rgba(255,120,130,.45)}
-.drawing-context-menu:before{content:'⠿';position:absolute;left:4px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--text-muted);pointer-events:none}
-@media(max-width:699px){
- .drawing-context-menu{gap:5px;padding:7px 8px 7px 16px;border-radius:11px;max-width:calc(100% - 8px)}
- .drawing-context-menu label{font-size:10px}
- .drawing-context-menu input[type=color]{width:34px;height:34px}
- .drawing-context-menu input[type=range]{width:62px;min-height:32px}
- .drawing-context-menu select,.drawing-context-menu button{height:38px;font-size:12px;padding:5px 7px}
+/* Upright phone: a bar under the chart. */
+#tools { display: flex; justify-content: space-between; gap: 2px; padding: 6px 8px 2px; border-top: 1px solid var(--border); }
+#tools button { position: relative; display: flex; flex: 1 1 0; align-items: center; justify-content: center; min-width: 0; height: 40px; border-radius: 9px; color: var(--text-muted); transition: background-color 0.12s, color 0.12s; }
+#tools svg { width: 22px; height: 22px; }
+#tools .group::after { content: ''; position: absolute; right: 4px; bottom: 5px; border: 3px solid transparent; border-right-color: currentColor; border-bottom-color: currentColor; opacity: 0.6; }
+#tools button.active, #tools button[aria-expanded="true"], #magnet-btn[aria-pressed="true"] { background: var(--surface); color: var(--green); }
+
+.fly { position: fixed; z-index: 30; width: 220px; max-height: min(70vh, 420px); overflow-y: auto; overscroll-behavior: contain; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,0.45); animation: fly-in 0.12s ease-out; }
+.fly[hidden] { display: none; }
+@keyframes fly-in { from { opacity: 0; transform: translateY(4px); } }
+.fly h4 { padding: 8px 8px 4px; font-size: 11px; font-weight: 500; color: var(--text-muted); }
+.fly > button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 8px; border-radius: 8px; font-size: 14px; text-align: left; }
+.fly svg { width: 20px; height: 20px; }
+.fly > button.active { color: var(--green); background: var(--bg); }
+.fly [data-ind]::after { content: ''; width: 16px; height: 16px; margin-left: auto; border: 1px solid var(--border); border-radius: 5px; }
+.fly [data-ind].active::after { content: '✓'; background: var(--green); border-color: var(--green); color: var(--bg); font-size: 12px; line-height: 14px; text-align: center; }
+.fly [data-ind].active { background: transparent; color: var(--text); }
+.fly-empty { padding: 4px 8px 8px; font-size: 13px; color: var(--text-muted); }
+.object-row { display: flex; gap: 2px; align-items: center; border-radius: 8px; }
+.object-row.active { background: var(--bg); }
+.object-row button { padding: 8px 6px; font-size: 12px; color: var(--text-muted); }
+.object-row button:first-child { flex: 1; text-align: left; color: var(--text); font-size: 13px; }
+
+@media (hover: hover) {
+  #tools button:hover, .fly button:hover { background: var(--bg); color: var(--text); }
+  #tools button:hover { background: var(--surface); }
 }
+
+.drawing-context-menu { position: absolute; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; max-width: calc(100% - 8px); padding: 5px; background: var(--surface); border: 1px solid var(--border); border-radius: 11px; box-shadow: 0 8px 24px rgba(0,0,0,0.45); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.drawing-context-menu[hidden], .drawing-context-menu [hidden] { display: none; }
+.drawing-context-menu input[type="color"] { width: 32px; height: 32px; padding: 2px; border: 0; background: transparent; }
+.drawing-context-menu select, .drawing-context-menu button { height: 32px; padding: 0 8px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 12px; }
+.drawing-context-menu label { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-muted); }
+.drawing-context-menu input[type="range"] { width: 70px; accent-color: var(--green); }
+.drawing-context-menu .context-delete { color: var(--red); }
+
+/* Computer or sideways phone: a slim rail down the left of the chart. */
+@media (min-width: 900px), (orientation: landscape) and (max-height: 600px) {
+  .ind-bar { padding: 0 8px 0 4px; }
+  .chart-area { display: flex; flex-direction: row-reverse; }
+  #tools { flex: 0 0 46px; flex-direction: column; justify-content: flex-start; height: 100%; min-height: 0; gap: 2px; padding: 4px; border-top: 0; border-right: 1px solid var(--border); overflow-y: auto; scrollbar-width: none; }
+  #tools button { flex: 1 1 0; min-height: 24px; max-height: 38px; height: auto; }
+  #tools svg { width: 21px; height: 21px; }
+}
+@media (orientation: landscape) and (max-height: 600px) and (max-width: 899px) {
+  .chart-area { height: calc(100dvh - 142px); min-height: 200px; }
+  .chart-area .chart-wrapper { height: 100%; min-height: 0; }
+  #tools svg { width: 18px; height: 18px; }
+}
+
+/* A (auto) and L (log), in the empty corner under the price axis. */
+.scale-switch { position: absolute; z-index: 6; right: 4px; bottom: 2px; display: flex; gap: 3px; }
+.scale-switch button { width: 30px; height: 24px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text-muted); font-size: 12px; font-weight: 600; }
+.scale-switch button.active { background: var(--green); border-color: var(--green); color: var(--bg); }

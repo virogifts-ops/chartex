@@ -310,6 +310,11 @@
   function showCandles(keepView = false) {
     Charts.setIntraday(state.chart, /[mh]$/.test(state.interval));
     Charts.setData(state.chart, state.candles, keepView);
+    if (!keepView) {
+      Charts.setAuto(state.chart, true);
+      $('auto-btn').classList.add('active');
+      $('auto-btn').setAttribute('aria-pressed', true);
+    }
     Draw.setContext(`${state.market}:${charted()}`, Charts.shown(state.chart, state.candles));
     showHarmonics();
   }
@@ -332,9 +337,12 @@
   }
 
   function applyIndicators() {
-    $('indicators').querySelectorAll('button').forEach((b) => {
+    const buttons = [...document.querySelectorAll('[data-ind]')];
+    buttons.forEach((b) => {
       b.classList.toggle('active', state.indicators[b.dataset.ind]);
+      b.setAttribute('aria-pressed', Boolean(state.indicators[b.dataset.ind]));
     });
+    $('ind-count').textContent = buttons.filter((b) => state.indicators[b.dataset.ind]).length || '';
     $('panel-rsi').hidden = !state.indicators.rsi;
     $('panel-macd').hidden = !state.indicators.macd;
     Charts.setIndicators(state.chart, state.indicators);
@@ -343,7 +351,7 @@
   }
 
   function showTool(tool, hint) {
-    $('tools').querySelectorAll('[data-tool]').forEach((b) => b.classList.toggle('active', b.dataset.tool === tool));
+    Toolbar.showTool(tool);
     $('draw-hint').textContent = hint;
   }
 
@@ -546,41 +554,15 @@
     Draw.init(state.chart, $('draw-layer'), showTool);
     applyIndicators();
 
-    $('indicators').querySelectorAll('button').forEach((b) => {
+    Toolbar.init();
+    document.querySelectorAll('[data-ind]').forEach((b) => {
       b.onclick = () => {
         state.indicators[b.dataset.ind] = !state.indicators[b.dataset.ind];
         save();
         applyIndicators();
       };
     });
-    const chartArea = $('chart-area');
-    const toolsToggle = $('drawing-tools-toggle');
-    const mobileTools = window.matchMedia('(max-width: 1199px)');
-    const setToolsOpen = (open) => {
-      chartArea.classList.toggle('tools-open', open);
-      toolsToggle.setAttribute('aria-expanded', String(open));
-      toolsToggle.querySelector('span').textContent = open ? 'Close tools' : 'Drawing tools';
-      toolsToggle.querySelector('b').textContent = open ? '⌄' : '⌃';
-    };
-    toolsToggle.onclick = () => setToolsOpen(!chartArea.classList.contains('tools-open'));
-    const advancedToggle = $('advanced-tools-toggle');
-    advancedToggle.onclick = () => {
-      const open = !chartArea.classList.contains('tools-advanced');
-      chartArea.classList.toggle('tools-advanced', open);
-      advancedToggle.setAttribute('aria-expanded', String(open));
-      advancedToggle.textContent = open ? 'Fewer tools' : 'More tools';
-    };
-    const objectsToggle = $('drawing-objects-toggle');
-    const objectsPanel = $('drawing-objects-panel');
-    objectsToggle.onclick = () => {
-      const open = objectsPanel.hidden;
-      objectsPanel.hidden = !open;
-      objectsToggle.setAttribute('aria-expanded', String(open));
-      objectsToggle.textContent = open ? 'Close objects' : 'Objects';
-    };
-    mobileTools.addEventListener('change', () => { setToolsOpen(false); chartArea.classList.remove('tools-advanced'); advancedToggle.textContent = 'More tools'; advancedToggle.setAttribute('aria-expanded','false'); });
-    setToolsOpen(false);
-    $('tools').querySelectorAll('[data-tool]').forEach((b) => { b.onclick = () => { Draw.setTool(b.dataset.tool); if (mobileTools.matches) setToolsOpen(false); }; });
+    document.querySelectorAll('[data-tool]').forEach((b) => { b.onclick = () => Draw.setTool(b.dataset.tool); });
     const showMagnet = () => {
       $('magnet-btn').classList.toggle('active', Draw.isMagnet());
       $('magnet-btn').setAttribute('aria-pressed', Draw.isMagnet());
@@ -607,15 +589,45 @@
       Charts.showAll(state.chart);
       Draw.refresh();
     };
+    // The A and L switches in the corner of the chart.
+    const press = (id, on) => {
+      $(id).classList.toggle('active', on);
+      $(id).setAttribute('aria-pressed', on);
+    };
+    let wasAuto = true;
+    const showAuto = () => {
+      const on = Charts.isAuto(state.chart);
+      if (on !== wasAuto) Charts.setAuto(state.chart, on);
+      wasAuto = on;
+      press('auto-btn', on);
+    };
+    $('auto-btn').onclick = () => {
+      wasAuto = !Charts.isAuto(state.chart);
+      Charts.setAuto(state.chart, wasAuto);
+      press('auto-btn', wasAuto);
+      Draw.refresh();
+    };
     let log = false;
-    $('log-btn').onclick = () => {
-      log = !log;
-      $('log-btn').classList.toggle('active', log);
+    try { log = localStorage.getItem('chartex-log') === 'on'; } catch { /* storage unavailable */ }
+    const applyLog = () => {
+      press('log-btn', log);
       Charts.setLog(state.chart, log);
       Draw.refresh();
     };
+    $('log-btn').onclick = () => {
+      log = !log;
+      try { localStorage.setItem('chartex-log', log ? 'on' : 'off'); } catch { /* storage unavailable */ }
+      applyLog();
+    };
+    applyLog();
+    press('auto-btn', true);
+    // The library may change auto scale during any touch, drag or double tap on the chart.
+    for (const type of ['pointerup', 'pointercancel', 'touchend', 'dblclick', 'wheel']) {
+      $('chart').addEventListener(type, () => setTimeout(showAuto, 50), { passive: true });
+    }
     $('reset-btn').onclick = () => {
       Charts.resetView(state.chart, state.candles.length);
+      showAuto();
       Draw.refresh();
     };
     $('type-select').onchange = (e) => {

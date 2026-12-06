@@ -162,7 +162,15 @@ const Charts = (() => {
 
   const showAll = (c) => c.chart.timeScale().fitContent();
   // A log scale keeps early years readable when the price has multiplied many times.
-  const setLog = (c, on) => c.chart.priceScale('right').applyOptions({ mode: on ? 1 : 0, autoScale: true });
+  const setLog = (c, on) => c.chart.priceScale('right').applyOptions({ mode: on ? 1 : 0 });
+
+  // Dragging the price axis switches auto scale off inside the chart library.
+  const isAuto = (c) => c.chart.priceScale('right').options?.().autoScale ?? true;
+  function setAuto(c, on) {
+    c.chart.priceScale('right').applyOptions({ autoScale: on });
+    // With auto scale off, a finger can move the chart up and down too.
+    c.chart.applyOptions({ handleScroll: { vertTouchDrag: !on } });
+  }
 
   function setIndicators(c, on) {
     c.volume.applyOptions({ visible: on.volume });
@@ -211,5 +219,5 @@ const Charts = (() => {
     c.candles.applyOptions({ visible: type === 'candles' || type === 'heikin' });
   }
 
-  return { create, showAll, setLog, shown, setData, setIndicators, setTrend, setType, setIntraday, resetView };
+  return { create, showAll, setLog, setAuto, isAuto, shown, setData, setIndicators, setTrend, setType, setIntraday, resetView };
 })();

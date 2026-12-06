@@ -17,6 +17,8 @@ const Draw = (() => {
   let drag = null;      // drawing being moved
   let selected = -1;    // selected drawing for individual deletion
   let selectedAt = null;
+  let editor = null;   // options bar for the selected drawing
+  let preview = null;  // where the next point would go, following the pointer
   let patterns = [];    // harmonic patterns to show; found, not drawn by hand
   const history = {};   // symbol -> earlier snapshots, for undo
   let store = {};
@@ -283,7 +285,21 @@ const Draw = (() => {
         'stroke-linecap':'round', fill:'none', 'data-drawing-hit':'true'
       }));
     });
-    if (draft) shape(draft, width);
+    if (draft) {
+      const follow = preview && NEED[draft.type] && !['rect', 'ellipse'].includes(draft.type);
+      shape(follow ? { ...draft, points: [...draft.points, preview] } : draft, width);
+    }
+  }
+
+  // At most one redraw per screen frame while a finger or mouse is moving.
+  let queued = false;
+  function paint() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      render();
+    });
   }
 
   // The chart updates its scales on the next frame, so draw after that.
@@ -334,71 +350,66 @@ const Draw = (() => {
     updateEditor();
   }
 
+  const TYPE_NAMES = {
+    trend: 'Trend line', ray: 'Ray', extended: 'Extended line', arrow: 'Arrow', hline: 'Horizontal line',
+    hray: 'Horizontal ray', vline: 'Vertical line', vray: 'Vertical ray', channel: 'Channel', fib: 'Fib retracement',
+    rect: 'Rectangle', ellipse: 'Ellipse', triangle: 'Triangle', measure: 'Measure', long: 'Long position',
+    short: 'Short position', free: 'Freehand', text: 'Text note',
+  };
+  const FILLED = ['rect', 'ellipse', 'triangle'];
+
+  // Shows the options bar beside the selected drawing.
   function updateEditor() {
-    const drawing = list()[selected];
-    // Keep one editor only: the floating contextual toolbar beside the selection.
-    const panel = document.getElementById('drawing-properties');
-    if (panel) panel.hidden = true;
-    const context = svg?.parentElement?.querySelector('.drawing-context-menu');
-    if (context) {
-      context.hidden = !drawing;
-      if (drawing) {
-        const p = selectedAt || toXY(drawing.points[0]) || {x:24,y:24};
-        const box = svg.parentElement.getBoundingClientRect();
-        const menuW = Math.min(context.offsetWidth || 360, box.width - 12);
-        context.style.left = Math.max(6,Math.min(box.width-menuW-6,p.x-menuW/2)) + 'px';
-        context.style.top = Math.max(6,p.y-(context.offsetHeight || 48)-14) + 'px';
-        context.querySelector('[data-context=opacity]').value = String(Math.round((drawing.fillOpacity ?? 0.12)*100));
-        context.querySelector('[data-context=color]').value = drawing.color || COLOURS[drawing.type] || '#7e9ce6';
-        context.querySelector('[data-context=width]').value = String(drawing.width || 2);
-        context.querySelector('[data-context=style]').value = drawing.lineStyle || 'solid';
-      }
-    }
     renderObjectList();
-    if (!drawing) return;
-    const colour = document.getElementById('drawing-colour');
-    const width = document.getElementById('drawing-width');
-    if (colour) colour.value = drawing.color || COLOURS[drawing.type] || '#7e9ce6';
-    if (width) width.value = String(drawing.width || 2);
-    const widthLabel = document.getElementById('drawing-width-value');
-    if (widthLabel) widthLabel.textContent = width.value;
-    const lineStyle = document.getElementById('drawing-line-style');
-    if (lineStyle) lineStyle.value = drawing.lineStyle || 'solid';
-    const opacity = document.getElementById('drawing-fill-opacity');
-    if (opacity) opacity.value = String(Math.round((drawing.fillOpacity ?? 0.12) * 100));
-    const opacityLabel = document.getElementById('drawing-fill-opacity-value');
-    if (opacityLabel) opacityLabel.textContent = opacity.value + '%';
-    const textWrap = document.getElementById('drawing-text-wrap');
-    const textInput = document.getElementById('drawing-text');
-    if (textWrap) textWrap.hidden = drawing.type !== 'text';
-    if (textInput && drawing.type === 'text') textInput.value = drawing.text || '';
-    const fillWrap = document.getElementById('drawing-fill-wrap');
-    if (fillWrap) fillWrap.hidden = !['rect','measure','ellipse','triangle','long','short'].includes(drawing.type);
-    const lock = document.getElementById('drawing-lock');
-    if (lock) lock.textContent = drawing.locked ? 'Unlock' : 'Lock';
-    const visibility = document.getElementById('drawing-visibility');
-    if (visibility) visibility.textContent = drawing.hidden ? 'Show' : 'Hide';
+    if (!editor) return;
+    const drawing = list()[selected];
+    editor.hidden = !drawing || Boolean(drag?.moved);
+    if (editor.hidden) return;
+    const field = (name) => editor.querySelector(`[data-context=${name}]`);
+    field('color').value = drawing.color || COLOURS[drawing.type] || '#7e9ce6';
+    field('width').value = String(drawing.width || 2);
+    field('style').value = drawing.lineStyle || 'solid';
+    field('opacity').value = String(Math.round((drawing.fillOpacity ?? 0.12) * 100));
+    field('opacity').parentElement.hidden = !FILLED.includes(drawing.type);
+    field('text').hidden = drawing.type !== 'text';
+    // Placed after it has a size, and kept inside the chart.
+    const at = selectedAt || toXY(drawing.points[0]) || { x: 24, y: 24 };
+    const box = editor.parentElement;
+    const above = at.y - editor.offsetHeight - 18;
+    editor.style.left = `${Math.max(4, Math.min(box.clientWidth - editor.offsetWidth - 4, at.x - editor.offsetWidth / 2))}px`;
+    editor.style.top = `${Math.max(4, above > 4 ? above : Math.min(box.clientHeight - editor.offsetHeight - 4, at.y + 24))}px`;
   }
 
+  // Every drawing on this chart, with buttons to hide, lock or delete it.
   function renderObjectList() {
     const root = document.getElementById('drawing-object-list');
     if (!root) return;
-    root.replaceChildren();
-    list().forEach((drawing, index) => {
-      const item = document.createElement('button');
-      item.type = 'button';
-      item.className = 'drawing-object-item' + (index === selected ? ' active' : '');
-      item.dataset.index = String(index);
-      const name = document.createElement('span');
-      name.textContent = (drawing.type || 'Drawing').replace(/^./, c => c.toUpperCase());
-      const state = document.createElement('small');
-      state.textContent = [drawing.hidden ? 'Hidden' : '', drawing.locked ? 'Locked' : ''].filter(Boolean).join(' · ');
-      item.append(name);
-      if (state.textContent) item.append(state);
-      root.append(item);
-    });
-    const empty = document.getElementById('drawing-object-empty');
-    if (empty) empty.hidden = list().length > 0;
+    root.replaceChildren(...list().map((drawing, index) => {
+      const row = document.createElement('div');
+      row.className = `object-row${index === selected ? ' active' : ''}`;
+      const button = (action, text) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.dataset.action = action;
+        b.dataset.index = String(index);
+        b.textContent = text;
+        row.append(b);
+      };
+      button('select', TYPE_NAMES[drawing.type] || 'Drawing');
+      button('hidden', drawing.hidden ? 'Show' : 'Hide');
+      button('locked', drawing.locked ? 'Unlock' : 'Lock');
+      button('delete', '✕');
+      row.lastChild.setAttribute('aria-label', 'Delete drawing');
+      return row;
+    }));
+    document.getElementById('drawing-object-empty').hidden = list().length > 0;
+  }
+
+  function objectAction(action, index) {
+    if (action === 'select') return selectObject(index);
+    selected = index;
+    if (action === 'delete') return removeSelected();
+    toggleSelected(action);
   }
 
   function selectObject(index) {
@@ -437,6 +448,8 @@ const Draw = (() => {
     updateEditor();
   }
 
+  let pressed = null; // where the current press began
+
   function down(e) {
     if (!ready() || !e.isPrimary) return;
     const pos = local(e);
@@ -462,6 +475,8 @@ const Draw = (() => {
     }
     const point = tool === 'free' ? fromXY(pos.x, pos.y) : snapped(pos.x, pos.y);
     if (!point) return;
+    preview = null;
+    pressed = pos;
     e.preventDefault();
     svg.parentElement.setPointerCapture?.(e.pointerId);
 
@@ -486,7 +501,7 @@ const Draw = (() => {
         draft = null;
         finishTool('Drawing complete.');
       } else {
-        onTool(tool, draft.points.length === 1 ? 'Now tap the second point.' : 'Tap to set the channel width.');
+        onTool(tool, draft.points.length === 1 ? 'Now tap the second point.' : 'Now tap the third point.');
       }
     } else if (tool === 'move') {
       const found = hit(pos);
@@ -503,11 +518,11 @@ const Draw = (() => {
     if ((draft?.type === 'rect' || draft?.type === 'ellipse') && e.buttons) {
       const point = snapped(pos.x, pos.y);
       if (point) draft.points = [draft.points[0], point];
-      render();
+      paint();
     } else if (draft?.type === 'free' && e.buttons) {
       const point = fromXY(pos.x, pos.y);
       if (point) draft.points.push(point);
-      render();
+      paint();
     } else if (drag) {
       const dx = pos.x - drag.start.x, dy = pos.y - drag.start.y;
       if (!drag.moved && Math.hypot(dx, dy) < 4) return;
@@ -530,13 +545,31 @@ const Draw = (() => {
         return fromXY(targets[k].x + (snap?.dx || 0), targets[k].y + (snap?.dy || 0));
       });
       if (points.every(Boolean)) list()[drag.i] = { ...original, points };
-      render();
+      if (editor) editor.hidden = true; // out of the way while dragging
+      paint();
+    } else if (draft && NEED[draft.type]) {
+      preview = snapped(pos.x, pos.y);
+      paint();
     } else if (!draft && !drag && (!tool || tool === 'move')) {
       svg.style.cursor = hit(pos) ? 'pointer' : 'default';
     }
   }
 
-  function up() {
+  function up(e) {
+    // Press, drag and release places the second point too.
+    if (draft && pressed && e && NEED[draft.type] && draft.points.length === 1 && !['rect', 'ellipse'].includes(draft.type)) {
+      const pos = local(e);
+      const point = Math.hypot(pos.x - pressed.x, pos.y - pressed.y) > 12 && snapped(pos.x, pos.y);
+      if (point) {
+        draft = { ...draft, points: [draft.points[0], point] };
+        if (draft.points.length === NEED[draft.type]) {
+          commit(draft);
+          draft = null;
+          finishTool('Drawing complete.');
+        } else onTool(tool, 'Now tap the third point.');
+      }
+    }
+    pressed = null;
     if (draft?.type === 'rect' || draft?.type === 'ellipse') {
       const finishedType = draft.type;
       const [a,b] = draft.points;
@@ -554,6 +587,7 @@ const Draw = (() => {
       persist();
     }
     drag = null;
+    preview = null;
     render();
     updateEditor();
   }
@@ -664,25 +698,37 @@ const Draw = (() => {
     svg = element;
     onTool = (t, hint) => toolChanged(t, hint || HINTS[t] || '');
     // Floating contextual editor, anchored over the chart near the selected drawing.
-    const context = document.createElement('div');
+    const context = (editor = document.createElement('div'));
     context.className = 'drawing-context-menu';
+    context.hidden = true;
     context.setAttribute('role', 'toolbar');
     context.setAttribute('aria-label', 'Selected drawing options');
-    context.innerHTML = '<label title="Colour"><input data-context="color" type="color" aria-label="Colour"></label><label title="Line thickness">Width <select data-context="width" aria-label="Line thickness"><option value="1">1 px</option><option value="2">2 px</option><option value="3">3 px</option><option value="4">4 px</option><option value="5">5 px</option><option value="6">6 px</option><option value="7">7 px</option><option value="8">8 px</option></select></label><label title="Fill opacity">Fill <input data-context="opacity" type="range" min="0" max="60" step="5" aria-label="Fill opacity"></label><select data-context="style" aria-label="Line style"><option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option></select><button type="button" data-context="duplicate" title="Duplicate drawing">Duplicate</button><button type="button" data-context="delete" class="context-delete" title="Delete drawing">Delete</button>';
+    const widths = [1, 2, 3, 4, 6, 8].map((n) => `<option value="${n}">${n}px</option>`).join('');
+    context.innerHTML = '<input data-context="color" type="color" aria-label="Colour">'
+      + `<select data-context="width" aria-label="Line thickness">${widths}</select>`
+      + '<select data-context="style" aria-label="Line style"><option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option></select>'
+      + '<label>Fill <input data-context="opacity" type="range" min="0" max="60" step="5" aria-label="Fill opacity"></label>'
+      + '<button type="button" data-context="text">Edit text</button>'
+      + '<button type="button" data-context="duplicate">Copy</button>'
+      + '<button type="button" data-context="delete" class="context-delete">Delete</button>';
     svg.parentElement.append(context);
     context.addEventListener('input', e => {
       const key=e.target.dataset.context;
       if(key==='color') updateSelected({color:e.target.value});
-      if(key==='width') updateSelected({width:Number(e.target.value)});
       if(key==='opacity') updateSelected({fillOpacity:Number(e.target.value)/100});
     });
     context.addEventListener('change', e => {
       if(e.target.dataset.context==='style') updateSelected({lineStyle:e.target.value});
+      if(e.target.dataset.context==='width') updateSelected({width:Number(e.target.value)});
     });
     context.addEventListener('click', e => {
       const action=e.target.closest('[data-context]')?.dataset.context;
       if(action==='delete') removeSelected();
       if(action==='duplicate') duplicateSelected();
+      if(action==='text') {
+        const text = window.prompt('Note text', list()[selected]?.text || '')?.trim().slice(0, 60);
+        if (text) updateSelected({ text });
+      }
     });
     // Drag the toolbar from its blank grip area, without moving the drawing.
     let menuDrag = null;
@@ -714,29 +760,12 @@ const Draw = (() => {
     wrapper.addEventListener('pointerup', e => { if (drag || draft) { up(e); e.stopPropagation(); } }, true);
     wrapper.addEventListener('pointercancel', e => { if (drag || draft) { up(e); e.stopPropagation(); } }, true);
     document.addEventListener('pointerdown', e => {
-      if (selected < 0 || wrapper.contains(e.target) || context.contains(e.target)) return;
+      if (selected < 0 || wrapper.contains(e.target) || context.contains(e.target) || e.target.closest('.fly')) return;
       selected=-1; selectedAt=null; updateEditor(); render();
     }, true);
-    document.getElementById('delete-selected-object')?.addEventListener('click', removeSelected);
-    document.getElementById('drawing-colour')?.addEventListener('input', e => updateSelected({ color: e.target.value }));
-    document.getElementById('drawing-line-style')?.addEventListener('change', e => updateSelected({ lineStyle: e.target.value }));
-    document.getElementById('drawing-text')?.addEventListener('change', e => updateSelected({ text: e.target.value.trim().slice(0,120) }));
-    document.getElementById('drawing-fill-opacity')?.addEventListener('input', e => {
-      updateSelected({ fillOpacity: Number(e.target.value) / 100 });
-      const label = document.getElementById('drawing-fill-opacity-value');
-      if (label) label.textContent = e.target.value + '%';
-    });
-    document.getElementById('drawing-duplicate')?.addEventListener('click', duplicateSelected);
-    document.getElementById('drawing-lock')?.addEventListener('click', () => toggleSelected('locked'));
-    document.getElementById('drawing-visibility')?.addEventListener('click', () => toggleSelected('hidden'));
-    document.getElementById('drawing-object-list')?.addEventListener('click', e => {
-      const item = e.target.closest('[data-index]');
-      if (item) selectObject(item.dataset.index);
-    });
-    document.getElementById('drawing-width')?.addEventListener('input', e => {
-      updateSelected({ width: Number(e.target.value) });
-      const label = document.getElementById('drawing-width-value');
-      if (label) label.textContent = e.target.value;
+    document.getElementById('drawing-object-list').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-action]');
+      if (b) objectAction(b.dataset.action, Number(b.dataset.index));
     });
     document.addEventListener('keydown', (e) => {
       if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
