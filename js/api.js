@@ -9,6 +9,7 @@ const API = (() => {
 
   const BINANCE_REST = 'https://data-api.binance.vision/api/v3';
   const BINANCE_WS = 'wss://data-stream.binance.vision/stream?streams=';
+  const historyCache = new Map();
 
   async function getJSON(url) {
     const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
@@ -71,12 +72,23 @@ const API = (() => {
   }
 
   async function cryptoDailyHistory(symbol) {
-    const recent = await binanceKlines(symbol, '1d', 1000, true);
-    if (symbol !== 'BTCUSDT' || !recent.length) return recent;
-    const older = await bitstampBtcDailyBefore(recent[0].time);
-    const cutoff = recent[0].time;
-    const uniqueOlder = older.filter((c) => c.time < cutoff);
-    return [...uniqueOlder, ...recent];
+    if (historyCache.has(symbol)) return historyCache.get(symbol);
+    const pending = (async () => {
+      const recent = await binanceKlines(symbol, '1d', 1000, true);
+      if (symbol !== 'BTCUSDT' || !recent.length) return recent;
+      try {
+        const older = await bitstampBtcDailyBefore(recent[0].time);
+        const cutoff = recent[0].time;
+        const uniqueOlder = older.filter((c) => c.time < cutoff);
+        return [...uniqueOlder, ...recent];
+      } catch (error) {
+        console.warn('Older BTC/USD backfill unavailable; showing Binance history.', error);
+        return recent;
+      }
+    })();
+    historyCache.set(symbol, pending);
+    try { return await pending; }
+    catch (error) { historyCache.delete(symbol); throw error; }
   }
 
   // Every coin that currently trades against USDT.
