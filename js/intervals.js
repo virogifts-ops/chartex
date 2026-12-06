@@ -12,7 +12,7 @@ const Intervals = (() => {
     '1h':  { crypto: ['1h', 1000],  stocks: ['60m', '2y'] },
     '2h':  { crypto: ['2h', 1000],  stocks: ['60m', '2y'], stockSecs: 7200 },
     '4h':  { crypto: ['4h', 1000],  stocks: ['60m', '2y'], stockSecs: 14400 },
-    '1D':  { crypto: ['1d', 1000],  stocks: ['1d', '5y'] },
+    '1D':  { crypto: ['1d', 1000],  stocks: ['1d', 'max'] },
     '1W':  { crypto: ['1w', 1000],  stocks: ['1wk', 'max'] },
     '1M':  { crypto: ['1M', 1000],  stocks: ['1mo', 'max'] },
     '3M':  { crypto: ['1M', 1000],  stocks: ['1mo', 'max'], months: 3 },
