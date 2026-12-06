@@ -415,3 +415,24 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
 .scale-switch { position: absolute; z-index: 6; right: 4px; bottom: 2px; display: flex; gap: 3px; }
 .scale-switch button { width: 30px; height: 24px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text-muted); font-size: 12px; font-weight: 600; }
 .scale-switch button.active { background: var(--green); border-color: var(--green); color: var(--bg); }
+
+
+/* Compact portrait controls: indicators, then icon-only chart types. */
+@media (max-width: 899px) and (orientation: portrait) {
+  .toolbar { display:flex; align-items:center; gap:6px; padding:0 10px 8px; }
+  .toolbar .chart-controls { flex:1 1 auto; min-width:0; justify-content:flex-start; gap:6px; margin:0; padding:0; }
+  .toolbar .timeframes { flex:1 1 auto; min-width:0; gap:0; }
+  .toolbar .timeframes button { padding:7px 8px; font-size:13px; }
+  .toolbar .timeframes select { padding:7px 5px; font-size:12px; min-width:44px; }
+  .toolbar .ind-bar { flex:0 0 auto; padding:0; }
+  .toolbar .ind-btn { width:34px; height:34px; justify-content:center; padding:0; border-radius:11px; }
+  .toolbar .ind-btn svg { width:19px; height:19px; }
+  .toolbar .type-select { display:none; }
+  .mobile-chart-types { display:flex; align-items:center; gap:3px; flex:0 0 auto; padding:3px; border-radius:12px; background:var(--surface); }
+  .mobile-chart-types button { width:31px; height:29px; display:flex; align-items:center; justify-content:center; border-radius:8px; color:var(--text-muted); }
+  .mobile-chart-types svg { width:21px; height:21px; }
+  .mobile-chart-types button.active { background:var(--bg); box-shadow:0 0 0 1px var(--border); }
+}
+@media (min-width:900px), (orientation:landscape) and (max-height:600px) {
+  .mobile-chart-types { display:none; }
+}
