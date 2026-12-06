@@ -451,3 +451,6 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
 .mobile-chart-types button[hidden] { display: none !important; }
 .mobile-chart-types button { background: transparent; border: 0; }
 .mobile-chart-types button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+#orderflow-chart { height: 130px; }
+.panel-note { padding: 5px 16px; color: var(--text-muted); font-size: 12px; }
