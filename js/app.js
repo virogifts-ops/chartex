@@ -871,6 +871,15 @@
       $('banner').hidden = true;
       Extras.clearBadge();
     };
+    navigator.serviceWorker?.addEventListener('message', (event) => {
+      if (event.data?.type !== 'CHARTEX_PRICE_ALERT') return;
+      const messages = Array.isArray(event.data.messages) ? event.data.messages : [];
+      if (!messages.length) return;
+      $('banner-text').textContent = messages.join(' · ');
+      $('banner').hidden = false;
+      Extras.clearBadge();
+    });
+
     // Clear a badge left over from an earlier visit.
     Extras.clearBadge();
     loadSentiment();
