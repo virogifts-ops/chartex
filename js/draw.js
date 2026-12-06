@@ -240,7 +240,18 @@ const Draw = (() => {
     // Measured from the container: the library's timeScale().width() is 0 when the time axis is hidden.
     const width = svg.parentElement.clientWidth - c.chart.priceScale('right').width();
     svg.style.width = `${width}px`; // keeps drawings off the price axis
-    list().forEach((d) => { if (!d.hidden) shape(d, width); });
+    list().forEach((d) => {
+      if (d.hidden) return;
+      shape(d, width);
+      // Forgiving TradingView-like hit strokes, without intercepting empty-chart gestures.
+      const pts = d.points.map(toXY);
+      if (pts.some((p) => !p)) return;
+      segments(d, pts, width).forEach(([p, q]) => el('line', {
+        x1:p.x, y1:p.y, x2:q.x, y2:q.y,
+        stroke:'rgba(255,255,255,0.012)', 'stroke-width':28,
+        'stroke-linecap':'round', fill:'none', 'data-drawing-hit':'true'
+      }));
+    });
     if (draft) shape(draft, width);
   }
 
@@ -278,7 +289,7 @@ const Draw = (() => {
       if (d.type === 'fib' && FIB.some((level) => Math.abs(pos.y - fibY(d, level)) < 10 && pos.x >= Math.min(pts[0].x, pts[1].x))) {
         return { i, handle: null };
       }
-      if (segments(d, pts, width).some(([p, q]) => distToSegment(pos, p, q) < 16)) return { i, handle: null };
+      if (segments(d, pts, width).some(([p, q]) => distToSegment(pos, p, q) < 24)) return { i, handle: null };
     }
     return null;
   }
@@ -484,6 +495,8 @@ const Draw = (() => {
       });
       if (points.every(Boolean)) list()[drag.i] = { ...original, points };
       render();
+    } else if (!draft && !drag && (!tool || tool === 'move')) {
+      svg.style.cursor = hit(pos) ? 'pointer' : 'default';
     }
   }
 
