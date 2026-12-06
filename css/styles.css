@@ -585,3 +585,21 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
 
 /* The floating contextual toolbar is the sole drawing-properties editor. */
 #drawing-properties { display:none !important; }
+
+/* Responsive, draggable drawing context editor */
+.drawing-context-menu{position:absolute;z-index:60;display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:8px 10px 8px 16px;min-height:44px;max-width:calc(100% - 12px);border:1px solid var(--border);border-radius:12px;background:rgba(20,22,43,.98);box-shadow:0 10px 32px rgba(0,0,0,.48);color:var(--text);touch-action:pan-y;cursor:grab;user-select:none}
+.drawing-context-menu[hidden]{display:none}
+.drawing-context-menu label{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text-muted);white-space:nowrap}
+.drawing-context-menu input[type=color]{width:32px;height:30px;padding:1px;border:0;background:transparent}
+.drawing-context-menu input[type=range]{width:76px;accent-color:var(--green)}
+.drawing-context-menu select,.drawing-context-menu button{height:32px;padding:4px 8px;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--text);font:inherit;font-size:11px}
+.drawing-context-menu button{cursor:pointer}
+.drawing-context-menu .context-delete{color:#ff929b;border-color:rgba(255,120,130,.45)}
+.drawing-context-menu:before{content:'⠿';position:absolute;left:4px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--text-muted);pointer-events:none}
+@media(max-width:699px){
+ .drawing-context-menu{gap:5px;padding:7px 8px 7px 16px;border-radius:11px;max-width:calc(100% - 8px)}
+ .drawing-context-menu label{font-size:10px}
+ .drawing-context-menu input[type=color]{width:34px;height:34px}
+ .drawing-context-menu input[type=range]{width:62px;min-height:32px}
+ .drawing-context-menu select,.drawing-context-menu button{height:38px;font-size:12px;padding:5px 7px}
+}
