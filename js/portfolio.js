@@ -37,7 +37,7 @@ const Portfolio = (() => {
       const main = el('button', 'pf-main');
       main.type = 'button';
       const name = el('span', 'pf-name-col');
-      name.append(el('b', '', opts.label(symbol)), el('small', '', market === 'crypto' ? 'Crypto' : 'Stock'));
+      name.append(el('b', '', opts.label(symbol)), el('small', '', Markets.KIND[market] || 'Stock'));
       const side = el('span', 'pf-side');
       main.append(name, side);
       main.onclick = () => edit(key);
@@ -102,7 +102,7 @@ const Portfolio = (() => {
   // ---------- Add and edit ----------
   function costLabel(market, symbol) {
     const q = quotes[`${market}:${symbol}`];
-    const unit = market === 'crypto' ? 'USD' : q?.currency === 'GBp' ? 'pence' : q?.currency || (symbol.endsWith('.L') ? 'pence' : 'the share’s currency');
+    const unit = market === 'crypto' ? 'USD' : market === 'forex' ? 'the second currency' : q?.currency === 'GBp' ? 'pence' : q?.currency || (symbol.endsWith('.L') ? 'pence' : 'the share’s currency');
     $('pf-cost-label').textContent = `Average buy price in ${unit} (optional)`;
   }
 
@@ -140,12 +140,12 @@ const Portfolio = (() => {
   async function save(e) {
     e.preventDefault();
     const market = $('pf-market').value;
-    let symbol = $('pf-symbol').value.trim().toUpperCase();
+    let symbol = Markets.normalise(market, $('pf-symbol').value);
     const entered = Number($('pf-amount').value);
     const mode = $('pf-mode').value;
     const cost = Number($('pf-cost').value);
     const say = (text) => { $('pf-message').textContent = text; };
-    if (!/^[A-Z0-9.^=-]{1,15}$/.test(symbol)) return say('Enter a valid symbol.');
+    if (!symbol) return say(market === 'forex' ? 'Enter a pair such as EUR/USD.' : 'Enter a valid symbol.');
     if (!(entered > 0)) return say('Enter how much you hold.');
     if (market === 'crypto' && !(symbol.length > 4 && symbol.endsWith('USDT'))) symbol += 'USDT';
 

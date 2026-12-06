@@ -117,7 +117,7 @@ const Charts = (() => {
   }
 
   function precisionFor(price) {
-    const precision = price >= 1000 ? 2 : price >= 1 ? 3 : price >= 0.01 ? 5 : 8;
+    const precision = price >= 1000 ? 2 : price >= 10 ? 3 : price >= 1 ? 4 : price >= 0.01 ? 5 : 8;
     return { type: 'price', precision, minMove: 1 / 10 ** precision };
   }
 

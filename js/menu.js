@@ -70,7 +70,7 @@ const Menu = (() => {
   }
 
   function open(lists, selected) {
-    for (const market of ['crypto', 'stocks']) {
+    for (const market of Markets.MARKETS) {
       const ul = document.getElementById(`menu-${market}`);
       ul.replaceChildren(...lists[market].map((symbol) => row(market, symbol)));
       [...ul.children].forEach((li) => li.classList.toggle('active', li.dataset.symbol === selected[market]));

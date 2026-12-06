@@ -5,6 +5,7 @@
   const DEFAULTS = {
     crypto: ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT'],
     stocks: ['AAPL', 'MSFT', 'NVDA', 'TSLA'],
+    ...Markets.DEFAULTS,
   };
 
   // ---------- Storage ----------
@@ -13,12 +14,12 @@
   };
   const saved = load();
   const state = {
-    market: saved.market === 'stocks' ? 'stocks' : 'crypto',
+    market: Markets.MARKETS.includes(saved.market) ? saved.market : 'crypto',
     interval: Intervals.ALL[saved.interval] ? saved.interval : '1D',
     type: ['line', 'area', 'candles', 'bars', 'heikin'].includes(saved.type) ? saved.type : 'candles',
     lists: { ...DEFAULTS, ...saved.lists },
-    selected: { crypto: 'BTCUSDT', stocks: 'AAPL', ...saved.selected },
-    indicators: { volume: true, harmonics: false, sma: false, sma50: false, sma200: false, ema20: false, ema: false, bb: false, rsi: false, macd: false, orderflow: false, ...saved.indicators },
+    selected: { crypto: 'BTCUSDT', stocks: 'AAPL', metals: 'GC=F', forex: 'GBPUSD=X', ...saved.selected },
+    indicators: { volume: true, harmonics: false, sma: false, sma50: false, sma200: false, ema20: false, ema: false, bb: false, rsi: false, macd: false, orderflow: false, fvg: false, ...saved.indicators },
     ratio: false,
     quotes: {},      // symbol -> { price, base, currency }
     candles: [],
@@ -34,7 +35,9 @@
 
   const $ = (id) => document.getElementById(id);
   const current = () => state.selected[state.market];
-  const label = (s) => (s.endsWith('USDT') ? s.slice(0, -4) : s);
+  const label = (s) => Markets.label(s) || (s.endsWith('USDT') ? s.slice(0, -4) : s);
+  // Forex prices are rates, not money, so they show as plain numbers.
+  const priceCurrency = (market, currency) => (market === 'forex' ? 'FX' : currency);
   // The symbol on the chart: the selected one, or its BTC pair in ratio mode.
   const canRatio = () => state.market === 'crypto' && current() !== 'BTCUSDT' && current().endsWith('USDT');
   const charted = () => (state.ratio && canRatio() ? `${label(current())}BTC` : current());
@@ -47,6 +50,7 @@
     const digits = { minimumFractionDigits: 2, maximumFractionDigits: max };
     // London shares are quoted in pence (GBp), which Intl would read as pounds.
     if (currency === 'BTC') return `${n.toFixed(8)} BTC`;
+    if (currency === 'FX') return n.toFixed(abs >= 20 ? 3 : 5);
     if (currency === 'GBp') return `${n.toLocaleString('en-GB', digits)}p`;
     try {
       return n.toLocaleString('en-US', { style: 'currency', currency, ...digits });
@@ -123,7 +127,7 @@
     const q = state.quotes[symbol];
     const btn = [...$('watchlist').children].find((b) => b.dataset.symbol === symbol);
     if (!q || !btn) return;
-    btn.querySelector('.wl-price').textContent = fmtMoney(q.price, q.currency);
+    btn.querySelector('.wl-price').textContent = fmtMoney(q.price, priceCurrency(state.market, q.currency));
     if (q.base > 0) {
       const chg = btn.querySelector('.wl-chg');
       chg.textContent = fmtPct((q.price / q.base - 1) * 100);
@@ -138,12 +142,12 @@
     const inBtc = symbol !== current();
     const quote = state.quotes[symbol];
     const price = quote?.price ?? state.candles.at(-1)?.close;
-    const currency = inBtc ? 'BTC' : quote?.currency || state.meta?.currency;
+    const currency = inBtc ? 'BTC' : priceCurrency(state.market, quote?.currency || state.meta?.currency);
     const base = quote?.base; // 24h open (crypto) or previous close (stocks)
 
-    $('asset-name').textContent = isCrypto ? `${label(current())} / ${inBtc ? 'BTC' : 'USDT'}` : state.meta?.name || symbol;
+    $('asset-name').textContent = isCrypto ? `${label(current())} / ${inBtc ? 'BTC' : 'USDT'}` : (Markets.label(symbol) ? `${label(symbol)} · ${state.meta?.name || ''}`.replace(/ · $/, '') : state.meta?.name || symbol);
     $('current-price').textContent = fmtMoney(price, currency);
-    $('period-label').textContent = isCrypto ? 'past 24h' : 'today';
+    $('period-label').textContent = isCrypto ? 'past 24h' : state.market === 'forex' || state.market === 'metals' ? 'since last close' : 'today';
 
     const change = $('price-change');
     if (Number.isFinite(price) && base > 0) {
@@ -162,7 +166,7 @@
     const symbol = current();
     const quote = state.quotes[symbol];
     const price = quote?.price ?? state.candles.at(-1)?.close;
-    const quoted = state.market === 'crypto' ? 'USD' : quote?.currency || state.meta?.currency;
+    const quoted = state.market === 'crypto' ? 'USD' : state.market === 'forex' ? null : quote?.currency || state.meta?.currency;
     let text = '';
     if (Number.isFinite(price) && quoted && Money.major(1, quoted)[1] !== Money.current() && charted() === symbol) {
       const value = Money.now(price, quoted);
@@ -173,7 +177,7 @@
 
   function renderStats() {
     const bar = state.candles.at(-1);
-    const currency = charted() !== current() ? 'BTC' : state.quotes[current()]?.currency || state.meta?.currency;
+    const currency = charted() !== current() ? 'BTC' : priceCurrency(state.market, state.quotes[current()]?.currency || state.meta?.currency);
     const money = (n) => fmtMoney(n, currency);
     $('stat-open').textContent = bar ? money(bar.open) : '—';
     $('stat-high').textContent = bar ? money(bar.high) : '—';
@@ -192,7 +196,7 @@
     const value = amount && quote ? Money.now(amount * quote.price, quote.currency) : null;
     $('holding-value').textContent = amount ? (value === null ? '—' : Money.format(value)) : 'None';
     $('alert-value').textContent = alert
-      ? `${alert.above ? 'At or above' : 'At or below'} ${fmtMoney(alert.target, quote?.currency)}`
+      ? `${alert.above ? 'At or above' : 'At or below'} ${fmtMoney(alert.target, priceCurrency(state.market, quote?.currency))}`
       : 'None';
   }
 
@@ -209,7 +213,7 @@
     const quote = state.quotes[symbol];
     const hit = Extras.check(`${market}:${symbol}`, quote.price);
     if (hit) {
-      const message = `${label(symbol)} reached ${fmtMoney(hit.target, quote.currency)}`;
+      const message = `${label(symbol)} reached ${fmtMoney(hit.target, priceCurrency(market, quote.currency))}`;
       $('banner-text').textContent = message;
       $('banner').hidden = false;
       Extras.notify(message);
@@ -316,10 +320,10 @@
     if (orderflowNote) {
       const supported = state.market === 'crypto';
       orderflowNote.hidden = supported;
-      orderflowNote.textContent = supported ? '' : 'True buyer/seller order flow needs trade-side data. The current stock feed supplies OHLCV only.';
+      orderflowNote.textContent = supported ? '' : 'True buyer/seller order flow needs trade-side data. This price feed supplies OHLCV only.';
     }
     renderCard();
-    $('search-input').placeholder = state.market === 'crypto' ? 'Add coin, e.g. DOGE' : 'Add stock, ETF, index, FX';
+    $('search-input').placeholder = Markets.PLACEHOLDER[state.market];
   }
 
   // ---------- Chart ----------
@@ -333,6 +337,11 @@
     }
     Draw.setContext(`${state.market}:${charted()}`, Charts.shown(state.chart, state.candles));
     showHarmonics();
+    showZones();
+  }
+
+  function showZones() {
+    Draw.setZones(state.indicators.fvg ? FVG.find(state.candles) : []);
   }
 
   let harmonicIndex = 0; // which finished pattern is shown, 0 = the first choice
@@ -357,7 +366,7 @@
     $('harmonic-info').hidden = !on || !state.candles.length;
     if (!on) return;
 
-    const currency = charted() !== current() ? 'BTC' : state.quotes[current()]?.currency || state.meta?.currency;
+    const currency = charted() !== current() ? 'BTC' : priceCurrency(state.market, state.quotes[current()]?.currency || state.meta?.currency);
     const money = (n) => fmtMoney(n, currency);
     const side = (x) => (x.bullish ? 'Bullish' : 'Bearish');
     const ratios = (x) => Object.entries(x.ratios).filter(([k]) => k !== 'of').map(([k, v]) => `${k} ${v.toFixed(3)}`).join(' · ');
@@ -408,9 +417,10 @@
     $('orderflow-note').hidden = state.market === 'crypto';
     $('orderflow-note').textContent = state.market === 'crypto'
       ? ''
-      : 'True buyer/seller order flow needs trade-side data. The current stock feed supplies OHLCV only.';
+      : 'True buyer/seller order flow needs trade-side data. This price feed supplies OHLCV only.';
     Charts.setIndicators(state.chart, state.indicators);
     showHarmonics();
+    showZones();
     Draw.refresh();
   }
 
@@ -502,22 +512,22 @@
   async function worker() {
     workers++;
     while (queue.length) {
-      const symbol = queue.shift();
+      const { market, symbol } = queue.shift();
       try {
         const { meta } = await API.yahooChart(symbol, '1d', '5m');
         state.quotes[symbol] = { price: meta.price, base: meta.prevClose, currency: meta.currency };
-        onQuote('stocks', symbol);
+        onQuote(market, symbol);
       } catch { /* the row keeps its last value */ }
     }
     workers--;
   }
 
-  function loadStockQuotes() {
-    const list = state.lists.stocks;
+  function loadStockQuotes(market = state.market) {
+    const list = state.lists[market] || [];
     const maxAge = Math.max(50, list.length * 3) * 1000;
     const due = list.filter((s) => !(Date.now() - fetchedAt[s] < maxAge));
     due.forEach((s) => { fetchedAt[s] = Date.now(); });
-    queue.push(...due);
+    queue.push(...due.map((symbol) => ({ market, symbol })));
     while (workers < Math.min(4, queue.length)) worker();
   }
 
@@ -539,13 +549,13 @@
     renderWatchlist();
     if (state.ratio) startCryptoStream();
     loadChart();
-    if (state.market === 'stocks') loadStockQuotes();
+    if (Markets.isYahoo(state.market)) loadStockQuotes();
   }
 
   async function addSymbol(raw) {
     const market = state.market;
-    let symbol = raw.trim().toUpperCase();
-    if (!/^[A-Z0-9.^=-]{1,15}$/.test(symbol)) return setStatus('Enter a valid symbol.', true);
+    let symbol = Markets.normalise(market, raw);
+    if (!symbol) return setStatus(market === 'forex' ? 'Enter a pair such as EUR/USD.' : 'Enter a valid symbol.', true);
     if (market === 'crypto' && !(symbol.length > 4 && symbol.endsWith('USDT'))) symbol += 'USDT';
 
     if (!state.lists[market].includes(symbol)) {
@@ -570,7 +580,7 @@
       renderControls();
       renderWatchlist();
       loadChart();
-      if (market === 'stocks') loadStockQuotes();
+      if (Markets.isYahoo(market)) loadStockQuotes();
     }
   }
 
@@ -597,7 +607,7 @@
     renderControls();
     renderWatchlist();
     loadChart();
-    if (market === 'stocks') loadStockQuotes();
+    if (Markets.isYahoo(market)) loadStockQuotes();
   }
 
   // iOS Safari ignores the viewport zoom settings, so block its pinch gesture too.
@@ -788,12 +798,14 @@
     renderWatchlist();
     startCryptoStream();
     loadChart();
-    if (state.market === 'stocks') loadStockQuotes();
+    if (Markets.isYahoo(state.market)) loadStockQuotes();
 
     setInterval(() => {
       if (document.hidden) return;
       loadChart({ silent: true });
-      if (state.market === 'stocks' || state.lists.stocks.some((s) => Extras.alertFor(`stocks:${s}`))) loadStockQuotes();
+      for (const market of Markets.MARKETS.filter(Markets.isYahoo)) {
+        if (state.market === market || state.lists[market].some((s) => Extras.alertFor(`${market}:${s}`))) loadStockQuotes(market);
+      }
     }, 60_000);
   }
 

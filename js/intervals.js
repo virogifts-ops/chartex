@@ -67,7 +67,7 @@ const Intervals = (() => {
         return Math.floor((d.getUTCFullYear() * 12 + d.getUTCMonth()) / months);
       });
     }
-    if (market === 'stocks' && stockSecs) return combine(candles, (t) => Math.floor(t / stockSecs));
+    if (market !== 'crypto' && stockSecs) return combine(candles, (t) => Math.floor(t / stockSecs));
     return candles;
   }
 

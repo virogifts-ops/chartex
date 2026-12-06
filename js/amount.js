@@ -7,7 +7,7 @@ const Amount = (() => {
     const cur = Money.current();
     const options = [
       new Option(`Value in ${cur}`, cur),
-      new Option(market === 'crypto' ? 'Number of coins' : 'Number of shares', 'units'),
+      new Option(`Number of ${Markets.NOUN[market] || 'shares'}`, 'units'),
     ];
     if (cur !== 'USD') options.push(new Option('Value in USD', 'USD'));
     select.replaceChildren(...options);

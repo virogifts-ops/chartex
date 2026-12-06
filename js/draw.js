@@ -19,6 +19,7 @@ const Draw = (() => {
   let selectedAt = null;
   let editor = null;   // options bar for the selected drawing
   let preview = null;  // where the next point would go, following the pointer
+  let zones = [];       // fair value gaps to show
   let patterns = [];    // harmonic patterns to show; found, not drawn by hand
   const history = {};   // symbol -> earlier snapshots, for undo
   let store = {};
@@ -274,6 +275,23 @@ const Draw = (() => {
     level(pattern.stop, `Fail ${+pattern.stop.toPrecision(5)}`, '#e57b86', '2 3');
   }
 
+  // A gap: a shaded band from where it formed to the right edge.
+  function gap(zone, width) {
+    const x = toXY({ t: zone.from, p: zone.top });
+    const top = series().priceToCoordinate(zone.top), bottom = series().priceToCoordinate(zone.bottom);
+    if (!x || top === null || bottom === null) return;
+    const left = Math.max(0, x.x);
+    if (left >= width) return;
+    const colour = zone.bullish ? '#4cc9a0' : '#e57b86';
+    el('rect', { style: QUIET, x: left, y: Math.min(top, bottom), width: width - left, height: Math.max(1.5, Math.abs(top - bottom)), fill: colour, 'fill-opacity': 0.18, stroke: colour, 'stroke-opacity': 0.5, 'stroke-width': 0.5 });
+    el('text', { style: QUIET, x: Math.max(left, 0) + 4, y: Math.min(top, bottom) + 10, fill: colour, 'font-size': 9 }, 'FVG');
+  }
+
+  function setZones(next) {
+    zones = next;
+    refresh();
+  }
+
   function setPatterns(next) {
     patterns = next;
     refresh();
@@ -285,6 +303,7 @@ const Draw = (() => {
     // Measured from the container: the library's timeScale().width() is 0 when the time axis is hidden.
     const width = svg.parentElement.clientWidth - c.chart.priceScale('right').width();
     svg.style.width = `${width}px`; // keeps drawings off the price axis
+    zones.forEach((z) => gap(z, width));
     patterns.forEach((x) => harmonic(x, width));
     list().forEach((d) => {
       if (d.hidden) return;
@@ -806,5 +825,5 @@ const Draw = (() => {
     })();
   }
 
-  return { init, setPatterns, cancel, setTool, setContext, refresh, undo, clear, removeSelected, setMagnet, isMagnet: () => magnet };
+  return { init, setPatterns, setZones, cancel, setTool, setContext, refresh, undo, clear, removeSelected, setMagnet, isMagnet: () => magnet };
 })();

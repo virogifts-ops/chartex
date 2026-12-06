@@ -21,7 +21,7 @@ button:active { opacity: 0.7; }
   display: flex; align-items: center; justify-content: space-between;
   padding: 16px; padding-top: max(16px, env(safe-area-inset-top));
 }
-.brand { height: 23px; width: auto; min-width: 0; object-fit: contain; mix-blend-mode: screen; opacity: 0.9; }
+.brand { height: 23px; width: auto; flex-shrink: 0; object-fit: contain; mix-blend-mode: screen; opacity: 0.9; }
 .tabs { display: flex; background: var(--surface); border-radius: 20px; padding: 3px; }
 .tabs button { padding: 7px 16px; border-radius: 17px; color: var(--text-muted); font-size: 14px; font-weight: 500; }
 .tabs button.active { background: var(--green); color: var(--bg); }
@@ -118,6 +118,13 @@ html, body, dialog { touch-action: pan-x pan-y; }
 /* ============ Side menu ============ */
 .topbar { gap: 8px; }
 .topbar .tabs button { padding-left: 12px; padding-right: 12px; }
+@media (max-width: 480px) {
+  .topbar { gap: 6px; }
+  .topbar .brand { height: 18px; }
+  .topbar .profile-btn { width: 34px; height: 34px; flex-shrink: 0; }
+  .topbar .tabs { min-width: 0; }
+  .topbar .tabs button { padding: 7px 6px; font-size: 12px; }
+}
 .watch-row { display: flex; gap: 8px; padding-left: 16px; }
 .watch-row .watchlist { flex: 1; min-width: 0; padding-left: 0; }
 .menu-btn { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 66px; padding: 8px; border: 1px dashed var(--green); border-radius: 14px; color: var(--green); font-size: 11px; font-weight: 500; }

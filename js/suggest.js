@@ -100,7 +100,10 @@ const Suggest = (() => {
       const id = request;
       timer = setTimeout(async () => {
         try {
-          const items = await (getMarket() === 'crypto' ? searchCrypto(text) : searchStocks(text));
+          const market = getMarket();
+          const items = market === 'crypto' ? await searchCrypto(text)
+            : market === 'stocks' ? await searchStocks(text)
+            : Markets.search(market, text);
           if (id === request) show(items, 'No matches');
         } catch {
           if (id === request) show([], 'Suggestions unavailable. You can still type the symbol.');

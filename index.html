@@ -19,7 +19,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png?v=2" />
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=2" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="css/styles.css?v=40" />
+  <link rel="stylesheet" href="css/styles.css?v=41" />
 </head>
 <body>
   <div class="app-container">
@@ -31,6 +31,8 @@
       <nav class="tabs" id="tabs">
         <button data-market="crypto">Crypto</button>
         <button data-market="stocks">Stocks</button>
+        <button data-market="metals">Metals</button>
+        <button data-market="forex">Forex</button>
       </nav>
     </header>
 
@@ -249,6 +251,7 @@
       <button type="button" data-ind="macd"><span>MACD</span></button>
       <button type="button" data-ind="orderflow"><span>Order Flow · Volume Delta</span></button>
       <h4>Patterns</h4>
+      <button type="button" data-ind="fvg"><span>Fair Value Gaps</span></button>
       <button type="button" data-ind="harmonics"><span>Harmonics</span></button>
     </div>
 
@@ -264,6 +267,10 @@
       <ul id="menu-crypto"></ul>
       <h3>Stocks</h3>
       <ul id="menu-stocks"></ul>
+      <h3>Metals</h3>
+      <ul id="menu-metals"></ul>
+      <h3>Forex</h3>
+      <ul id="menu-forex"></ul>
     </dialog>
 
     <dialog id="portfolio" aria-label="Your profile and portfolios">
@@ -288,7 +295,7 @@
         <form id="pf-form" novalidate>
           <h3 id="pf-form-title">Add a holding</h3>
           <label>Type
-            <select id="pf-market"><option value="crypto">Crypto</option><option value="stocks">Stock</option></select>
+            <select id="pf-market"><option value="crypto">Crypto</option><option value="stocks">Stock</option><option value="metals">Metal</option><option value="forex">Forex</option></select>
           </label>
           <label>Symbol<input id="pf-symbol" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. BTC or AAPL" /></label>
           <label>Enter holding as<select id="pf-mode"></select></label>
@@ -344,16 +351,18 @@
   <script src="js/api.js?v=31"></script>
   <script src="js/money.js?v=12"></script>
   <script src="js/indicators.js?v=12"></script>
-  <script src="js/intervals.js?v=31"></script>
-  <script src="js/charts.js?v=31"></script>
+  <script src="js/intervals.js?v=40"></script>
+  <script src="js/charts.js?v=40"></script>
   <script src="js/harmonics.js?v=40"></script>
   <script src="js/toolbar.js?v=31"></script>
+  <script src="js/fvg.js?v=40"></script>
   <script src="js/draw.js?v=40"></script>
   <script src="js/extras.js?v=12"></script>
-  <script src="js/menu.js?v=12"></script>
-  <script src="js/amount.js?v=12"></script>
-  <script src="js/suggest.js?v=12"></script>
-  <script src="js/portfolio.js?v=12"></script>
+  <script src="js/menu.js?v=40"></script>
+  <script src="js/amount.js?v=40"></script>
+  <script src="js/markets.js?v=40"></script>
+  <script src="js/suggest.js?v=40"></script>
+  <script src="js/portfolio.js?v=40"></script>
   <script src="js/export.js?v=12"></script>
   <script src="js/app.js?v=40"></script>
 </body>
