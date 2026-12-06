@@ -96,6 +96,7 @@
           logo.decoding = 'async';
           const mark = document.createElement('span');
           mark.className = 'wl-logo-fallback';
+          mark.hidden = true; // Show the monogram only if the brand logo is unavailable.
           mark.textContent = label(symbol).replace(/[^A-Z0-9]/gi, '').slice(0, 2).toUpperCase();
           const url = tickerLogoUrl(symbol, state.market);
           if (url) {
