@@ -107,6 +107,16 @@ const Charts = (() => {
       priceLineVisible: false, lastValueVisible: true,
       priceFormat: { type: 'volume' },
     });
+    // CVD uses its own left-hand scale because its cumulative units differ
+    // from each candle's volume delta on the histogram.
+    orderflowChart.priceScale('left').applyOptions({
+      visible: true, borderVisible: false, minimumWidth: AXIS_WIDTH,
+    });
+    const cvd = orderflowChart.addLineSeries({
+      color: '#7e9ce6', lineWidth: 2, priceLineVisible: false,
+      lastValueVisible: true, crosshairMarkerVisible: true,
+      priceScaleId: 'left',
+    });
 
     // Keep the time axis in lockstep whichever panel the user pans or zooms.
     // A guard prevents the range updates we apply to sibling charts from looping.
@@ -127,7 +137,7 @@ const Charts = (() => {
       });
     }
 
-    return { chart, line, area, bars, candles, volume, overlays, rsiChart, rsi, macdChart, hist, macd, signal, orderflowChart, orderflow, type: 'line' };
+    return { chart, line, area, bars, candles, volume, overlays, rsiChart, rsi, macdChart, hist, macd, signal, orderflowChart, orderflow, cvd, type: 'line' };
   }
 
   function precisionFor(price) {
@@ -176,9 +186,15 @@ const Charts = (() => {
     c.macd.setData(points(m.line));
     c.signal.setData(points(m.signal));
     c.hist.setData(points(m.hist).map((p) => ({ ...p, color: p.value >= 0 ? GREEN : RED })));
-    c.orderflow.setData(data.filter((d) => Number.isFinite(d.delta)).map((d) => ({
+    const flowRows = data.filter((d) => Number.isFinite(d.delta));
+    c.orderflow.setData(flowRows.map((d) => ({
       time: d.time, value: d.delta, color: d.delta >= 0 ? GREEN : RED,
     })));
+    let cumulativeDelta = 0;
+    c.cvd.setData(flowRows.map((d) => {
+      cumulativeDelta += d.delta;
+      return { time: d.time, value: cumulativeDelta };
+    }));
 
     if (!keepView) resetView(c, data.length);
   }
