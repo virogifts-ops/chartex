@@ -98,7 +98,7 @@
             </optgroup>
           </select>
         </div>
-        <select class="type-select" id="type-select" aria-label="Chart type">
+        <div class="mobile-chart-types" role="group" aria-label="Chart type"><button type="button" class="chart-type-icon" id="mobile-candles" aria-label="Candlesticks" title="Candlesticks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18M4 7h4v7H4zM12 2v20M10 5h4v10h-4zM18 4v16M16 9h4v6h-4z" stroke="#e05b64" fill="none"/><path d="M4 7h4v7H4zM16 9h4v6h-4z" stroke="#e05b64"/><path d="M10 5h4v10h-4z" stroke="#35b889"/></svg></button><button type="button" class="chart-type-icon" id="mobile-line" aria-label="Line chart" title="Line chart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17l5-6 4 3 5-8 6 3" stroke="#35b889" fill="none"/></svg></button></div><select class="type-select" id="type-select" aria-label="Chart type">
           <option value="line">Line</option>
           <option value="area">Area</option>
           <option value="candles">Candles</option>
@@ -107,7 +107,7 @@
         </select>
       </section>
 
-      <div class="ind-bar"><button type="button" class="ind-btn" data-fly="indicators"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19l5-7 4 4 7-10M4 5v14h16"/></svg><span>Indicators</span><b id="ind-count"></b></button></div>
+      <div class="ind-bar"><button type="button" class="ind-btn" data-fly="indicators"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19l5-7 4 4 7-10M4 5v14h16"/></svg><b id="ind-count"></b></button></div>
       </div>
 
       <div class="chart-area" id="chart-area">
