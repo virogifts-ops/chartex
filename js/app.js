@@ -299,8 +299,16 @@
     more.value = inMore ? state.interval : '';
     more.classList.toggle('active', inMore);
     $('type-select').value = state.type;
-    $('mobile-candles').hidden = state.type !== 'candles';
-    $('mobile-line').hidden = state.type === 'candles';
+    const mobileToggle = $('mobile-chart-toggle');
+    if (mobileToggle) {
+      const switchingToCandles = state.type !== 'candles';
+      mobileToggle.innerHTML = switchingToCandles
+        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v20M4 6h4v7H4zM12 2v20M10 9h4v9h-4zM18 3v19M16 5h4v7h-4z" fill="none" stroke="#e05b64" stroke-width="1.7"/><path d="M10 9h4v9h-4z" fill="#35b889" stroke="#35b889" stroke-width="1.2"/></svg>'
+        : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17l5-6 4 3 5-8 6 3" fill="none" stroke="#35b889" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      const label = switchingToCandles ? 'Switch to candlesticks' : 'Switch to line chart';
+      mobileToggle.setAttribute('aria-label', label);
+      mobileToggle.title = label;
+    }
     $('ratio-btn').hidden = !canRatio();
     $('ratio-btn').classList.toggle('active', state.ratio);
     $('sentiment').hidden = state.market !== 'crypto';
@@ -651,8 +659,7 @@
       save();
       renderControls();
     };
-    $('mobile-candles').onclick = () => setChartType('candles');
-    $('mobile-line').onclick = () => setChartType('line');
+    $('mobile-chart-toggle').onclick = () => setChartType(state.type === 'candles' ? 'line' : 'candles');
     $('type-select').onchange = (e) => {
       state.type = e.target.value;
       Charts.setType(state.chart, state.type);
