@@ -44,6 +44,41 @@ const API = (() => {
     }));
   }
 
+  // Bitstamp has BTC/USD daily OHLC history predating Binance's BTC/USDT listing.
+  // Use it only to backfill the older portion, then join to native Binance candles.
+  async function bitstampBtcDailyBefore(beforeTime) {
+    const firstAvailable = 1313625600; // 2011-08-18, earliest Bitstamp BTC/USD history
+    let end = Math.floor(beforeTime) - 1;
+    const candles = [];
+    let pages = 0;
+    while (end > firstAvailable && pages++ < 12) {
+      const q = new URLSearchParams({ step: '86400', limit: '1000', end: String(end) });
+      const json = await getJSON(`https://www.bitstamp.net/api/v2/ohlc/btcusd/?${q}`);
+      const rows = json.data?.ohlc || [];
+      if (!rows.length) break;
+      const page = rows.map((r) => ({
+        time: Number(r.timestamp), open: Number(r.open), high: Number(r.high),
+        low: Number(r.low), close: Number(r.close), volume: Number(r.volume || 0),
+      })).filter((c) => [c.time,c.open,c.high,c.low,c.close].every(Number.isFinite));
+      if (!page.length) break;
+      candles.unshift(...page);
+      const oldest = page[0].time;
+      if (oldest <= firstAvailable || oldest >= end) break;
+      end = oldest - 1;
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    return candles;
+  }
+
+  async function cryptoDailyHistory(symbol) {
+    const recent = await binanceKlines(symbol, '1d', 1000, true);
+    if (symbol !== 'BTCUSDT' || !recent.length) return recent;
+    const older = await bitstampBtcDailyBefore(recent[0].time);
+    const cutoff = recent[0].time;
+    const uniqueOlder = older.filter((c) => c.time < cutoff);
+    return [...uniqueOlder, ...recent];
+  }
+
   // Every coin that currently trades against USDT.
   async function binanceCoins() {
     let symbols;
@@ -144,5 +179,5 @@ const API = (() => {
     };
   }
 
-  return { binanceCoins, yahooSearch, binanceKlines, binanceTicker, binanceTickerStream, yahooChart };
+  return { binanceCoins, yahooSearch, binanceKlines, cryptoDailyHistory, binanceTicker, binanceTickerStream, yahooChart };
 })();
