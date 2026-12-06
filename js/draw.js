@@ -189,7 +189,19 @@ const Draw = (() => {
       el('line',{x1:left,y1:entryY,x2:right,y2:entryY,stroke,'stroke-width':weight,'stroke-dasharray':'4 3'});
       el('text',{x:left+5,y:Math.min(entryY,targetY,stopY)-5,fill:stroke,'font-size':11},`${d.type==='long'?'Long':'Short'} · R:R ${rr}:1`);
 
-    } else if ((d.type === 'rect' || d.type === 'measure') && b) {
+    } else if (d.type === 'measure' && b) {
+      const [from, to] = d.points;
+      const priceDelta = to.p - from.p;
+      const pct = from.p ? (priceDelta / from.p) * 100 : 0;
+      const timeDelta = Math.abs(Number(to.t) - Number(from.t));
+      const timeLabel = timeDelta >= 86400 ? (timeDelta / 86400).toFixed(1) + ' days' : timeDelta >= 3600 ? (timeDelta / 3600).toFixed(1) + ' hrs' : (timeDelta / 60).toFixed(0) + ' min';
+      const label = `${priceDelta >= 0 ? '+' : ''}${priceDelta.toFixed(4)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%) · ${timeLabel}`;
+      const corners = [a, {x:b.x,y:a.y}, b, {x:a.x,y:b.y}];
+      corners.forEach((p,k)=>line(p,corners[(k+1)%4],{'stroke-opacity':0.8}));
+      const mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
+      el('rect',{x:mx-78,y:my-13,width:156,height:26,rx:6,fill:'#14162b',stroke, 'stroke-width':1});
+      el('text',{x:mx,y:my+4,fill:'#fff','font-size':10,'text-anchor':'middle'},label);
+    } else if (d.type === 'rect' && b) {
       const [from, to] = d.points;
       const colour = d.type === 'rect' ? stroke : to.p >= from.p ? '#a9d676' : '#e57b86';
       el('rect', { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y), fill: colour, 'fill-opacity': d.fillOpacity ?? 0.12, stroke: colour, 'stroke-width': weight, ...(dash ? {'stroke-dasharray':dash} : {}) });
@@ -365,8 +377,27 @@ const Draw = (() => {
   }
 
   function down(e) {
-    if (!tool || !ready() || !e.isPrimary) return;
+    if (!ready() || !e.isPrimary) return;
     const pos = local(e);
+    // Object picking always wins over a drawing tool: tapping a line selects it.
+    const picked = hit(pos);
+    if (picked) {
+      e.preventDefault();
+      svg.setPointerCapture(e.pointerId);
+      tool = 'move';
+      selected = picked.i;
+      onTool('move', HINTS.move);
+      updateEditor();
+      if (!list()[picked.i].locked) drag = { ...picked, start: pos, before: copy(list()), moved: false };
+      render();
+      return;
+    }
+    if (!tool || tool === 'move') {
+      selected = -1;
+      updateEditor();
+      render();
+      return;
+    }
     const point = tool === 'free' ? fromXY(pos.x, pos.y) : snapped(pos.x, pos.y);
     if (!point) return;
     e.preventDefault();
@@ -389,7 +420,9 @@ const Draw = (() => {
       if (draft.points.length === NEED[tool]) {
         commit(draft);
         draft = null;
-        onTool(tool);
+        tool = 'move';
+        svg.classList.remove('drawing');
+        onTool('move', 'Drawing complete. Select it to edit, or choose another tool.');
       } else {
         onTool(tool, draft.points.length === 1 ? 'Now tap the second point.' : 'Tap to set the channel width.');
       }
@@ -445,11 +478,16 @@ const Draw = (() => {
       const [a,b] = draft.points;
       if (a && b && Math.hypot((toXY(a)?.x ?? 0)-(toXY(b)?.x ?? 0),(toXY(a)?.y ?? 0)-(toXY(b)?.y ?? 0)) > 4) commit(draft);
       draft = null;
-      onTool(finishedType, HINTS[finishedType]);
+      tool = 'move';
+      svg.classList.remove('drawing');
+      onTool('move', 'Drawing complete. Select it to edit, or choose another tool.');
     }
     if (draft?.type === 'free') {
       if (draft.points.length > 1) commit(draft);
       draft = null;
+      tool = 'move';
+      svg.classList.remove('drawing');
+      onTool('move', 'Drawing complete. Select it to edit, or choose another tool.');
     }
     if (drag?.moved) {
       remember(drag.before);
@@ -488,12 +526,12 @@ const Draw = (() => {
   }
 
   function setTool(next) {
-    tool = next === tool ? null : next;
+    tool = !next || next === tool ? 'move' : next;
     draft = null;
     drag = null;
     if (tool !== 'move') selected = -1;
-    svg.classList.toggle('drawing', Boolean(tool));
-    onTool(tool, HINTS[tool]);
+    svg.classList.toggle('drawing', tool !== 'move');
+    onTool(tool === 'move' ? 'move' : tool, HINTS[tool]);
     updateEditor();
     render();
   }
