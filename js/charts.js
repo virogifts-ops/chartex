@@ -52,7 +52,7 @@ const Charts = (() => {
       crosshair: { mode: LightweightCharts.CrosshairMode.Magnet, vertLine: guide, horzLine: guide },
       autoSize: true,
       // Vertical swipes still scroll the page.
-      handleScroll: { horzTouchDrag: true, vertTouchDrag: false, pressedMouseMove: true, mouseWheel: true },
+      handleScroll: { horzTouchDrag: true, vertTouchDrag: true, pressedMouseMove: true, mouseWheel: true },
       handleScale: true,
     });
   }
@@ -178,7 +178,7 @@ const Charts = (() => {
   function setAuto(c, on) {
     c.chart.priceScale('right').applyOptions({ autoScale: on });
     // With auto scale off, a finger can move the chart up and down too.
-    c.chart.applyOptions({ handleScroll: { vertTouchDrag: !on } });
+    c.chart.applyOptions({ handleScroll: { horzTouchDrag: true, vertTouchDrag: true, pressedMouseMove: true, mouseWheel: true } });
   }
 
   function setIndicators(c, on) {
