@@ -204,5 +204,5 @@ const Harmonics = (() => {
     return { found, forming };
   }
 
-  return { find, PATTERNS };
+  return { find, PATTERNS, pivots, tail };
 })();

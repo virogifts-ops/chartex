@@ -17,6 +17,7 @@ A mobile-first dashboard for tracking and charting crypto and stocks. Plain HTML
 - Drawing tools and indicators grouped into pop-out menus, with a list of drawings to hide, lock or delete
 - Drawings are saved per symbol on your device
 - Metals (gold, silver, platinum, palladium, copper) and Forex sections with their own watchlists, search and portfolio entries
+- Elliott Wave auto-count: impulses (1-2-3-4-5) with ABC corrections, wave ratios, pullback/rebound targets and the level where the count fails
 - Fair Value Gap indicator: shaded bands for gaps price has not yet traded back through
 - Harmonic pattern finder (Gartley, Bat, Butterfly, Crab, Deep Crab, Cypher, Shark, AB=CD) with reversal zones, targets, failure levels and past patterns. It describes shapes and does not predict prices
 - All history and log scale buttons. Bitcoin goes back to 2011 where Bitstamp is reachable; short stock candle sizes are limited by Yahoo

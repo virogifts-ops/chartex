@@ -1,10 +1,10 @@
 // sw.js — lets CharteX install and open offline. Prices are never cached.
-const CACHE = 'chartex-v9';
+const CACHE = 'chartex-v10';
 const LIBRARY = 'https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js';
 const SHELL = [
   './', 'index.html', 'css/styles.css', 'manifest.webmanifest', 'favicon.ico',
   'img/wordmark.png', 'img/favicon-32.png', 'img/apple-touch-icon.png', 'img/icon-192.png', 'img/icon-512.png',
-  'js/api.js', 'js/money.js', 'js/export.js', 'js/indicators.js', 'js/intervals.js', 'js/charts.js', 'js/toolbar.js', 'js/draw.js', 'js/harmonics.js', 'js/fvg.js', 'js/extras.js', 'js/menu.js', 'js/amount.js', 'js/markets.js', 'js/suggest.js', 'js/portfolio.js', 'js/app.js',
+  'js/api.js', 'js/money.js', 'js/export.js', 'js/indicators.js', 'js/intervals.js', 'js/charts.js', 'js/toolbar.js', 'js/draw.js', 'js/harmonics.js', 'js/elliott.js', 'js/fvg.js', 'js/extras.js', 'js/menu.js', 'js/amount.js', 'js/markets.js', 'js/suggest.js', 'js/portfolio.js', 'js/app.js',
 ];
 
 self.addEventListener('install', (e) => {

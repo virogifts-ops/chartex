@@ -19,7 +19,7 @@
     type: ['line', 'area', 'candles', 'bars', 'heikin'].includes(saved.type) ? saved.type : 'candles',
     lists: { ...DEFAULTS, ...saved.lists },
     selected: { crypto: 'BTCUSDT', stocks: 'AAPL', metals: 'GC=F', forex: 'GBPUSD=X', ...saved.selected },
-    indicators: { volume: true, harmonics: false, sma: false, sma50: false, sma200: false, ema20: false, ema: false, bb: false, rsi: false, macd: false, orderflow: false, fvg: false, ...saved.indicators },
+    indicators: { volume: true, harmonics: false, sma: false, sma50: false, sma200: false, ema20: false, ema: false, bb: false, rsi: false, macd: false, orderflow: false, fvg: false, elliott: false, ...saved.indicators },
     ratio: false,
     quotes: {},      // symbol -> { price, base, currency }
     candles: [],
@@ -332,10 +332,81 @@
     Draw.setContext(`${state.market}:${charted()}`, Charts.shown(state.chart, state.candles));
     showHarmonics();
     showZones();
+    showElliott();
   }
 
   function showZones() {
     Draw.setZones(state.indicators.fvg ? FVG.find(state.candles) : []);
+  }
+
+  // Harmonic and Elliott drawings share the overlay.
+  const patternSets = { harmonic: [], elliott: [] };
+  function setPatternSet(name, list) {
+    patternSets[name] = list;
+    Draw.setPatterns([...patternSets.harmonic, ...patternSets.elliott]);
+  }
+
+  let elliottIndex = 0;
+  let elliottKey = '';
+
+  function showElliott() {
+    const on = state.indicators.elliott;
+    const key = `${state.market}:${charted()}:${state.interval}`;
+    if (key !== elliottKey) {
+      elliottKey = key;
+      elliottIndex = 0;
+    }
+    const { found = [], forming = null } = on ? Elliott.find(state.candles) : {};
+    elliottIndex = Math.max(0, Math.min(elliottIndex, found.length - 1));
+    const done = found[elliottIndex];
+    const showForming = forming && elliottIndex === 0;
+    const colour = '#b08cf0';
+    setPatternSet('elliott', [
+      done && { ...done, colour, levels: !done.failed },
+      showForming && { ...forming, colour, forming: true, levels: !done || done.failed },
+    ].filter(Boolean));
+    $('elliott-info').hidden = !on || !state.candles.length;
+    if (!on) return;
+
+    const currency = charted() !== current() ? 'BTC' : priceCurrency(state.market, state.quotes[current()]?.currency || state.meta?.currency);
+    const money = (n) => fmtMoney(n, currency);
+    const dir = (x) => (x.up ? 'Bullish' : 'Bearish');
+    const ratios = (x) => Object.entries(x.ratios).map(([k, v]) => `${k} ${v.toFixed(2)}`).join(' · ');
+    const targets = (x) => x.targets.map((t) => `${t.label} ${money(t.price)}${t.hit ? ' ✓' : ''}`).join('\n');
+    const lines = [];
+    if (done) {
+      lines.push(`${dir(done)} ${done.kind} · ended ${done.ago} candles ago${done.confirmed ? '' : ' (may still change)'}${done.failed ? ' · invalidated' : ''}`);
+      lines.push(`Waves vs wave 1: ${ratios(done)}`);
+      if (done.failed) lines.push('Price went past the end of this count, so it no longer applies.');
+      else {
+        lines.push(targets(done));
+        lines.push(`Count fails ${done.targets[0].price < done.stop ? 'above' : 'below'} ${money(done.stop)}`);
+      }
+    }
+    if (showForming) {
+      lines.push(`Forming (dashed): ${dir(forming)} ${forming.kind.toLowerCase()}`);
+      if (!done || done.failed) {
+        lines.push(targets(forming));
+        lines.push(`Count fails ${forming.up ? 'below' : 'above'} ${money(forming.stop)}`);
+      }
+    }
+    if (!done && !showForming) lines.push(state.candles.length < 30 ? 'Too few candles on this size to count waves.' : 'No clear wave count on this candle size.');
+    lines.push('One reading of the chart. Waves are open to interpretation, not predictions. Not financial advice.');
+    $('elliott-text').textContent = lines.join('\n');
+    $('elliott-nav').hidden = found.length < 2;
+    $('elliott-count').textContent = `${elliottIndex + 1} of ${found.length}`;
+    $('elliott-prev').disabled = elliottIndex >= found.length - 1;
+    $('elliott-next').disabled = elliottIndex <= 0;
+    return done;
+  }
+
+  function stepElliott(by) {
+    elliottIndex += by;
+    const done = showElliott();
+    if (!done) return;
+    const room = Math.max(15, Math.round((done.to - done.from) * 0.3));
+    state.chart.chart.timeScale().setVisibleLogicalRange({ from: done.from - 5, to: done.to + room });
+    Draw.refresh();
   }
 
   let harmonicIndex = 0; // which finished pattern is shown, 0 = the first choice
@@ -353,7 +424,7 @@
     const done = found[harmonicIndex];
     // One pattern's targets at a time, so the chart stays readable.
     const showForming = forming && harmonicIndex === 0;
-    Draw.setPatterns([
+    setPatternSet('harmonic', [
       done && { ...done, levels: !done.failed },
       showForming && { ...forming, forming: true, levels: !done || done.failed },
     ].filter(Boolean));
@@ -418,6 +489,7 @@
     Charts.setIndicators(state.chart, state.indicators);
     showHarmonics();
     showZones();
+    showElliott();
     Draw.refresh();
   }
 
@@ -696,6 +768,8 @@
     for (const type of ['pointerup', 'pointercancel', 'touchend', 'dblclick', 'wheel']) {
       $('chart').addEventListener(type, () => setTimeout(showAuto, 50), { passive: true });
     }
+    $('elliott-prev').onclick = () => stepElliott(1);
+    $('elliott-next').onclick = () => stepElliott(-1);
     $('harmonic-prev').onclick = () => stepHarmonic(1);
     $('harmonic-next').onclick = () => stepHarmonic(-1);
     $('reset-btn').onclick = () => {

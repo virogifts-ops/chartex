@@ -224,7 +224,8 @@ html, body, dialog { touch-action: pan-x pan-y; }
 dialog select { display: block; width: 100%; margin-top: 6px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 11px; font: inherit; font-size: 16px; }
 .converted { grid-column: 1 / -1; font-size: 13px; color: var(--text-muted); }
 .converted:empty { display: none; }
-.harmonic-info { flex: 0 0 auto; padding: 2px 16px 6px; font-size: 12px; line-height: 1.5; color: var(--text-muted); white-space: pre-line; }
+.harmonic-info { flex: 0 0 auto; padding: 2px 16px 6px; font-size: 12px; line-height: 1.5; color: var(--text-muted); }
+.harmonic-info p { margin: 0; white-space: pre-line; }
 .harmonic-info[hidden] { display: none; }
 .harmonic-nav { display: flex; align-items: center; gap: 10px; padding-bottom: 4px; }
 .harmonic-nav[hidden] { display: none; }

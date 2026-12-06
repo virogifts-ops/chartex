@@ -245,7 +245,7 @@ const Draw = (() => {
   function harmonic(pattern, width) {
     const pts = pattern.points.map(toXY);
     if (pts.some((p) => !p)) return;
-    const colour = pattern.bullish ? '#a9d676' : '#e57b86';
+    const colour = pattern.colour || (pattern.bullish ? '#a9d676' : '#e57b86');
     const priceY = (price) => series().priceToCoordinate(price);
     const text = (x, y, content, fill = colour, size = 11) => el('text', { style: QUIET, x, y, fill, 'font-size': size }, content);
     if (pattern.zone) {
@@ -271,7 +271,7 @@ const Draw = (() => {
       el('line', { style: QUIET, x1: left, x2: width, y1: y, y2: y, stroke, 'stroke-width': 1, 'stroke-dasharray': dash });
       text(width - 4 - label.length * 5.6, y - 3, label, stroke, 10);
     };
-    pattern.targets.forEach((t, i) => level(t.price, `T${i + 1} ${+t.price.toPrecision(5)}${t.hit ? ' ✓' : ''}`, '#7e9ce6', '6 4'));
+    pattern.targets.forEach((t, i) => level(t.price, `${t.label || `T${i + 1}`} ${+t.price.toPrecision(5)}${t.hit ? ' ✓' : ''}`, '#7e9ce6', '6 4'));
     level(pattern.stop, `Fail ${+pattern.stop.toPrecision(5)}`, '#e57b86', '2 3');
   }
 

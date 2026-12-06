@@ -142,6 +142,14 @@
         </div>
         <p id="harmonic-text"></p>
       </section>
+      <section class="harmonic-info" id="elliott-info" aria-label="Elliott waves" hidden>
+        <div class="harmonic-nav" id="elliott-nav" hidden>
+          <button type="button" id="elliott-prev">‹ Previous</button>
+          <span id="elliott-count"></span>
+          <button type="button" id="elliott-next">Next ›</button>
+        </div>
+        <p id="elliott-text"></p>
+      </section>
 
       <section class="panel" id="panel-rsi" hidden>
         <h2>RSI 14</h2>
@@ -254,6 +262,7 @@
       <h4>Patterns</h4>
       <button type="button" data-ind="fvg"><span>Fair Value Gaps</span></button>
       <button type="button" data-ind="harmonics"><span>Harmonics</span></button>
+      <button type="button" data-ind="elliott"><span>Elliott Waves</span></button>
     </div>
 
     <div class="toast" id="toast" role="status" hidden></div>
@@ -354,10 +363,11 @@
   <script src="js/indicators.js?v=12"></script>
   <script src="js/intervals.js?v=40"></script>
   <script src="js/charts.js?v=40"></script>
-  <script src="js/harmonics.js?v=40"></script>
+  <script src="js/harmonics.js?v=44"></script>
+  <script src="js/elliott.js?v=44"></script>
   <script src="js/toolbar.js?v=31"></script>
   <script src="js/fvg.js?v=40"></script>
-  <script src="js/draw.js?v=40"></script>
+  <script src="js/draw.js?v=44"></script>
   <script src="js/extras.js?v=12"></script>
   <script src="js/menu.js?v=40"></script>
   <script src="js/amount.js?v=40"></script>
@@ -365,6 +375,6 @@
   <script src="js/suggest.js?v=40"></script>
   <script src="js/portfolio.js?v=40"></script>
   <script src="js/export.js?v=12"></script>
-  <script src="js/app.js?v=43"></script>
+  <script src="js/app.js?v=44"></script>
 </body>
 </html>
