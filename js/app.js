@@ -283,7 +283,7 @@
       const { value, label: mood } = await Extras.fearAndGreed();
       $('fng').textContent = `${value} / 100 · ${mood}`;
       const marker = $('fng-marker');
-      if (marker) marker.style.left = `${Math.max(0, Math.min(100, value))}%`;
+      if (marker) { const score = Math.max(0, Math.min(100, value)); marker.style.left = `${score}%`; marker.style.setProperty('--fng-angle', `${score * 1.8 - 90}deg`); }
     } catch {
       $('fng').textContent = 'Unavailable';
       const marker = $('fng-marker');
