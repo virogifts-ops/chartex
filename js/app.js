@@ -316,12 +316,6 @@
     $('ratio-btn').hidden = !canRatio();
     $('ratio-btn').classList.toggle('active', state.ratio);
     $('sentiment').hidden = state.market !== 'crypto';
-    const orderflowNote = $('orderflow-note');
-    if (orderflowNote) {
-      const supported = state.market === 'crypto';
-      orderflowNote.hidden = supported;
-      orderflowNote.textContent = supported ? '' : 'True buyer/seller order flow needs trade-side data. This price feed supplies OHLCV only.';
-    }
     renderCard();
     $('search-input').placeholder = Markets.PLACEHOLDER[state.market];
   }
@@ -414,10 +408,9 @@
     $('panel-rsi').hidden = !state.indicators.rsi;
     $('panel-macd').hidden = !state.indicators.macd;
     $('panel-orderflow').hidden = !state.indicators.orderflow;
-    $('orderflow-note').hidden = state.market === 'crypto';
-    $('orderflow-note').textContent = state.market === 'crypto'
-      ? ''
-      : 'True buyer/seller order flow needs trade-side data. This price feed supplies OHLCV only.';
+    const supported = state.market === 'crypto';
+    $('orderflow-note').hidden = supported;
+    $('orderflow-note').textContent = supported ? '' : 'True buyer/seller order flow needs trade-side data. This price feed supplies OHLCV only.';
     Charts.setIndicators(state.chart, state.indicators);
     showHarmonics();
     showZones();

@@ -18,8 +18,17 @@ button { border: none; cursor: pointer; background: transparent; color: inherit;
 button:active { opacity: 0.7; }
 .app-container { max-width: 500px; margin: 0 auto; min-height: 100vh; }
 .topbar {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 16px; padding-top: max(16px, env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 16px;
+  padding-top: max(16px, env(safe-area-inset-top));
+  gap: 8px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--bg);
+  padding-bottom: 10px;
 }
 .brand { height: 23px; width: auto; flex-shrink: 0; object-fit: contain; mix-blend-mode: screen; opacity: 0.9; }
 .tabs { display: flex; background: var(--surface); border-radius: 20px; padding: 3px; }
@@ -66,11 +75,18 @@ button:active { opacity: 0.7; }
 .type-select { background: var(--surface); color: var(--text); border: none; border-radius: 16px; padding: 8px 10px; font: inherit; font-size: 13px; font-weight: 500; }
 .chart-wrapper { height: 340px; width: 100%; position: relative; }
 #draw-layer {
-  position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 5;
-  overflow: hidden; pointer-events: none; font-size: 10px; stroke-width: 1.5;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+  font-size: 10px;
+  stroke-width: 1.5;
 }
 #draw-layer text { stroke: none; }
-#draw-layer { pointer-events: none; }
 #draw-layer > * { pointer-events: visiblePainted; }
 #draw-layer.drawing { pointer-events: all; touch-action: none; cursor: crosshair; }
 #draw-layer.drawing > * { pointer-events: visiblePainted; }
@@ -116,7 +132,6 @@ html, body, dialog { touch-action: pan-x pan-y; }
 #fng { display: block; text-align: center; font-size: 18px; margin: 8px 0 10px; }
 .card .note { display: block; margin-top: 10px; }
 /* ============ Side menu ============ */
-.topbar { gap: 8px; }
 .topbar .tabs button { padding-left: 12px; padding-right: 12px; }
 @media (max-width: 480px) {
   .topbar { gap: 6px; }
@@ -148,10 +163,8 @@ html, body, dialog { touch-action: pan-x pan-y; }
 .menu-name { flex: 1; text-align: left; padding: 12px; font-weight: 500; }
 .menu-handle { padding: 8px 18px; font-size: 22px; color: var(--text-muted); touch-action: none; cursor: grab; }
 /* Above the drawing layer, so the chart scrolls underneath. */
-.topbar { position: sticky; top: 0; z-index: 10; background: var(--bg); padding-bottom: 10px; }
 /* ============ Profile and portfolio ============ */
 .profile-btn { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; background: var(--surface); display: flex; align-items: center; justify-content: center; }
-.topbar { justify-content: flex-start; }
 .topbar .tabs { margin-left: auto; }
 #portfolio { width: 100%; max-width: 500px; height: 100%; height: 100dvh; max-height: none; border-radius: 0; background: var(--bg); overflow-y: auto; overscroll-behavior: contain; padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
 .pf-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
@@ -309,12 +322,20 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
   .side .search button { padding: 0 7px; font-size: 12px; }
   .watch-row { padding: 0 5px 6px; gap: 4px; }
   .watch-row .menu-btn { font-size: 10px; }
-  .watchlist button { padding: 6px 5px; column-gap: 4px; font-size: 11px; }
-  .watchlist .wl-sym { font-size: 11px; }
-  .watchlist .wl-price, .watchlist .wl-chg { font-size: 10px; }
-  .watchlist button { grid-template-columns: minmax(0, 1fr) auto; }
-  .watchlist .wl-sym { grid-row: span 2; }
-  .watchlist .wl-price, .watchlist .wl-chg { grid-column: 2; }
+    .watchlist button {
+    padding: 6px 5px;
+    column-gap: 4px;
+    font-size: 11px;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+    .watchlist .wl-sym {
+    font-size: 11px;
+    grid-row: span 2;
+  }
+    .watchlist .wl-price, .watchlist .wl-chg {
+    font-size: 10px;
+    grid-column: 2;
+  }
   .chart-area { min-width: 0; }
   .chart-area .chart-wrapper { min-width: 0; }
 }
@@ -428,7 +449,6 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
 .scale-switch button { width: 30px; height: 24px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text-muted); font-size: 12px; font-weight: 600; }
 .scale-switch button.active { background: var(--green); border-color: var(--green); color: var(--bg); }
 
-
 /* Compact portrait controls: indicators, then icon-only chart types. */
 @media (max-width: 899px) and (orientation: portrait) {
   .toolbar { display:flex; align-items:center; gap:6px; padding:0 10px 8px; }
@@ -466,7 +486,6 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
 
 #orderflow-chart { height: 130px; }
 .panel-note { padding: 5px 16px; color: var(--text-muted); font-size: 12px; }
-
 
 /* Phone portrait only: replace the compact Fear & Greed bar with a half-dial meter. */
 @media (max-width: 899px) and (orientation: portrait) {
