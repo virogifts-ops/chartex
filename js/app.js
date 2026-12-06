@@ -331,8 +331,11 @@
   // ---------- Data ----------
   async function fetchData(market, symbol, interval) {
     const cfg = Intervals.ALL[interval];
+    const longCrypto = market === 'crypto' && ['1D','1W','1M','3M','6M','1Y','3Y'].includes(interval);
     const data = market === 'crypto'
-      ? { candles: await API.binanceKlines(symbol, ...cfg.crypto), meta: null }
+      ? { candles: longCrypto
+          ? await API.cryptoDailyHistory(symbol)
+          : await API.binanceKlines(symbol, ...cfg.crypto), meta: null }
       : await API.yahooChart(symbol, cfg.stocks[1], cfg.stocks[0]);
     data.candles = Intervals.build(data.candles, interval, market);
     return data;
