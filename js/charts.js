@@ -108,10 +108,24 @@ const Charts = (() => {
       priceFormat: { type: 'volume' },
     });
 
-    // The panels follow the price chart when it is swiped or zoomed.
-    chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
-      if (range) [rsiChart, macdChart, orderflowChart].forEach((x) => x.timeScale().setVisibleLogicalRange(range));
-    });
+    // Keep the time axis in lockstep whichever panel the user pans or zooms.
+    // A guard prevents the range updates we apply to sibling charts from looping.
+    const syncedCharts = [chart, rsiChart, macdChart, orderflowChart];
+    let syncingRange = false;
+    for (const source of syncedCharts) {
+      source.timeScale().subscribeVisibleLogicalRangeChange((range) => {
+        if (!range || syncingRange) return;
+        syncingRange = true;
+        try {
+          for (const target of syncedCharts) {
+            if (target === source) continue;
+            target.timeScale().setVisibleLogicalRange(range);
+          }
+        } finally {
+          syncingRange = false;
+        }
+      });
+    }
 
     return { chart, line, area, bars, candles, volume, overlays, rsiChart, rsi, macdChart, hist, macd, signal, orderflowChart, orderflow, type: 'line' };
   }
