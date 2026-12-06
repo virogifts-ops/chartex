@@ -111,7 +111,7 @@ const Draw = (() => {
 
   // How many taps each two-or-more point drawing needs.
   const NEED = { trend: 2, ray: 2, extended: 2, arrow: 2, rect: 2, ellipse: 2, triangle: 3, long: 3, short: 3, fib: 2, measure: 2, channel: 3 };
-  const COLOURS = { hline: '#d9ad6c', vline: '#d9ad6c', rect: '#6fc3c9', ellipse: '#6fc3c9', triangle: '#6fc3c9', channel: '#6fc3c9', fib: '#a592e0', free: '#dcdef2', text: '#dcdef2' };
+  const COLOURS = { hray: '#d9ad6c', vray: '#d9ad6c', hline: '#d9ad6c', vline: '#d9ad6c', rect: '#6fc3c9', ellipse: '#6fc3c9', triangle: '#6fc3c9', channel: '#6fc3c9', fib: '#a592e0', free: '#dcdef2', text: '#dcdef2' };
   const FAR = 100; // how many segment lengths a ray runs on for
 
   const along = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
@@ -122,6 +122,8 @@ const Draw = (() => {
     const height = svg.clientHeight;
     if (d.type === 'hline') return [[{ x: 0, y: a.y }, { x: width, y: a.y }]];
     if (d.type === 'vline') return [[{ x: a.x, y: 0 }, { x: a.x, y: height }]];
+    if (d.type === 'hray') return [[a, { x: width, y: a.y }]];
+    if (d.type === 'vray') return [[a, { x: a.x, y: height }]];
     if (!b) return [];
     if (d.type === 'ray') return [[a, along(a, b, FAR)]];
     if (d.type === 'extended') return [[along(a, b, -FAR), along(a, b, FAR)]];
@@ -200,7 +202,7 @@ const Draw = (() => {
       }
     } else {
       segments(d, pts, width).forEach(([p, q]) => line(p, q));
-      if (d.type === 'hline') el('text', { x: 4, y: a.y - 4, fill: stroke }, String(+d.points[0].p.toPrecision(6)));
+      if (d.type === 'hline' || d.type === 'hray') el('text', { x: Math.min(a.x + 4, width - 75), y: a.y - 4, fill: stroke }, String(+d.points[0].p.toPrecision(6)));
       if (d.type === 'arrow' && b) {
         const angle = Math.atan2(b.y - a.y, b.x - a.x);
         for (const side of [-1, 1]) {
@@ -372,7 +374,7 @@ const Draw = (() => {
     if (tool === 'rect' || tool === 'ellipse') {
       selected = -1;
       draft = { type: tool, points: [point, point] };
-    } else if (tool === 'hline' || tool === 'vline') {
+    } else if (tool === 'hline' || tool === 'vline' || tool === 'hray' || tool === 'vray') {
       commit({ type: tool, points: [point] });
     } else if (tool === 'text') {
       const text = window.prompt('Note to place on the chart')?.trim().slice(0, 60);
@@ -460,6 +462,8 @@ const Draw = (() => {
   const HINTS = {
     hline: 'Tap the chart to place a horizontal line.',
     vline: 'Tap the chart to place a vertical line.',
+    hray: 'Tap the chart to place a horizontal ray extending right.',
+    vray: 'Tap the chart to place a vertical ray extending down.',
     trend: 'Tap the start point.',
     ray: 'Tap the start, then a point it passes through.',
     extended: 'Tap two points the line passes through.',
