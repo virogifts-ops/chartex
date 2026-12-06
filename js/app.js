@@ -465,7 +465,7 @@
     });
     const chartArea = $('chart-area');
     const toolsToggle = $('drawing-tools-toggle');
-    const mobileTools = window.matchMedia('(max-width: 899px)');
+    const mobileTools = window.matchMedia('(max-width: 1199px)');
     const setToolsOpen = (open) => {
       chartArea.classList.toggle('tools-open', open);
       toolsToggle.setAttribute('aria-expanded', String(open));
@@ -473,7 +473,22 @@
       toolsToggle.querySelector('b').textContent = open ? '⌄' : '⌃';
     };
     toolsToggle.onclick = () => setToolsOpen(!chartArea.classList.contains('tools-open'));
-    mobileTools.addEventListener('change', () => setToolsOpen(false));
+    const advancedToggle = $('advanced-tools-toggle');
+    advancedToggle.onclick = () => {
+      const open = !chartArea.classList.contains('tools-advanced');
+      chartArea.classList.toggle('tools-advanced', open);
+      advancedToggle.setAttribute('aria-expanded', String(open));
+      advancedToggle.textContent = open ? 'Fewer tools' : 'More tools';
+    };
+    const objectsToggle = $('drawing-objects-toggle');
+    const objectsPanel = $('drawing-objects-panel');
+    objectsToggle.onclick = () => {
+      const open = objectsPanel.hidden;
+      objectsPanel.hidden = !open;
+      objectsToggle.setAttribute('aria-expanded', String(open));
+      objectsToggle.textContent = open ? 'Close objects' : 'Objects';
+    };
+    mobileTools.addEventListener('change', () => { setToolsOpen(false); chartArea.classList.remove('tools-advanced'); advancedToggle.textContent = 'More tools'; advancedToggle.setAttribute('aria-expanded','false'); });
     setToolsOpen(false);
     $('tools').querySelectorAll('[data-tool]').forEach((b) => { b.onclick = () => { Draw.setTool(b.dataset.tool); if (mobileTools.matches) setToolsOpen(false); }; });
     const showMagnet = () => {

@@ -523,3 +523,53 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
     border-radius:7px; background:var(--bg); color:var(--text); font:inherit; font-size:11px;
   }
 }
+
+/* Adaptive drawing workspaces */
+.advanced-tools-toggle,.drawing-objects-toggle{min-height:34px;padding:6px 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-size:11px;font-weight:600;cursor:pointer}
+.drawing-objects[hidden]{display:none!important}
+.drawing-objects-heading span{display:none}
+@media(max-width:1199px){
+ .drawing-tools-toggle{display:flex!important}
+ #tools{display:none;position:absolute;z-index:30;top:46px;left:8px;width:min(270px,calc(100% - 16px));height:auto;max-height:calc(100% - 54px);min-height:0;overflow:auto;overscroll-behavior:contain;grid-template-columns:repeat(4,minmax(0,1fr));align-content:start;gap:5px;padding:9px;border:1px solid var(--border);border-radius:13px;background:rgba(20,22,43,.98);box-shadow:0 12px 32px rgba(0,0,0,.45)}
+ .chart-area.tools-open #tools{display:grid}
+ #tools>button{display:flex;flex-direction:column;align-items:center;justify-content:center;width:auto;min-width:0;height:48px;flex:0 0 auto;gap:3px}
+ #tools>button svg{display:block;width:20px;height:20px}
+ #tools>button span{display:block;font-size:9px;white-space:nowrap}
+ #tools .tool-divider{display:none}
+ #tools .drawing-properties,#tools .drawing-objects{position:static;grid-column:1/-1;width:100%;max-width:none;margin:4px 0 0;box-shadow:none}
+ #tools .drawing-object-list{max-height:120px}
+ #tools .drawing-properties{padding:9px}
+ #tools .drawing-object-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #tools .advanced-tools-toggle{grid-column:1/-1}
+}
+@media(max-width:699px) and (orientation:portrait){
+ #tools{width:min(232px,calc(100% - 16px));grid-template-columns:repeat(3,minmax(0,1fr))}
+ #tools [data-advanced=true]{display:none}
+ .chart-area.tools-advanced #tools [data-advanced=true]{display:flex}
+ #tools .advanced-tools-toggle{display:block}
+}
+@media(min-width:700px) and (max-width:1199px){
+ #tools{width:min(290px,calc(100% - 16px));grid-template-columns:repeat(4,minmax(0,1fr))}
+ #tools [data-advanced=true]{display:flex}
+ #tools .advanced-tools-toggle{display:none}
+}
+@media(max-width:899px) and (orientation:landscape) and (max-height:600px){
+ #tools{top:42px;left:6px;width:230px;max-height:calc(100% - 48px);grid-template-columns:repeat(4,minmax(0,1fr))}
+ #tools>button{height:42px}
+ #tools>button svg{width:18px;height:18px}
+}
+@media(min-width:1200px){
+ .drawing-tools-toggle,.advanced-tools-toggle,.drawing-objects-toggle{display:none!important}
+ #tools .drawing-objects{position:absolute;left:54px;bottom:8px;width:210px;padding:9px;border:1px solid var(--border);border-radius:11px;background:rgba(20,22,43,.98);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+ #tools .drawing-properties{left:54px;top:8px;width:210px}
+}
+
+/* TradingView-style contextual drawing toolbar */
+.drawing-context-menu{position:absolute;z-index:40;display:flex;align-items:center;gap:5px;padding:6px;border:1px solid var(--border);border-radius:10px;background:rgba(20,22,43,.98);box-shadow:0 8px 28px rgba(0,0,0,.42);color:var(--text);max-width:calc(100% - 16px)}
+.drawing-context-menu[hidden]{display:none}
+.drawing-context-menu label{display:flex;align-items:center;gap:3px}
+.drawing-context-menu input[type=color]{width:28px;height:28px;padding:1px;border:0;background:transparent}
+.drawing-context-menu select,.drawing-context-menu button{height:29px;max-width:90px;padding:3px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font:inherit;font-size:11px}
+.drawing-context-menu button{cursor:pointer}
+.drawing-context-menu .context-delete{color:#ff929b;border-color:rgba(255,120,130,.45)}
+@media(max-width:699px){.drawing-context-menu{gap:3px;padding:4px}.drawing-context-menu select,.drawing-context-menu button{font-size:10px;padding:3px 4px}.drawing-context-menu input[type=color]{width:24px;height:24px}}

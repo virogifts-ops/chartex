@@ -19,7 +19,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png?v=2" />
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=2" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="css/styles.css?v=25" />
+  <link rel="stylesheet" href="css/styles.css?v=26" />
 </head>
 <body>
   <div class="app-container">
@@ -128,30 +128,31 @@
         </section>
 
         <div class="chip-row" id="tools" aria-label="Drawing tools">
+          <button type="button" id="advanced-tools-toggle" class="advanced-tools-toggle" aria-expanded="false">More tools</button>
           <button id="magnet-btn" aria-label="Magnet snap" title="Magnet snap">🧲</button>
           <button data-tool="move" title="Select and move"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 2l12 10-5 1-2 5z"/></svg><span>Select</span></button>
           <span class="tool-divider" aria-hidden="true"></span>
-          <button data-tool="hray" title="Horizontal ray"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h16M13 6l5 4-5 4"/></svg><span>H. ray</span></button>
-          <button data-tool="vray" title="Vertical ray"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v16M6 13l4 5 4-5"/></svg><span>V. ray</span></button>
+          <button data-tool="hray" data-advanced="true" title="Horizontal ray"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h16M13 6l5 4-5 4"/></svg><span>H. ray</span></button>
+          <button data-tool="vray" data-advanced="true" title="Vertical ray"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v16M6 13l4 5 4-5"/></svg><span>V. ray</span></button>
           <button data-tool="hline" title="Horizontal"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h16"/><circle cx="10" cy="10" r="1.8"/></svg><span>Horizontal</span></button>
           <button data-tool="vline" title="Vertical"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v16"/><circle cx="10" cy="10" r="1.8"/></svg><span>Vertical</span></button>
           <button data-tool="trend" title="Trend"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16L16 4"/><circle cx="4" cy="16" r="1.8"/><circle cx="16" cy="4" r="1.8"/></svg><span>Trend</span></button>
-          <button data-tool="ray" title="Ray"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16L18 2"/><circle cx="4" cy="16" r="1.8"/><circle cx="11" cy="9" r="1.8"/></svg><span>Ray</span></button>
-          <button data-tool="extended" title="Extended"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 18L18 2"/><circle cx="7" cy="13" r="1.8"/><circle cx="13" cy="7" r="1.8"/></svg><span>Extended</span></button>
-          <button data-tool="arrow" title="Arrow"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16L16 4M9 4h7v7"/></svg><span>Arrow</span></button>
-          <button data-tool="channel" title="Channel"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 13L13 2M7 18L18 7"/></svg><span>Channel</span></button>
+          <button data-tool="ray" data-advanced="true" title="Ray"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16L18 2"/><circle cx="4" cy="16" r="1.8"/><circle cx="11" cy="9" r="1.8"/></svg><span>Ray</span></button>
+          <button data-tool="extended" data-advanced="true" title="Extended"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 18L18 2"/><circle cx="7" cy="13" r="1.8"/><circle cx="13" cy="7" r="1.8"/></svg><span>Extended</span></button>
+          <button data-tool="arrow" data-advanced="true" title="Arrow"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16L16 4M9 4h7v7"/></svg><span>Arrow</span></button>
+          <button data-tool="channel" data-advanced="true" title="Channel"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 13L13 2M7 18L18 7"/></svg><span>Channel</span></button>
           <span class="tool-divider" aria-hidden="true"></span>
-          <button data-tool="ellipse" title="Ellipse"><svg viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="10" rx="7" ry="5"/></svg><span>Ellipse</span></button>
-          <button data-tool="long" title="Long position"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h14v7H3zM3 12h14v5H3zM10 1v18"/></svg><span>Long</span></button>
-          <button data-tool="short" title="Short position"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h14v5H3zM3 10h14v7H3zM10 1v18"/></svg><span>Short</span></button>
-          <button data-tool="triangle" title="Triangle"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3L18 17H2z"/></svg><span>Triangle</span></button>
+          <button data-tool="ellipse" data-advanced="true" title="Ellipse"><svg viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="10" rx="7" ry="5"/></svg><span>Ellipse</span></button>
+          <button data-tool="long" data-advanced="true" title="Long position"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h14v7H3zM3 12h14v5H3zM10 1v18"/></svg><span>Long</span></button>
+          <button data-tool="short" data-advanced="true" title="Short position"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h14v5H3zM3 10h14v7H3zM10 1v18"/></svg><span>Short</span></button>
+          <button data-tool="triangle" data-advanced="true" title="Triangle"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3L18 17H2z"/></svg><span>Triangle</span></button>
           <button data-tool="rect" title="Rectangle"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14v10H3z"/></svg><span>Rectangle</span></button>
           <span class="tool-divider" aria-hidden="true"></span>
-          <button data-tool="fib" title="Fibonacci"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 4h16M2 8h16M2 12h16M2 16h16"/></svg><span>Fibonacci</span></button>
-          <button data-tool="measure" title="Measure"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 13L13 2l5 5L7 18zM6 9l2 2M9 6l2 2"/></svg><span>Measure</span></button>
+          <button data-tool="fib" data-advanced="true" title="Fibonacci"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 4h16M2 8h16M2 12h16M2 16h16"/></svg><span>Fibonacci</span></button>
+          <button data-tool="measure" title="Measure" data-core="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 13L13 2l5 5L7 18zM6 9l2 2M9 6l2 2"/></svg><span>Measure</span></button>
           <span class="tool-divider" aria-hidden="true"></span>
-          <button data-tool="text" title="Text"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5V3h12v2M10 3v14M7 17h6"/></svg><span>Text</span></button>
-          <button data-tool="free" title="Freehand"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 15c3-9 5-9 7-4s4 4 9-7"/></svg><span>Freehand</span></button>
+          <button data-tool="text" data-advanced="true" title="Text"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5V3h12v2M10 3v14M7 17h6"/></svg><span>Text</span></button>
+          <button data-tool="free" data-advanced="true" title="Freehand"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 15c3-9 5-9 7-4s4 4 9-7"/></svg><span>Freehand</span></button>
           <button id="undo-btn" title="Undo"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h9a5 5 0 010 10h-2"/></svg><span>Undo</span></button>
           <div id="drawing-properties" class="drawing-properties" hidden aria-label="Selected drawing properties">
             <label>Colour <input id="drawing-colour" type="color" value="#7e9ce6" /></label>
@@ -166,10 +167,11 @@
             </div>
             <button type="button" id="delete-selected-object" class="delete-selected-object" title="Delete this drawing" aria-label="Delete this drawing"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5h12M8 5V3h4v2M6 5l1 12h6l1-12"/></svg><span>Delete drawing</span></button>
           </div>
-          <section class="drawing-objects" aria-label="Drawing objects">
-            <div class="drawing-objects-heading"><strong>Objects</strong><span id="drawing-object-empty">No drawings yet</span></div>
+          <section class="drawing-objects" id="drawing-objects-panel" aria-label="Drawing objects" hidden>
+            <div class="drawing-objects-heading"><strong>Drawings</strong><span id="drawing-object-empty">No drawings yet</span></div>
             <div id="drawing-object-list" class="drawing-object-list"></div>
           </section>
+          <button type="button" id="drawing-objects-toggle" class="drawing-objects-toggle" aria-expanded="false" aria-controls="drawing-objects-panel">Objects</button>
           <button id="clear-btn" title="Clear all drawings"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14M10 3v14"/></svg><span>Clear all</span></button>
           <button id="reset-btn" title="Reset view"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V3h4M17 7V3h-4M3 13v4h4M17 13v4h-4"/></svg><span>Reset view</span></button>
         </div>
@@ -314,7 +316,7 @@
   <script src="js/indicators.js?v=12"></script>
   <script src="js/intervals.js?v=12"></script>
   <script src="js/charts.js?v=12"></script>
-  <script src="js/draw.js?v=20"></script>
+  <script src="js/draw.js?v=21"></script>
   <script src="js/extras.js?v=12"></script>
   <script src="js/menu.js?v=12"></script>
   <script src="js/amount.js?v=12"></script>
