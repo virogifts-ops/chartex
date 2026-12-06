@@ -1,6 +1,10 @@
-// Settings for deploying the stock proxy (worker.js) to Cloudflare.
+// Settings for deploying the Cloudflare Worker (worker.js): the stock proxy and background price alerts.
+// The private key for alerts is a secret named VAPID_PRIVATE_JWK, set in the Cloudflare dashboard, never here.
 {
   "name": "chartex",
   "main": "worker.js",
-  "compatibility_date": "2026-12-01"
+  "compatibility_date": "2026-12-01",
+  "kv_namespaces": [{ "binding": "ALERTS", "id": "cd358b92440040f98c6a73d14f7a4d11" }],
+  "triggers": { "crons": ["*/2 * * * *"] },
+  "vars": { "VAPID_PUBLIC": "BNIY2w39TbJdBBr35fetRFMwhyPJ07_K72WWKC3jc7NgNQCgTWliPcL4eJ2fGHcrYsXW0ANanubcSKqo3Aw_Jwo" }
 }

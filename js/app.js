@@ -217,6 +217,7 @@
       $('banner-text').textContent = message;
       $('banner').hidden = false;
       Extras.notify(message);
+      Push.sync(Extras.alerts()); // the Worker must not send this one again
     }
     if (market !== state.market) return;
     renderRow(symbol);
@@ -261,7 +262,7 @@
     const price = state.quotes[symbol]?.price;
     const entered = Number($('input-holding').value);
     const mode = $('input-mode').value;
-    let failed = '';
+    let failed = '', note = '';
     try {
       if (editorState.dirty) {
         let quote = state.quotes[symbol];
@@ -274,11 +275,17 @@
     }
     if (target > 0 && !Number.isFinite(price)) setStatus('No live price yet, so the alert was not changed.', true);
     else {
-      Extras.setAlert(key, target, price);
-      if (target > 0) Extras.askPermission();
+      const quoted = priceCurrency(key.split(':')[0], state.quotes[symbol]?.currency);
+      Extras.setAlert(key, target, price, `${label(symbol)} reached ${fmtMoney(target, quoted)}`);
+      if (target > 0) {
+        // Notifications work in the background only with permission and the installed app.
+        if (await Extras.askPermission() !== 'granted') note = 'Saved. Allow notifications to be alerted.';
+        else if (await Push.sync(Extras.alerts(), true) === 'unsupported') note = 'Saved. Background alerts need the app added to your Home Screen.';
+        else if (Push.live) note = 'Saved. You will be alerted even when the app is closed.';
+      } else Push.sync(Extras.alerts());
     }
     if (failed) setStatus(`Holding not changed: ${failed}.`, true);
-    else toast('Saved');
+    else toast(note || 'Saved');
     renderCard();
   }
 
@@ -859,6 +866,7 @@
     // Clear a badge left over from an earlier visit.
     Extras.clearBadge();
     loadSentiment();
+    Push.sync(Extras.alerts()); // keeps the background alerts in step with this device
     setInterval(loadSentiment, 3600_000);
     $('search-form').onsubmit = (e) => {
       e.preventDefault();

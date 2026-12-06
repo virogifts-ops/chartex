@@ -67,11 +67,12 @@ const Extras = (() => {
   const holdings = () => Object.entries(current().holdings).map(([key, amount]) => ({ key, amount, cost: current().costs[key] || 0 }));
 
   // The direction is fixed when the alert is set, from where the price is then.
-  function setAlert(key, target, price) {
+  function setAlert(key, target, price, text = '') {
     if (!(target > 0)) delete data.alerts[key];
-    else if (data.alerts[key]?.target !== target) data.alerts[key] = { target, above: target >= price };
+    else if (data.alerts[key]?.target !== target) data.alerts[key] = { target, above: target >= price, text };
     persist();
   }
+  const alerts = () => Object.entries(data.alerts).map(([key, a]) => ({ key, ...a }));
 
   // Returns the alert once, when the price reaches it.
   function check(key, price) {
@@ -101,10 +102,11 @@ const Extras = (() => {
     } catch { /* the on-screen banner still shows */ }
   }
 
-  function askPermission() {
+  async function askPermission() {
     try {
-      if (window.Notification?.permission === 'default') Notification.requestPermission();
+      if (window.Notification?.permission === 'default') await Notification.requestPermission();
     } catch { /* not supported */ }
+    return window.Notification?.permission || 'denied';
   }
 
   async function fearAndGreed() {
@@ -114,5 +116,5 @@ const Extras = (() => {
     return { value: Number(item.value), label: item.value_classification };
   }
 
-  return { portfolios, active, selectPortfolio, addPortfolio, renamePortfolio, deletePortfolio, holding, holdings, setCost, alertFor, setHolding, setAlert, check, notify, askPermission, clearBadge, fearAndGreed };
+  return { portfolios, active, selectPortfolio, addPortfolio, renamePortfolio, deletePortfolio, holding, holdings, setCost, alertFor, alerts, setHolding, setAlert, check, notify, askPermission, clearBadge, fearAndGreed };
 })();
