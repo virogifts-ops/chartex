@@ -19,7 +19,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png?v=2" />
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=2" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="css/styles.css?v=27" />
+  <link rel="stylesheet" href="css/styles.css?v=30" />
 </head>
 <body>
   <div class="app-container">
@@ -109,6 +109,7 @@
 
       <div class="chip-row" id="indicators" aria-label="Indicators">
         <button data-ind="volume">Volume</button>
+        <button data-ind="harmonics">Harmonics</button>
         <button data-ind="sma">SMA 20</button>
         <button data-ind="sma50">SMA 50</button>
         <button data-ind="sma200">SMA 200</button>
@@ -173,10 +174,13 @@
           </section>
           <button type="button" id="drawing-objects-toggle" class="drawing-objects-toggle" aria-expanded="false" aria-controls="drawing-objects-panel">Objects</button>
           <button id="clear-btn" title="Clear all drawings"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14M10 3v14"/></svg><span>Clear all</span></button>
+          <button id="all-btn" title="All history"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h16M5 7l-3 3 3 3M15 7l3 3-3 3"/></svg><span>All history</span></button>
+          <button id="log-btn" title="Log scale"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3v14h14M3 14c2-7 6-9 14-10"/></svg><span>Log scale</span></button>
           <button id="reset-btn" title="Reset view"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V3h4M17 7V3h-4M3 13v4h4M17 13v4h-4"/></svg><span>Reset view</span></button>
         </div>
       </div>
       <p class="hint" id="draw-hint"></p>
+      <p class="harmonic-info" id="harmonic-info" hidden></p>
 
       <section class="panel" id="panel-rsi" hidden>
         <h2>RSI 14</h2>
@@ -311,18 +315,19 @@
   </div>
 
   <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
-  <script src="js/api.js?v=12"></script>
+  <script src="js/api.js?v=30"></script>
   <script src="js/money.js?v=12"></script>
   <script src="js/indicators.js?v=12"></script>
-  <script src="js/intervals.js?v=12"></script>
-  <script src="js/charts.js?v=12"></script>
-  <script src="js/draw.js?v=24"></script>
+  <script src="js/intervals.js?v=30"></script>
+  <script src="js/charts.js?v=30"></script>
+  <script src="js/harmonics.js?v=30"></script>
+  <script src="js/draw.js?v=30"></script>
   <script src="js/extras.js?v=12"></script>
   <script src="js/menu.js?v=12"></script>
   <script src="js/amount.js?v=12"></script>
   <script src="js/suggest.js?v=12"></script>
   <script src="js/portfolio.js?v=12"></script>
   <script src="js/export.js?v=12"></script>
-  <script src="js/app.js?v=28"></script>
+  <script src="js/app.js?v=30"></script>
 </body>
 </html>

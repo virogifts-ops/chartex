@@ -48,7 +48,7 @@ const Charts = (() => {
       },
       rightPriceScale: { visible: true, borderVisible: false, minimumWidth: AXIS_WIDTH },
       // A short character length packs the labels, and so the vertical gridlines, closer together.
-      timeScale: { visible: false, rightOffset: 3, tickMarkFormatter: tickLabel, tickMarkMaxCharacterLength: 5 },
+      timeScale: { visible: false, rightOffset: 3, tickMarkFormatter: tickLabel, tickMarkMaxCharacterLength: 5, minBarSpacing: 0.02 },
       crosshair: { mode: LightweightCharts.CrosshairMode.Magnet, vertLine: guide, horzLine: guide },
       autoSize: true,
       // Vertical swipes still scroll the page.
@@ -160,6 +160,10 @@ const Charts = (() => {
     if (!keepView) resetView(c, data.length);
   }
 
+  const showAll = (c) => c.chart.timeScale().fitContent();
+  // A log scale keeps early years readable when the price has multiplied many times.
+  const setLog = (c, on) => c.chart.priceScale('right').applyOptions({ mode: on ? 1 : 0, autoScale: true });
+
   function setIndicators(c, on) {
     c.volume.applyOptions({ visible: on.volume });
     for (const key of ['sma', 'sma50', 'sma200', 'ema20']) c.overlays[key].applyOptions({ visible: on[key] });
@@ -207,5 +211,5 @@ const Charts = (() => {
     c.candles.applyOptions({ visible: type === 'candles' || type === 'heikin' });
   }
 
-  return { create, shown, setData, setIndicators, setTrend, setType, setIntraday, resetView };
+  return { create, showAll, setLog, shown, setData, setIndicators, setTrend, setType, setIntraday, resetView };
 })();

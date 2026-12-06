@@ -17,25 +17,27 @@ const API = (() => {
     return res.json();
   }
 
-  async function binanceKlines(symbol, interval, limit, allHistory = false) {
+  async function binanceKlines(symbol, interval, limit, allHistory = false, before) {
     const pageSize = Math.min(1000, Number(limit) || 1000);
     const fetchPage = async (endTime) => {
       const q = new URLSearchParams({ symbol, interval, limit: pageSize });
       if (Number.isFinite(endTime)) q.set('endTime', String(endTime));
       return getJSON(`${BINANCE_REST}/klines?${q}`);
     };
-    let rows = await fetchPage();
+    let rows = await fetchPage(before);
     if (allHistory) {
       // Binance caps each response at 1,000 candles. Page backwards by open time
       // until the pair's first available candle, so long-term charts aren't
       // silently truncated to the latest ~2.7 years of daily data.
       let pages = 0;
-      while (rows.length === pageSize && pages++ < 120) {
+      let lastPage = rows.length;
+      while (lastPage === pageSize && pages++ < 120) {
         const oldest = rows[0][0];
         const older = await fetchPage(oldest - 1);
         if (!older.length || older[0][0] >= oldest) break;
         rows = older.concat(rows);
-        if (older.length < pageSize) break;
+        lastPage = older.length;
+        if (lastPage < pageSize) break;
         await new Promise(resolve => setTimeout(resolve, 120));
       }
     }
@@ -71,18 +73,58 @@ const API = (() => {
     return candles;
   }
 
+  // Bitcoin's daily prices before Binance existed, from Bitstamp.
+  async function bitstampViaProxy(start, end) {
+    const candles = [];
+    for (let from = start; from < end;) {
+      const q = new URLSearchParams({ bitstamp: 'btcusd', start: from });
+      const rows = (await getJSON(`${STOCK_PROXY}?${q}`)).data?.ohlc;
+      if (!rows) throw new Error('Older prices unavailable');
+      const next = rows
+        .map((r) => ({ time: +r.timestamp, open: +r.open, high: +r.high, low: +r.low, close: +r.close, volume: +r.volume }))
+        .filter((c) => c.time >= from && [c.open, c.high, c.low, c.close].every((n) => n > 0));
+      if (!next.length) break;
+      candles.push(...next);
+      from = next.at(-1).time + 86400;
+    }
+    return candles;
+  }
+
+  // Daily candles from before the coin was listed on Binance.
+  async function olderDaily(symbol, first) {
+    if (symbol === 'BTCUSDT') {
+      // Directly first; through the stock proxy if the browser is refused.
+      let older = [];
+      try { older = await bitstampBtcDailyBefore(first.time); } catch { /* try the proxy */ }
+      if (!older.length) older = await bitstampViaProxy(1313625600, first.time);
+      return older.filter((c) => c.time < first.time);
+    }
+    const base = symbol.slice(0, -4);
+    const { candles } = await yahooChart(`${base}-USD`, 'max', '1d');
+    // Different coins can share a ticker, so the prices must match where they overlap.
+    const same = candles.find((c) => c.time >= first.time && c.time < first.time + 3 * 86400);
+    if (!same || Math.abs(same.close / first.close - 1) > 0.1) return [];
+    // Yahoo counts crypto volume in dollars, not coins, so it is left out.
+    return candles.filter((c) => c.time < first.time).map((c) => ({ ...c, volume: 0 }));
+  }
+
   async function cryptoDailyHistory(symbol) {
-    if (historyCache.has(symbol)) return historyCache.get(symbol);
+    if (historyCache.has(symbol)) {
+      // Past candles are kept; the latest are fetched again so they stay current.
+      const kept = await historyCache.get(symbol);
+      const fresh = await binanceKlines(symbol, '1d', 100);
+      if (!fresh.length) return kept;
+      const all = [...kept.filter((c) => c.time < fresh[0].time), ...fresh];
+      historyCache.set(symbol, Promise.resolve(all));
+      return all;
+    }
     const pending = (async () => {
       const recent = await binanceKlines(symbol, '1d', 1000, true);
-      if (symbol !== 'BTCUSDT' || !recent.length) return recent;
+      if (!symbol.endsWith('USDT') || !recent.length) return recent;
       try {
-        const older = await bitstampBtcDailyBefore(recent[0].time);
-        const cutoff = recent[0].time;
-        const uniqueOlder = older.filter((c) => c.time < cutoff);
-        return [...uniqueOlder, ...recent];
+        return [...await olderDaily(symbol, recent[0]), ...recent];
       } catch (error) {
-        console.warn('Older BTC/USD backfill unavailable; showing Binance history.', error);
+        console.warn('Older prices unavailable; showing Binance history.', error);
         return recent;
       }
     })();
@@ -166,8 +208,16 @@ const API = (() => {
   }
 
   async function yahooChart(symbol, range, interval) {
-    const q = new URLSearchParams({ symbol, range, interval });
-    const json = await getJSON(`${STOCK_PROXY}?${q}`);
+    const query = (span) => `${STOCK_PROXY}?${new URLSearchParams({ symbol, interval, ...span })}`;
+    let json;
+    if (range === 'max') {
+      // Asking from 1900 keeps full detail; Yahoo can thin out its own 'max' range.
+      try {
+        json = await getJSON(query({ period1: -2208988800 }));
+      } catch {
+        json = await getJSON(query({ range }));
+      }
+    } else json = await getJSON(query({ range }));
     const result = json.chart?.result?.[0];
     if (!result) throw new Error(json.chart?.error?.description || 'No data for that ticker');
     const quote = result.indicators.quote[0];

@@ -17,6 +17,7 @@ const Draw = (() => {
   let drag = null;      // drawing being moved
   let selected = -1;    // selected drawing for individual deletion
   let selectedAt = null;
+  let patterns = [];    // harmonic patterns to show; found, not drawn by hand
   const history = {};   // symbol -> earlier snapshots, for undo
   let store = {};
   try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* storage unavailable */ }
@@ -235,12 +236,41 @@ const Draw = (() => {
     }
   }
 
+  const QUIET = 'pointer-events:none';
+
+  // A harmonic pattern: its legs, point letters and reversal zone.
+  function harmonic(pattern, width) {
+    const pts = pattern.points.map(toXY);
+    if (pts.some((p) => !p)) return;
+    const colour = pattern.bullish ? '#a9d676' : '#e57b86';
+    const forming = pts.length < 5;
+    if (pattern.zone) {
+      const [low, high] = pattern.zone.map((price) => series().priceToCoordinate(price));
+      const left = pts[3].x;
+      if (low !== null && high !== null && width > left) {
+        el('rect', { style: QUIET, x: left, y: Math.min(low, high), width: width - left, height: Math.max(2, Math.abs(low - high)), fill: colour, 'fill-opacity': 0.16 });
+      }
+    }
+    el('polyline', { style: QUIET, points: pts.map((p) => `${p.x},${p.y}`).join(' '), fill: 'none', stroke: colour, 'stroke-dasharray': forming ? '5 4' : 'none' });
+    pts.forEach((p, i) => {
+      const above = pattern.points[i].p >= pattern.points[i ? i - 1 : 1].p;
+      el('text', { style: QUIET, x: p.x - 3, y: p.y + (above ? -6 : 14), fill: colour, 'font-size': 11 }, 'XABCD'[i]);
+    });
+    el('text', { style: QUIET, x: pts[1].x + 8, y: pts[1].y + (pattern.bullish ? -6 : 14), fill: colour, 'font-size': 11 }, pattern.name);
+  }
+
+  function setPatterns(next) {
+    patterns = next;
+    refresh();
+  }
+
   function render() {
     svg.replaceChildren();
     if (!ready()) return;
     // Measured from the container: the library's timeScale().width() is 0 when the time axis is hidden.
     const width = svg.parentElement.clientWidth - c.chart.priceScale('right').width();
     svg.style.width = `${width}px`; // keeps drawings off the price axis
+    patterns.forEach((x) => harmonic(x, width));
     list().forEach((d) => {
       if (d.hidden) return;
       shape(d, width);
@@ -720,9 +750,10 @@ const Draw = (() => {
     // Swiping, zooming and stretching an axis all move the drawings, so watch for it.
     let last = '';
     (function watch() {
-      if (ready() && list().length) {
+      const anchor = list()[0] || patterns[0];
+      if (ready() && anchor) {
         const a = axis();
-        const p = list()[0].points[0].p;
+        const p = anchor.points[0].p;
         const now = `${a?.x0},${a?.step},${series().priceToCoordinate(p)},${series().priceToCoordinate(p * 1.01)}`;
         if (now !== last) {
           last = now;
@@ -733,5 +764,5 @@ const Draw = (() => {
     })();
   }
 
-  return { init, cancel, setTool, setContext, refresh, undo, clear, removeSelected, setMagnet, isMagnet: () => magnet };
+  return { init, setPatterns, cancel, setTool, setContext, refresh, undo, clear, removeSelected, setMagnet, isMagnet: () => magnet };
 })();

@@ -15,6 +15,8 @@ A mobile-first dashboard for tracking and charting crypto and stocks. Plain HTML
 - Indicators: volume, SMA 20, 50 and 200, EMA 20 and 50, Bollinger Bands, RSI, MACD
 - Drawing: horizontal, vertical, trend, ray and extended lines, arrows, channels, rectangles, Fibonacci, measure, text notes, freehand, drag to edit, magnet snap, undo and clear
 - Drawings are saved per symbol on your device
+- Harmonic pattern finder (Gartley, Bat, Butterfly, Crab, Deep Crab) with reversal zones. It describes shapes and does not predict prices
+- All history and log scale buttons. Bitcoin goes back to 2011 where Bitstamp is reachable; short stock candle sizes are limited by Yahoo
 - Suggestions as you type for coins and stock tickers
 - Enter holdings as a number of coins or shares, or as a money value
 - Several named portfolios with totals, daily change and profit or loss, stored on your device

@@ -18,7 +18,7 @@
     type: ['line', 'area', 'candles', 'bars', 'heikin'].includes(saved.type) ? saved.type : 'line',
     lists: { ...DEFAULTS, ...saved.lists },
     selected: { crypto: 'BTCUSDT', stocks: 'AAPL', ...saved.selected },
-    indicators: { volume: true, sma: false, sma50: false, sma200: false, ema20: false, ema: false, bb: false, rsi: false, macd: false, ...saved.indicators },
+    indicators: { volume: true, harmonics: false, sma: false, sma50: false, sma200: false, ema20: false, ema: false, bb: false, rsi: false, macd: false, ...saved.indicators },
     ratio: false,
     quotes: {},      // symbol -> { price, base, currency }
     candles: [],
@@ -311,6 +311,24 @@
     Charts.setIntraday(state.chart, /[mh]$/.test(state.interval));
     Charts.setData(state.chart, state.candles, keepView);
     Draw.setContext(`${state.market}:${charted()}`, Charts.shown(state.chart, state.candles));
+    showHarmonics();
+  }
+
+  function showHarmonics() {
+    const on = state.indicators.harmonics;
+    const { done, forming } = on ? Harmonics.find(state.candles) : {};
+    Draw.setPatterns([done, forming].filter(Boolean));
+    $('harmonic-info').hidden = !on || !state.candles.length;
+    if (!on) return;
+    const currency = charted() !== current() ? 'BTC' : state.quotes[current()]?.currency || state.meta?.currency;
+    const side = (x) => (x.bullish ? 'Bullish' : 'Bearish');
+    const area = (x) => (x.zone ? ` · reversal zone ${fmtMoney(x.zone[0], currency)} to ${fmtMoney(x.zone[1], currency)}` : '');
+    const lines = [];
+    if (done) lines.push(`${side(done)} ${done.name}: D ${done.ago} candles ago${done.confirmed ? '' : ' (may still move)'}${area(done)}`);
+    if (forming) lines.push(`Forming (dashed): ${side(forming)} ${forming.name}${area(forming)}`);
+    if (!lines.length) lines.push('No harmonic pattern found. Try another candle size.');
+    lines.push('A shape, not a prediction. Not financial advice.');
+    $('harmonic-info').textContent = lines.join('\n');
   }
 
   function applyIndicators() {
@@ -320,6 +338,7 @@
     $('panel-rsi').hidden = !state.indicators.rsi;
     $('panel-macd').hidden = !state.indicators.macd;
     Charts.setIndicators(state.chart, state.indicators);
+    showHarmonics();
     Draw.refresh();
   }
 
@@ -356,15 +375,50 @@
     try {
       const { candles, meta } = await fetchData(market, symbol, interval);
       if (request !== state.request) return;
-      state.candles = candles;
+      // An update keeps any earlier candles already loaded by swiping back.
+      state.candles = silent && candles.length > 1
+        ? [...state.candles.filter((c) => c.time < candles[1].time), ...candles.slice(1)]
+        : candles;
       state.meta = meta;
       showCandles(silent);
       renderHeader();
       renderStats();
-      setStatus(candles.length ? `Updated ${new Date().toLocaleTimeString()}` : 'No data for this interval.');
+      showStatus();
     } catch (err) {
       if (request === state.request) setStatus(`Couldn't load ${label(symbol)}: ${err.message}`, true);
     }
+  }
+
+  function showStatus() {
+    const first = state.candles[0];
+    if (!first) return setStatus('No data for this interval.');
+    const from = new Date(first.time * 1000).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+    setStatus(`Updated ${new Date().toLocaleTimeString()} · loaded from ${from}`);
+  }
+
+  // Short crypto candles load further back as the chart is swiped towards its start.
+  let loadingOlder = '';
+  let noOlder = '';
+  async function loadOlder() {
+    const { market, interval } = state;
+    const symbol = charted();
+    const key = `${symbol}:${interval}`;
+    if (market !== 'crypto' || !/[mh]$/.test(interval) || !state.candles.length || loadingOlder === key || noOlder === key) return;
+    loadingOlder = key;
+    try {
+      const before = state.candles[0].time * 1000 - 1;
+      const rows = await API.binanceKlines(symbol, Intervals.ALL[interval].crypto[0], 1000, false, before);
+      const same = state.market === market && charted() === symbol && state.interval === interval;
+      if (same && state.candles.length) {
+        const older = rows.filter((c) => c.time < state.candles[0].time);
+        if (older.length) {
+          state.candles = [...older, ...state.candles];
+          showCandles(true);
+          showStatus();
+        } else noOlder = key;
+      }
+    } catch { /* swiping again retries */ }
+    loadingOlder = '';
   }
 
   // Daily quotes for the stock watchlist, a few at a time. Long lists refresh
@@ -546,6 +600,20 @@
       };
     });
     $('more-intervals').onchange = (e) => selectInterval(e.target.value);
+    state.chart.chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
+      if (range && range.from < 50) loadOlder();
+    });
+    $('all-btn').onclick = () => {
+      Charts.showAll(state.chart);
+      Draw.refresh();
+    };
+    let log = false;
+    $('log-btn').onclick = () => {
+      log = !log;
+      $('log-btn').classList.toggle('active', log);
+      Charts.setLog(state.chart, log);
+      Draw.refresh();
+    };
     $('reset-btn').onclick = () => {
       Charts.resetView(state.chart, state.candles.length);
       Draw.refresh();
