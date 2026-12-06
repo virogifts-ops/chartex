@@ -319,8 +319,9 @@ const Draw = (() => {
       const name = document.createElement('span');
       name.textContent = (drawing.type || 'Drawing').replace(/^./, c => c.toUpperCase());
       const state = document.createElement('small');
-      state.textContent = [drawing.hidden ? 'Hidden' : '', drawing.locked ? 'Locked' : ''].filter(Boolean).join(' · ') || 'Visible';
-      item.append(name, state);
+      state.textContent = [drawing.hidden ? 'Hidden' : '', drawing.locked ? 'Locked' : ''].filter(Boolean).join(' · ');
+      item.append(name);
+      if (state.textContent) item.append(state);
       root.append(item);
     });
     const empty = document.getElementById('drawing-object-empty');
