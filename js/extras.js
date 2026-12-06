@@ -69,7 +69,7 @@ const Extras = (() => {
   // The direction is fixed when the alert is set, from where the price is then.
   function setAlert(key, target, price, text = '') {
     if (!(target > 0)) delete data.alerts[key];
-    else if (data.alerts[key]?.target !== target) data.alerts[key] = { target, above: target >= price, text };
+    else data.alerts[key] = { target, above: target >= price, text };
     persist();
   }
   const alerts = () => Object.entries(data.alerts).map(([key, a]) => ({ key, ...a }));
