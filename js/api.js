@@ -16,9 +16,28 @@ const API = (() => {
     return res.json();
   }
 
-  async function binanceKlines(symbol, interval, limit) {
-    const q = new URLSearchParams({ symbol, interval, limit });
-    const rows = await getJSON(`${BINANCE_REST}/klines?${q}`);
+  async function binanceKlines(symbol, interval, limit, allHistory = false) {
+    const pageSize = Math.min(1000, Number(limit) || 1000);
+    const fetchPage = async (endTime) => {
+      const q = new URLSearchParams({ symbol, interval, limit: pageSize });
+      if (Number.isFinite(endTime)) q.set('endTime', String(endTime));
+      return getJSON(`${BINANCE_REST}/klines?${q}`);
+    };
+    let rows = await fetchPage();
+    if (allHistory) {
+      // Binance caps each response at 1,000 candles. Page backwards by open time
+      // until the pair's first available candle, so long-term charts aren't
+      // silently truncated to the latest ~2.7 years of daily data.
+      let pages = 0;
+      while (rows.length === pageSize && pages++ < 120) {
+        const oldest = rows[0][0];
+        const older = await fetchPage(oldest - 1);
+        if (!older.length || older[0][0] >= oldest) break;
+        rows = older.concat(rows);
+        if (older.length < pageSize) break;
+        await new Promise(resolve => setTimeout(resolve, 120));
+      }
+    }
     return rows.map((r) => ({
       time: Math.floor(r[0] / 1000),
       open: +r[1], high: +r[2], low: +r[3], close: +r[4], volume: +r[5],
