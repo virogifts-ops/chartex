@@ -576,3 +576,9 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
 .drawing-context-menu button{cursor:pointer}
 .drawing-context-menu .context-delete{color:#ff929b;border-color:rgba(255,120,130,.45)}
 @media(max-width:699px){.drawing-context-menu{gap:3px;padding:4px}.drawing-context-menu select,.drawing-context-menu button{font-size:10px;padding:3px 4px}.drawing-context-menu input[type=color]{width:24px;height:24px}}
+
+/* Watchlist ticker brand marks */
+.watchlist .wl-sym{display:flex;align-items:center;gap:7px;white-space:nowrap;min-height:22px}
+.wl-logo,.wl-logo-fallback{width:20px;height:20px;flex:0 0 20px;border-radius:50%;object-fit:contain;background:#fff}
+.wl-logo-fallback{display:inline-flex;align-items:center;justify-content:center;background:#29304a;color:#e8edf8;font-size:8px;font-weight:800;letter-spacing:-.3px}
+.wl-logo-fallback[hidden],.wl-logo[hidden]{display:none!important}
