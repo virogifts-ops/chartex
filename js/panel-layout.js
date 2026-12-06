@@ -54,7 +54,8 @@
         resizeElement(element,0,getHeight(),event.key==='ArrowDown'?16:-16,min,max);
       });
     };
-    bindVerticalResize(chartGrip,chartWrap,()=>chartWrap.getBoundingClientRect().height||340,180,900);
+    bindVerticalResize(chartGrip,chartArea,()=>chartArea.getBoundingClientRect().height||340,180,900);
+    chartGrip.addEventListener('pointerup',()=>{ chartArea.style.flex='0 0 auto'; },{passive:true});
 
     panes.forEach((panel) => {
       const oldHeading = panel.querySelector('h2');
