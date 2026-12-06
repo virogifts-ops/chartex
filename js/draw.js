@@ -356,7 +356,7 @@ const Draw = (() => {
   function selectObject(index) {
     selected = Number(index);
     if (!Number.isInteger(selected) || selected < 0 || selected >= list().length) selected = -1;
-    if (selected >= 0 && tool !== 'move') { tool = 'move'; svg.classList.add('drawing'); onTool('move', HINTS.move); }
+    if (selected >= 0 && tool !== null) finishTool();
     updateEditor();
     render();
   }
@@ -392,20 +392,18 @@ const Draw = (() => {
   function down(e) {
     if (!ready() || !e.isPrimary) return;
     const pos = local(e);
-    // Object picking always wins over a drawing tool: tapping a line selects it.
-    const picked = hit(pos);
-    if (picked) {
-      e.preventDefault();
-      svg.setPointerCapture(e.pointerId);
-      tool = 'move';
-      selected = picked.i;
-      onTool('move', HINTS.move);
-      updateEditor();
-      if (!list()[picked.i].locked) drag = { ...picked, start: pos, before: copy(list()), moved: false };
-      render();
-      return;
-    }
+    // In idle/select mode, pick and drag existing drawings. Active tools draw instead.
     if (!tool || tool === 'move') {
+      const picked = hit(pos);
+      if (picked) {
+        e.preventDefault();
+        svg.setPointerCapture(e.pointerId);
+        selected = picked.i;
+        updateEditor();
+        if (!list()[picked.i].locked) drag = { ...picked, start: pos, before: copy(list()), moved: false };
+        render();
+        return;
+      }
       selected = -1;
       updateEditor();
       render();
@@ -421,15 +419,11 @@ const Draw = (() => {
       draft = { type: tool, points: [point, point] };
     } else if (tool === 'hline' || tool === 'vline' || tool === 'hray' || tool === 'vray') {
       commit({ type: tool, points: [point] });
-      tool = 'move';
-      svg.classList.remove('drawing');
-      onTool('move', 'Line placed. Select it to edit.');
+      finishTool('Line placed. The drawing is selected.');
     } else if (tool === 'text') {
       const text = window.prompt('Note to place on the chart')?.trim().slice(0, 60);
       if (text) commit({ type: 'text', points: [point], text });
-      tool = 'move';
-      svg.classList.remove('drawing');
-      onTool('move', 'Select a drawing to edit, or choose another tool.');
+      finishTool('Text placed.');
     } else if (tool === 'free') {
       draft = { type: 'free', points: [point] };
     } else if (NEED[tool]) {
@@ -439,9 +433,7 @@ const Draw = (() => {
       if (draft.points.length === NEED[tool]) {
         commit(draft);
         draft = null;
-        tool = 'move';
-        svg.classList.remove('drawing');
-        onTool('move', 'Drawing complete. Select it to edit, or choose another tool.');
+        finishTool('Drawing complete.');
       } else {
         onTool(tool, draft.points.length === 1 ? 'Now tap the second point.' : 'Tap to set the channel width.');
       }
@@ -497,16 +489,12 @@ const Draw = (() => {
       const [a,b] = draft.points;
       if (a && b && Math.hypot((toXY(a)?.x ?? 0)-(toXY(b)?.x ?? 0),(toXY(a)?.y ?? 0)-(toXY(b)?.y ?? 0)) > 4) commit(draft);
       draft = null;
-      tool = 'move';
-      svg.classList.remove('drawing');
-      onTool('move', 'Drawing complete. Select it to edit, or choose another tool.');
+      finishTool('Drawing complete.');
     }
     if (draft?.type === 'free') {
       if (draft.points.length > 1) commit(draft);
       draft = null;
-      tool = 'move';
-      svg.classList.remove('drawing');
-      onTool('move', 'Drawing complete. Select it to edit, or choose another tool.');
+      finishTool('Drawing complete.');
     }
     if (drag?.moved) {
       remember(drag.before);
@@ -541,17 +529,32 @@ const Draw = (() => {
   };
 
   // Stops using the current tool.
+  function finishTool(hint = '') {
+    tool = null; // idle/select by default; no drawing tool remains latched
+    draft = null;
+    svg.classList.remove('drawing');
+    onTool('', hint);
+    updateEditor();
+    render();
+  }
+
   function cancel() {
-    if (tool) setTool(tool);
+    if (draft) finishTool('Drawing cancelled.');
+    else if (tool) finishTool();
   }
 
   function setTool(next) {
-    tool = !next || next === tool ? 'move' : next;
+    // Select is the neutral pointer state, not a sticky active drawing tool.
+    if (!next || next === 'move' || next === tool) {
+      finishTool();
+      return;
+    }
+    tool = next;
     draft = null;
     drag = null;
-    if (tool !== 'move') selected = -1;
-    svg.classList.toggle('drawing', tool !== 'move');
-    onTool(tool === 'move' ? 'move' : tool, HINTS[tool]);
+    selected = -1;
+    svg.classList.add('drawing');
+    onTool(tool, HINTS[tool]);
     updateEditor();
     render();
   }
@@ -562,7 +565,7 @@ const Draw = (() => {
       draft = null;
       drag = null;
       selected = -1;
-      updateEditor();
+      finishTool();
     }
     times = candles.map((x) => x.time);
     bars = candles;
