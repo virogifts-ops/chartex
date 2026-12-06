@@ -293,6 +293,19 @@ const Draw = (() => {
     const drawing = list()[selected];
     const panel = document.getElementById('drawing-properties');
     if (panel) panel.hidden = !drawing;
+    const context = svg?.parentElement?.querySelector('.drawing-context-menu');
+    if (context) {
+      context.hidden = !drawing;
+      if (drawing) {
+        const p = toXY(drawing.points[Math.min(1,drawing.points.length-1)]) || toXY(drawing.points[0]);
+        const box = svg.parentElement.getBoundingClientRect();
+        context.style.left = Math.max(8,Math.min(box.width-300,(p?.x || 24)-80)) + 'px';
+        context.style.top = Math.max(8,Math.min(box.height-52,(p?.y || 24)-54)) + 'px';
+        context.querySelector('[data-context=color]').value = drawing.color || COLOURS[drawing.type] || '#7e9ce6';
+        context.querySelector('[data-context=width]').value = String(drawing.width || 2);
+        context.querySelector('[data-context=style]').value = drawing.lineStyle || 'solid';
+      }
+    }
     renderObjectList();
     if (!drawing) return;
     const colour = document.getElementById('drawing-colour');
@@ -408,9 +421,15 @@ const Draw = (() => {
       draft = { type: tool, points: [point, point] };
     } else if (tool === 'hline' || tool === 'vline' || tool === 'hray' || tool === 'vray') {
       commit({ type: tool, points: [point] });
+      tool = 'move';
+      svg.classList.remove('drawing');
+      onTool('move', 'Line placed. Select it to edit.');
     } else if (tool === 'text') {
       const text = window.prompt('Note to place on the chart')?.trim().slice(0, 60);
       if (text) commit({ type: 'text', points: [point], text });
+      tool = 'move';
+      svg.classList.remove('drawing');
+      onTool('move', 'Select a drawing to edit, or choose another tool.');
     } else if (tool === 'free') {
       draft = { type: 'free', points: [point] };
     } else if (NEED[tool]) {
@@ -586,6 +605,26 @@ const Draw = (() => {
     c = chart;
     svg = element;
     onTool = (t, hint) => toolChanged(t, hint || HINTS[t] || '');
+    // Floating contextual editor, anchored over the chart near the selected drawing.
+    const context = document.createElement('div');
+    context.className = 'drawing-context-menu';
+    context.setAttribute('role', 'toolbar');
+    context.setAttribute('aria-label', 'Selected drawing options');
+    context.innerHTML = '<label title="Line colour"><input data-context="color" type="color" aria-label="Line colour"></label><label title="Line thickness"><span>↕</span><select data-context="width" aria-label="Line thickness"><option value="1">1 px</option><option value="2">2 px</option><option value="3">3 px</option><option value="4">4 px</option><option value="5">5 px</option><option value="6">6 px</option><option value="7">7 px</option><option value="8">8 px</option></select></label><select data-context="style" aria-label="Line style"><option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option></select><button type="button" data-context="duplicate" title="Duplicate drawing">Duplicate</button><button type="button" data-context="delete" class="context-delete" title="Delete drawing">Delete</button>';
+    svg.parentElement.append(context);
+    context.addEventListener('input', e => {
+      const key=e.target.dataset.context;
+      if(key==='color') updateSelected({color:e.target.value});
+      if(key==='width') updateSelected({width:Number(e.target.value)});
+    });
+    context.addEventListener('change', e => {
+      if(e.target.dataset.context==='style') updateSelected({lineStyle:e.target.value});
+    });
+    context.addEventListener('click', e => {
+      const action=e.target.closest('[data-context]')?.dataset.context;
+      if(action==='delete') removeSelected();
+      if(action==='duplicate') duplicateSelected();
+    });
     svg.addEventListener('pointerdown', down);
     svg.addEventListener('pointermove', move);
     svg.addEventListener('pointerup', up);
