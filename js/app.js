@@ -665,6 +665,7 @@
       Charts.setType(state.chart, state.type);
       showCandles(true);
       save();
+      renderControls();
     };
     Menu.init({
       label,
