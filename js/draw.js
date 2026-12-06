@@ -240,25 +240,38 @@ const Draw = (() => {
 
   const QUIET = 'pointer-events:none';
 
-  // A harmonic pattern: its legs, point letters and reversal zone.
+  // A harmonic pattern: its legs, point letters, reversal zone, targets and failure level.
   function harmonic(pattern, width) {
     const pts = pattern.points.map(toXY);
     if (pts.some((p) => !p)) return;
     const colour = pattern.bullish ? '#a9d676' : '#e57b86';
-    const forming = pts.length < 5;
+    const priceY = (price) => series().priceToCoordinate(price);
+    const text = (x, y, content, fill = colour, size = 11) => el('text', { style: QUIET, x, y, fill, 'font-size': size }, content);
     if (pattern.zone) {
-      const [low, high] = pattern.zone.map((price) => series().priceToCoordinate(price));
-      const left = pts[3].x;
-      if (low !== null && high !== null && width > left) {
-        el('rect', { style: QUIET, x: left, y: Math.min(low, high), width: width - left, height: Math.max(2, Math.abs(low - high)), fill: colour, 'fill-opacity': 0.16 });
+      const [low, high] = pattern.zone.map(priceY);
+      const left = pts[pattern.forming ? pts.length - 1 : pts.length - 2].x;
+      const right = pattern.forming ? width : Math.min(width, pts.at(-1).x + 24);
+      if (low !== null && high !== null && right > left) {
+        el('rect', { style: QUIET, x: left, y: Math.min(low, high), width: right - left, height: Math.max(2, Math.abs(low - high)), fill: colour, 'fill-opacity': 0.16 });
       }
     }
-    el('polyline', { style: QUIET, points: pts.map((p) => `${p.x},${p.y}`).join(' '), fill: 'none', stroke: colour, 'stroke-dasharray': forming ? '5 4' : 'none' });
+    el('polyline', { style: QUIET, points: pts.map((p) => `${p.x},${p.y}`).join(' '), fill: 'none', stroke: colour, 'stroke-dasharray': pattern.forming ? '5 4' : 'none' });
     pts.forEach((p, i) => {
       const above = pattern.points[i].p >= pattern.points[i ? i - 1 : 1].p;
-      el('text', { style: QUIET, x: p.x - 3, y: p.y + (above ? -6 : 14), fill: colour, 'font-size': 11 }, 'XABCD'[i]);
+      text(p.x - 3, p.y + (above ? -6 : 14), pattern.labels[i]);
     });
-    el('text', { style: QUIET, x: pts[1].x + 8, y: pts[1].y + (pattern.bullish ? -6 : 14), fill: colour, 'font-size': 11 }, pattern.name);
+    text(pts[1].x + 8, pts[1].y + (pattern.bullish ? -6 : 14), pattern.name);
+    if (!pattern.levels) return;
+    // From D (or C while forming), but never so far right that the labels are cut off.
+    const left = Math.max(0, Math.min(pts.at(-1).x, width - 92));
+    const level = (price, label, stroke, dash) => {
+      const y = priceY(price);
+      if (y === null) return;
+      el('line', { style: QUIET, x1: left, x2: width, y1: y, y2: y, stroke, 'stroke-width': 1, 'stroke-dasharray': dash });
+      text(width - 4 - label.length * 5.6, y - 3, label, stroke, 10);
+    };
+    pattern.targets.forEach((t, i) => level(t.price, `T${i + 1} ${+t.price.toPrecision(5)}${t.hit ? ' ✓' : ''}`, '#7e9ce6', '6 4'));
+    level(pattern.stop, `Fail ${+pattern.stop.toPrecision(5)}`, '#e57b86', '2 3');
   }
 
   function setPatterns(next) {

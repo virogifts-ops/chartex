@@ -335,21 +335,64 @@
     showHarmonics();
   }
 
+  let harmonicIndex = 0; // which finished pattern is shown, 0 = the first choice
+  let harmonicKey = '';
+
   function showHarmonics() {
     const on = state.indicators.harmonics;
-    const { done, forming } = on ? Harmonics.find(state.candles) : {};
-    Draw.setPatterns([done, forming].filter(Boolean));
+    const key = `${state.market}:${charted()}:${state.interval}`;
+    if (key !== harmonicKey) {
+      harmonicKey = key;
+      harmonicIndex = 0;
+    }
+    const { found = [], forming = null } = on ? Harmonics.find(state.candles) : {};
+    harmonicIndex = Math.max(0, Math.min(harmonicIndex, found.length - 1));
+    const done = found[harmonicIndex];
+    // One pattern's targets at a time, so the chart stays readable.
+    const showForming = forming && harmonicIndex === 0;
+    Draw.setPatterns([
+      done && { ...done, levels: true },
+      showForming && { ...forming, forming: true, levels: !done },
+    ].filter(Boolean));
     $('harmonic-info').hidden = !on || !state.candles.length;
     if (!on) return;
+
     const currency = charted() !== current() ? 'BTC' : state.quotes[current()]?.currency || state.meta?.currency;
+    const money = (n) => fmtMoney(n, currency);
     const side = (x) => (x.bullish ? 'Bullish' : 'Bearish');
-    const area = (x) => (x.zone ? ` · reversal zone ${fmtMoney(x.zone[0], currency)} to ${fmtMoney(x.zone[1], currency)}` : '');
+    const ratios = (x) => Object.entries(x.ratios).filter(([k]) => k !== 'of').map(([k, v]) => `${k} ${v.toFixed(3)}`).join(' · ');
+    const targets = (x) => x.targets.map((t, i) => `T${i + 1} ${money(t.price)} (${+(t.ratio * 100).toFixed(1)}%)${t.hit ? ' ✓' : ''}`).join('\n');
     const lines = [];
-    if (done) lines.push(`${side(done)} ${done.name}: D ${done.ago} candles ago${done.confirmed ? '' : ' (may still move)'}${area(done)}`);
-    if (forming) lines.push(`Forming (dashed): ${side(forming)} ${forming.name}${area(forming)}`);
-    if (!lines.length) lines.push('No harmonic pattern found. Try another candle size.');
-    lines.push('A shape, not a prediction. Not financial advice.');
-    $('harmonic-info').textContent = lines.join('\n');
+    if (done) {
+      lines.push(`${side(done)} ${done.name} · D ${done.ago} candles ago${done.confirmed ? '' : ' (may still move)'}${done.failed ? ' · failed' : ''}`);
+      lines.push(ratios(done));
+      lines.push(targets(done));
+      lines.push(`Fails ${done.bullish ? 'below' : 'above'} ${money(done.stop)}`);
+    }
+    if (showForming) {
+      lines.push(`Forming (dashed): ${side(forming)} ${forming.name} · D zone ${money(forming.zone[0])} to ${money(forming.zone[1])}`);
+      if (!done) lines.push(`Projected targets:\n${targets(forming)}`);
+    }
+    if (!lines.length) {
+      lines.push(state.candles.length < 20 ? 'Too few candles on this size to find a pattern.' : 'No pattern found on this candle size.');
+    }
+    lines.push('✓ = reached after D. Shapes, not predictions. Not financial advice.');
+    $('harmonic-text').textContent = lines.join('\n');
+    $('harmonic-nav').hidden = found.length < 2;
+    $('harmonic-count').textContent = `${harmonicIndex + 1} of ${found.length}`;
+    $('harmonic-prev').disabled = harmonicIndex >= found.length - 1;
+    $('harmonic-next').disabled = harmonicIndex <= 0;
+    return done;
+  }
+
+  // Moves through the other patterns, bringing each into view.
+  function stepHarmonic(by) {
+    harmonicIndex += by;
+    const done = showHarmonics();
+    if (!done) return;
+    const room = Math.max(15, Math.round((done.to - done.from) * 0.4));
+    state.chart.chart.timeScale().setVisibleLogicalRange({ from: done.from - 5, to: done.to + room });
+    Draw.refresh();
   }
 
   function applyIndicators() {
@@ -646,6 +689,8 @@
     for (const type of ['pointerup', 'pointercancel', 'touchend', 'dblclick', 'wheel']) {
       $('chart').addEventListener(type, () => setTimeout(showAuto, 50), { passive: true });
     }
+    $('harmonic-prev').onclick = () => stepHarmonic(1);
+    $('harmonic-next').onclick = () => stepHarmonic(-1);
     $('reset-btn').onclick = () => {
       Charts.resetView(state.chart, state.candles.length);
       showAuto();

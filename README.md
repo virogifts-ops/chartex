@@ -16,7 +16,7 @@ A mobile-first dashboard for tracking and charting crypto and stocks. Plain HTML
 - Drawing: horizontal, vertical, trend, ray and extended lines, arrows, channels, rectangles, Fibonacci, measure, text notes, freehand, drag to edit, magnet snap, undo and clear
 - Drawing tools and indicators grouped into pop-out menus, with a list of drawings to hide, lock or delete
 - Drawings are saved per symbol on your device
-- Harmonic pattern finder (Gartley, Bat, Butterfly, Crab, Deep Crab) with reversal zones. It describes shapes and does not predict prices
+- Harmonic pattern finder (Gartley, Bat, Butterfly, Crab, Deep Crab, Cypher, Shark, AB=CD) with reversal zones, targets, failure levels and past patterns. It describes shapes and does not predict prices
 - All history and log scale buttons. Bitcoin goes back to 2011 where Bitstamp is reachable; short stock candle sizes are limited by Yahoo
 - Suggestions as you type for coins and stock tickers
 - Enter holdings as a number of coins or shares, or as a money value
