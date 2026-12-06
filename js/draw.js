@@ -356,7 +356,7 @@ const Draw = (() => {
   function selectObject(index) {
     selected = Number(index);
     if (!Number.isInteger(selected) || selected < 0 || selected >= list().length) selected = -1;
-    if (selected >= 0 && tool !== 'move') { tool = 'move'; svg.classList.add('drawing'); onTool('move', HINTS.move); }
+    if (selected >= 0 && tool !== null) finishTool();
     updateEditor();
     render();
   }
@@ -494,9 +494,7 @@ const Draw = (() => {
     if (draft?.type === 'free') {
       if (draft.points.length > 1) commit(draft);
       draft = null;
-      tool = 'move';
-      svg.classList.remove('drawing');
-      onTool('move', 'Drawing complete. Select it to edit, or choose another tool.');
+      finishTool('Drawing complete.');
     }
     if (drag?.moved) {
       remember(drag.before);
