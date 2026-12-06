@@ -78,7 +78,10 @@ button:active { opacity: 0.7; }
   overflow: hidden; pointer-events: none; font-size: 10px; stroke-width: 1.5;
 }
 #draw-layer text { stroke: none; }
+#draw-layer { pointer-events: none; }
+#draw-layer > * { pointer-events: visiblePainted; }
 #draw-layer.drawing { pointer-events: all; touch-action: none; cursor: crosshair; }
+#draw-layer.drawing > * { pointer-events: visiblePainted; }
 
 .chip-row { display: flex; gap: 6px; overflow-x: auto; padding: 0 16px 8px; scrollbar-width: none; }
 .chip-row button { flex: 0 0 auto; background: var(--surface); border: 1px solid transparent; border-radius: 16px; padding: 7px 12px; font-size: 13px; font-weight: 500; color: var(--text-muted); }
