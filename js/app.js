@@ -239,9 +239,14 @@
     $('alert-label').textContent = `Alert price (${currency === 'GBp' ? 'pence' : currency || 'USD'})`;
     Amount.setup($('input-mode'), $('input-holding'), state.market);
     $('input-holding').value = '';
-    $('input-alert').value = Extras.alertFor(key)?.target || '';
+    // Keep the existing alert, otherwise prefill the exact live market quote.
+    // String() preserves the provider's full numeric precision (no display rounding).
+    const existingAlert = Extras.alertFor(key)?.target;
+    $('input-alert').value = existingAlert ?? (Number.isFinite(quote?.price) ? String(quote.price) : '');
     const mine = (editorState = { dirty: false });
     $('editor').showModal();
+    // Holdings are deliberately collapsed: opening an alert should not force
+    // the user through the separate holdings/currency editor.
     const units = Extras.holding(key);
     if (!units) return;
     const mode = $('input-mode').value;
@@ -249,7 +254,6 @@
     select.append(...[...$('input-mode').options].map((o) => new Option(o.text, o.value)));
     const box = document.createElement('input');
     await Amount.show(select, box, units, quote);
-    // Don't overwrite anything typed while the exchange rate was loading.
     if (mine !== editorState || mine.dirty || $('input-mode').value !== mode) return;
     $('input-mode').value = select.value;
     $('input-holding').value = box.value;
