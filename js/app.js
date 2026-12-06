@@ -354,8 +354,8 @@
     // One pattern's targets at a time, so the chart stays readable.
     const showForming = forming && harmonicIndex === 0;
     Draw.setPatterns([
-      done && { ...done, levels: true },
-      showForming && { ...forming, forming: true, levels: !done },
+      done && { ...done, levels: !done.failed },
+      showForming && { ...forming, forming: true, levels: !done || done.failed },
     ].filter(Boolean));
     $('harmonic-info').hidden = !on || !state.candles.length;
     if (!on) return;
@@ -367,14 +367,18 @@
     const targets = (x) => x.targets.map((t, i) => `T${i + 1} ${money(t.price)} (${+(t.ratio * 100).toFixed(1)}%)${t.hit ? ' ✓' : ''}`).join('\n');
     const lines = [];
     if (done) {
-      lines.push(`${side(done)} ${done.name} · D ${done.ago} candles ago${done.confirmed ? '' : ' (may still move)'}${done.failed ? ' · failed' : ''}`);
+      lines.push(`${side(done)} ${done.name} · D ${done.ago} candles ago${done.confirmed ? '' : ' (may still move)'}${done.failed ? ' · invalidated' : ''}`);
       lines.push(ratios(done));
-      lines.push(targets(done));
-      lines.push(`Fails ${done.bullish ? 'below' : 'above'} ${money(done.stop)}`);
+      // An invalidated pattern has no live targets or stop, so none are shown.
+      if (done.failed) lines.push('Price broke the failure level, so this setup no longer applies.');
+      else {
+        lines.push(targets(done));
+        lines.push(`Fails ${done.bullish ? 'below' : 'above'} ${money(done.stop)}`);
+      }
     }
     if (showForming) {
       lines.push(`Forming (dashed): ${side(forming)} ${forming.name} · D zone ${money(forming.zone[0])} to ${money(forming.zone[1])}`);
-      if (!done) lines.push(`Projected targets:\n${targets(forming)}`);
+      if (!done || done.failed) lines.push(`Projected targets:\n${targets(forming)}`);
     }
     if (!lines.length) {
       lines.push(state.candles.length < 20 ? 'Too few candles on this size to find a pattern.' : 'No pattern found on this candle size.');
