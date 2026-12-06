@@ -105,6 +105,9 @@ const Draw = (() => {
   function el(name, attrs, text) {
     const node = document.createElementNS(NS, name);
     for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    // Make visible strokes/fills selectable while leaving empty chart space
+    // transparent to the underlying chart's pan/zoom interactions.
+    node.setAttribute('pointer-events', 'visiblePainted');
     if (text) node.textContent = text;
     svg.append(node);
   }
@@ -356,7 +359,7 @@ const Draw = (() => {
   function selectObject(index) {
     selected = Number(index);
     if (!Number.isInteger(selected) || selected < 0 || selected >= list().length) selected = -1;
-    if (selected >= 0 && tool !== null) finishTool();
+    if (selected >= 0 && tool !== 'move') finishTool();
     updateEditor();
     render();
   }
@@ -530,10 +533,11 @@ const Draw = (() => {
 
   // Stops using the current tool.
   function finishTool(hint = '') {
-    tool = null; // idle/select by default; no drawing tool remains latched
+    // Select is the neutral pointer mode: existing drawings remain pickable.
+    tool = 'move';
     draft = null;
     svg.classList.remove('drawing');
-    onTool('', hint);
+    onTool('move', hint || HINTS.move);
     updateEditor();
     render();
   }
