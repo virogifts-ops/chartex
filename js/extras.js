@@ -94,8 +94,10 @@ const Extras = (() => {
     // Some mobile browsers expose Notification but throw when it is used.
     try {
       if (window.Notification?.permission !== 'granted') return;
+      // The visible app already displays its in-app banner. A system notification
+      // here would duplicate the foreground alert.
+      if (document.visibilityState === 'visible') return;
       const options = { body: message, icon: 'img/icon-192.png' };
-      // Installed and mobile apps must notify through the service worker.
       const worker = await navigator.serviceWorker?.getRegistration();
       if (worker) await worker.showNotification('CharteX price alert', options);
       else new Notification('CharteX price alert', options);
