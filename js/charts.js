@@ -102,12 +102,18 @@ const Charts = (() => {
     const macd = thin(macdChart, '#7e9ce6');
     const signal = thin(macdChart, '#d9ad6c');
 
-    // The panels follow the price chart when it is swiped or zoomed.
-    chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
-      if (range) [rsiChart, macdChart].forEach((x) => x.timeScale().setVisibleLogicalRange(range));
+    const orderflowChart = base(els.orderflow);
+    const orderflow = orderflowChart.addHistogramSeries({
+      priceLineVisible: false, lastValueVisible: true,
+      priceFormat: { type: 'volume' },
     });
 
-    return { chart, line, area, bars, candles, volume, overlays, rsiChart, rsi, macdChart, hist, macd, signal, type: 'line' };
+    // The panels follow the price chart when it is swiped or zoomed.
+    chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
+      if (range) [rsiChart, macdChart, orderflowChart].forEach((x) => x.timeScale().setVisibleLogicalRange(range));
+    });
+
+    return { chart, line, area, bars, candles, volume, overlays, rsiChart, rsi, macdChart, hist, macd, signal, orderflowChart, orderflow, type: 'line' };
   }
 
   function precisionFor(price) {
@@ -156,6 +162,9 @@ const Charts = (() => {
     c.macd.setData(points(m.line));
     c.signal.setData(points(m.signal));
     c.hist.setData(points(m.hist).map((p) => ({ ...p, color: p.value >= 0 ? GREEN : RED })));
+    c.orderflow.setData(data.filter((d) => Number.isFinite(d.delta)).map((d) => ({
+      time: d.time, value: d.delta, color: d.delta >= 0 ? GREEN : RED,
+    })));
 
     if (!keepView) resetView(c, data.length);
   }
@@ -180,7 +189,7 @@ const Charts = (() => {
     // The panels may have just been unhidden, so line them up once they have a size.
     requestAnimationFrame(() => {
       const range = c.chart.timeScale().getVisibleLogicalRange();
-      if (range) [c.rsiChart, c.macdChart].forEach((x) => x.timeScale().setVisibleLogicalRange(range));
+      if (range) [c.rsiChart, c.macdChart, c.orderflowChart].forEach((x) => x.timeScale().setVisibleLogicalRange(range));
     });
   }
 
