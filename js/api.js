@@ -44,6 +44,10 @@ const API = (() => {
     return rows.map((r) => ({
       time: Math.floor(r[0] / 1000),
       open: +r[1], high: +r[2], low: +r[3], close: +r[4], volume: +r[5],
+      // Binance kline field 9 is taker-buy base-asset volume.
+      buyVolume: +r[9],
+      sellVolume: Math.max(0, +r[5] - +r[9]),
+      delta: 2 * +r[9] - +r[5],
     }));
   }
 
