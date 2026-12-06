@@ -68,6 +68,18 @@
     el.classList.toggle('down', diff < 0);
   }
 
+  // TradingView's public symbol-logo CDN provides crisp company and crypto marks.
+  // Unknown/custom symbols use a clean two-letter monogram rather than a broken image.
+  function tickerLogoUrl(symbol, market) {
+    if (market === 'crypto') {
+      const base = label(symbol).toUpperCase();
+      const ids = { BTC:'XTVCBTC', ETH:'XTVCETH', SOL:'XTVCSOL', BNB:'XTVCBNB', XRP:'XTVCXRP', ADA:'XTVCADA', DOGE:'XTVCDOGE', TON:'XTVCTON', TRX:'XTVCTRX', LTC:'XTVCLTC', LINK:'XTVCLINK', AVAX:'XTVCAVAX', DOT:'XTVCDOT', BCH:'XTVCBCH', SHIB:'XTVCSHIB', SUI:'XTVCSUI', XLM:'XTVCXLM' };
+      return ids[base] ? `https://s3-symbol-logo.tradingview.com/crypto/${ids[base]}.svg` : '';
+    }
+    const slugs = { AAPL:'apple', MSFT:'microsoft', NVDA:'nvidia', TSLA:'tesla', AMZN:'amazon', GOOGL:'alphabet', GOOG:'alphabet', META:'meta', NFLX:'netflix', AMD:'advanced-micro-devices', INTC:'intel', ORCL:'oracle', IBM:'ibm', PLTR:'palantir-technologies', COIN:'coinbase', HOOD:'robinhood-markets', DIS:'disney', BABA:'alibaba', JPM:'jpmorgan-chase', V:'visa', MA:'mastercard', WMT:'walmart', COST:'costco-wholesale', AVGO:'broadcom', CRM:'salesforce', ADBE:'adobe', UBER:'uber', SHOP:'shopify', PYPL:'paypal', BA:'boeing', PFE:'pfizer', NKE:'nike', SONY:'sony', SPOT:'spotify', TSM:'taiwan-semiconductor' };
+    return slugs[symbol.toUpperCase()] ? `https://s3-symbol-logo.tradingview.com/${slugs[symbol.toUpperCase()]}.svg` : '';
+  }
+
   function renderWatchlist() {
     $('watchlist').replaceChildren(...state.lists[state.market].map((symbol) => {
       const btn = document.createElement('button');
@@ -76,7 +88,27 @@
       for (const cls of ['wl-sym', 'wl-price', 'wl-chg']) {
         const span = document.createElement('span');
         span.className = cls;
-        span.textContent = cls === 'wl-sym' ? label(symbol) : '—';
+        if (cls === 'wl-sym') {
+          const logo = document.createElement('img');
+          logo.className = 'wl-logo';
+          logo.alt = '';
+          logo.loading = 'lazy';
+          logo.decoding = 'async';
+          const mark = document.createElement('span');
+          mark.className = 'wl-logo-fallback';
+          mark.textContent = label(symbol).replace(/[^A-Z0-9]/gi, '').slice(0, 2).toUpperCase();
+          const url = tickerLogoUrl(symbol, state.market);
+          if (url) {
+            logo.src = url;
+            logo.onerror = () => { logo.hidden = true; mark.hidden = false; };
+          } else {
+            logo.hidden = true;
+            mark.hidden = false;
+          }
+          span.append(logo, mark, document.createTextNode(label(symbol)));
+        } else {
+          span.textContent = '—';
+        }
         btn.append(span);
       }
       btn.title = label(symbol);
