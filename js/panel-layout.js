@@ -3,8 +3,8 @@
   const init = () => {
     const stack = document.getElementById('indicator-stack');
     if (!stack) return;
-    const panels = [...stack.querySelectorAll('.panel')];
-    const labels = { 'panel-rsi': 'RSI 14', 'panel-macd': 'MACD 12 26 9', 'panel-orderflow': 'Order Flow' };
+    const panels = [...stack.querySelectorAll('.panel, .harmonic-info')];
+    const labels = { 'panel-rsi': 'RSI 14', 'panel-macd': 'MACD 12 26 9', 'panel-orderflow': 'Order Flow', 'harmonic-info': 'Harmonics', 'elliott-info': 'Elliott Waves' };
 
     panels.forEach((panel) => {
       const heading = panel.querySelector('h2');
@@ -25,6 +25,7 @@
       heading?.replaceWith(head);
       const chart = panel.querySelector('[id$="-chart"]');
       if (chart) chart.classList.add('pane-chart');
+      if (!chart) panel.classList.add('pane-text-panel');
       const grip = document.createElement('div');
       grip.className = 'pane-resize';
       grip.setAttribute('role', 'separator');
@@ -34,7 +35,7 @@
       panel.append(grip);
 
       close.addEventListener('click', () => {
-        const key = panel.id.replace('panel-', '');
+        const key = panel.id === 'harmonic-info' ? 'harmonics' : panel.id === 'elliott-info' ? 'elliott' : panel.id.replace('panel-', '');
         const toggle = document.querySelector('[data-ind="' + key + '"]');
         if (toggle) toggle.click();
       });
@@ -82,13 +83,14 @@
 
     // Native drag-and-drop reordering, with touch-friendly arrow controls above.
     panels.forEach((panel) => {
-      panel.draggable = true;
-      panel.addEventListener('dragstart', (event) => {
+      const handle = panel.querySelector('.pane-head');
+      if (handle) handle.draggable = true;
+      (handle || panel).addEventListener('dragstart', (event) => {
         event.dataTransfer?.setData('text/plain', panel.id);
         event.dataTransfer.effectAllowed = 'move';
         panel.classList.add('pane-dragging');
       });
-      panel.addEventListener('dragend', () => panel.classList.remove('pane-dragging'));
+      (handle || panel).addEventListener('dragend', () => panel.classList.remove('pane-dragging'));
       panel.addEventListener('dragover', (event) => {
         event.preventDefault();
         const dragged = stack.querySelector('.pane-dragging');
