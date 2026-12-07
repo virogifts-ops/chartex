@@ -114,6 +114,7 @@
       <div class="chart-area" id="chart-area">
         <section class="chart-wrapper">
           <div id="chart"></div>
+          <canvas id="volume-profile" aria-hidden="true"></canvas>
           <svg id="draw-layer"></svg>
           <div class="scale-switch">
             <button type="button" id="auto-btn" title="Auto scale" aria-label="Auto scale" aria-pressed="true">A</button>
@@ -193,7 +194,7 @@
           <b id="fng">—</b>
           <small>Source: alternative.me</small>
         </section>
-      </div>
+    
       <details class="card news-card" id="news-section">
         <summary class="news-summary">
           <span>Latest News</span>
@@ -203,6 +204,7 @@
           <p class="news-empty">Loading recent news…</p>
         </div>
       </details>
+      </div>
       </div>
     </main>
 
@@ -262,9 +264,12 @@
       <button type="button" data-ind="sma200"><span>SMA 200</span></button>
       <button type="button" data-ind="ema20"><span>EMA 20</span></button>
       <button type="button" data-ind="ema"><span>EMA 50</span></button>
-      <h4>Bands and volume</h4>
-      <button type="button" data-ind="bb"><span>Bollinger Bands</span></button>
+      <h4>Volume and price tools</h4>
       <button type="button" data-ind="volume"><span>Volume</span></button>
+      <button type="button" data-ind="vwap"><span>VWAP</span></button>
+      <button type="button" data-ind="volumeProfile"><span>Visible Range Volume Profile</span></button>
+      <h4>Moving averages and bands</h4>
+      <button type="button" data-ind="bb"><span>Bollinger Bands</span></button>
       <h4>Oscillators</h4>
       <button type="button" data-ind="rsi"><span>RSI</span></button>
       <button type="button" data-ind="macd"><span>MACD</span></button>
