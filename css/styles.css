@@ -926,3 +926,26 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
     gap:6px;
   }
 }
+
+
+/* Desktop: show the compact header controls only; remove their duplicate cards below. */
+@media (min-width:900px) {
+  .dashboard-bottom > .holdings-card,
+  .dashboard-bottom > .sentiment-card {
+    display:none !important;
+  }
+  .desktop-market-strip .desktop-holdings-compact {
+    border:0 !important;
+    background:transparent !important;
+    box-shadow:none !important;
+    padding:0 !important;
+    border-radius:0 !important;
+  }
+  .desktop-market-strip #edit-btn {
+    border:0 !important;
+    outline:0 !important;
+    box-shadow:none !important;
+    background:transparent !important;
+    padding:5px 9px !important;
+  }
+}
