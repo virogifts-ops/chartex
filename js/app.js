@@ -67,6 +67,49 @@
     window.addEventListener('resize', place, { passive: true });
   }
   setupDesktopMarketStrip();
+
+  // Drag ticker rows directly to reorder them on desktop; no reorder-mode button needed.
+  function enableDesktopWatchlistDrag() {
+    const list = $('watchlist');
+    if (!list || list.dataset.dragReady) return;
+    list.dataset.dragReady = 'true';
+    let active = null;
+    let moved = false;
+    list.addEventListener('pointerdown', (down) => {
+      if (!window.matchMedia('(min-width:900px)').matches || down.button !== 0) return;
+      const row = down.target.closest('button[data-symbol]');
+      if (!row) return;
+      active = { row, pointerId: down.pointerId, x: down.clientX, y: down.clientY };
+      moved = false;
+    });
+    window.addEventListener('pointermove', (ev) => {
+      if (!active || ev.pointerId !== active.pointerId) return;
+      if (!moved && Math.hypot(ev.clientX-active.x, ev.clientY-active.y) < 5) return;
+      moved = true;
+      ev.preventDefault();
+      const target = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('#watchlist > button');
+      if (!target || target === active.row) return;
+      const rect = target.getBoundingClientRect();
+      list.insertBefore(active.row, ev.clientY < rect.top + rect.height/2 ? target : target.nextSibling);
+    }, { passive:false });
+    const finish = (ev) => {
+      if (!active || ev.pointerId !== active.pointerId) return;
+      if (moved) {
+        state.lists[state.market] = [...list.querySelectorAll(':scope > button')].map((row) => row.dataset.symbol);
+        save();
+        active.row.dataset.justDragged = 'true';
+        setTimeout(() => delete active?.row?.dataset.justDragged, 0);
+      }
+      active = null;
+    };
+    window.addEventListener('pointerup', finish);
+    window.addEventListener('pointercancel', finish);
+    list.addEventListener('click', (ev) => {
+      const row = ev.target.closest('button[data-symbol]');
+      if (row?.dataset.justDragged) { ev.preventDefault(); ev.stopImmediatePropagation(); }
+    }, true);
+  }
+  enableDesktopWatchlistDrag();
   const current = () => state.selected[state.market];
   const label = (s) => Markets.label(s) || (s.endsWith('USDT') ? s.slice(0, -4) : s);
   // Forex prices are rates, not money, so they show as plain numbers.
