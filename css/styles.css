@@ -705,7 +705,6 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
 .news-summary-text { margin-top: 5px; color: var(--text-muted); font-size: 12px; line-height: 1.45; }
 .news-empty { padding: 10px 0; color: var(--text-muted); font-size: 12px; }
 
-
 /* Volume Profile is drawn over the price chart without intercepting chart input. */
 #volume-profile { position:absolute; inset:0; width:100%; height:100%; z-index:3; pointer-events:none; display:none; }
 @media (min-width:900px) {
@@ -714,7 +713,6 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
   .dashboard-bottom .news-card { grid-column:1 / -1; width:100%; align-self:stretch; min-width:0; }
   .dashboard-bottom .news-summary { padding:10px 12px; }
 }
-
 
 /* Compact desktop-only market overview inside the existing fixed-height banner. */
 @media (min-width:900px) {
@@ -733,10 +731,15 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
     white-space:nowrap; overflow:hidden;
   }
   .desktop-market-strip .holdings-card { flex:0 1 auto; }
-  .desktop-market-strip .holdings-card .card-row { min-width:0; }
+    .desktop-market-strip .holdings-card .card-row {
+    min-width: 0;
+    display: flex;
+    gap: 5px;
+    margin: 0;
+    font-size: 11px;
+  }
   .desktop-market-strip .holdings-card .card-row:nth-child(2) { margin-left:4px; }
   .desktop-market-strip .holdings-card #edit-btn { flex:0 0 auto; }
-  .desktop-market-strip .holdings-card .card-row { display:flex; gap:5px; margin:0; font-size:11px; }
   .desktop-market-strip .holdings-card #holding-label,
   .desktop-market-strip .holdings-card .card-row span { color:var(--text-muted); }
   .desktop-market-strip .holdings-card #holding-value,
@@ -754,13 +757,11 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
   .desktop-market-strip .sentiment-card small { display:none; }
 }
 
-
 /* Desktop ticker rows are reordered directly by dragging; hide the legacy button. */
 @media (min-width:900px) {
   .watch-row .menu-btn { display:none !important; }
   .watch-row { padding-left:8px; }
 }
-
 
 /* Final desktop banner treatment: compact controls aligned to the right, no duplicate card text. */
 @media (min-width:900px) {
@@ -819,7 +820,6 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
   }
   .desktop-market-strip .desktop-fear-compact #fng::after { content:""; }
 }
-
 
 /* Restore the original topbar flow; only append compact controls after existing nav. */
 @media (min-width:900px) {
@@ -886,7 +886,6 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
   }
 }
 
-
 /* Final desktop header order: brand, compact controls, market selector at far right. */
 @media (min-width:900px) {
   .topbar {
@@ -927,7 +926,6 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
   }
 }
 
-
 /* Desktop: show the compact header controls only; remove their duplicate cards below. */
 @media (min-width:900px) {
   .dashboard-bottom > .holdings-card,
@@ -949,7 +947,6 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
     padding:5px 9px !important;
   }
 }
-
 
 /* Keep the header edit action visible after it is moved out of its original card. */
 @media (min-width:900px) {

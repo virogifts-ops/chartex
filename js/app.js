@@ -159,25 +159,51 @@
     el.classList.toggle('down', diff < 0);
   }
 
-  // Resolve logos by asset type using a ticker-based catalogue first, then TradingView.
-  // A failed provider is tried in sequence; only then do we show the monogram fallback.
+  // Brand logos come from two providers in turn; a monogram shows if both fail.
+  const LOGO_SLUGS = { AAPL:'apple', MSFT:'microsoft', NVDA:'nvidia', TSLA:'tesla', AMZN:'amazon', GOOGL:'alphabet', GOOG:'alphabet', META:'meta', NFLX:'netflix', AMD:'advanced-micro-devices', INTC:'intel', ORCL:'oracle', IBM:'ibm', PLTR:'palantir-technologies', COIN:'coinbase', HOOD:'robinhood-markets', DIS:'disney', BABA:'alibaba', JPM:'jpmorgan-chase', V:'visa', MA:'mastercard', WMT:'walmart', COST:'costco-wholesale', AVGO:'broadcom', CRM:'salesforce', ADBE:'adobe', UBER:'uber', SHOP:'shopify', PYPL:'paypal', BA:'boeing', PFE:'pfizer', NKE:'nike', SONY:'sony', SPOT:'spotify', TSM:'taiwan-semiconductor' };
+  const TRADINGVIEW_LOGOS = 'https://s3-symbol-logo.tradingview.com/';
+
   function tickerLogoUrls(symbol, market) {
     const ticker = label(symbol).toUpperCase().replace(/[^A-Z0-9.-]/g, '');
     if (!ticker) return [];
     if (market === 'crypto') {
       const base = ticker.replace(/(USDT|USD|USDC|BTC|ETH)$/i, '') || ticker;
-      const ids = { BTC:'XTVCBTC', ETH:'XTVCETH', SOL:'XTVCSOL', BNB:'XTVCBNB', XRP:'XTVCXRP', ADA:'XTVCADA', DOGE:'XTVCDOGE', TON:'XTVCTON', TRX:'XTVCTRX', LTC:'XTVCLTC', LINK:'XTVCLINK', AVAX:'XTVCAVAX', DOT:'XTVCDOT', BCH:'XTVCBCH', SHIB:'XTVCSHIB', SUI:'XTVCSUI', XLM:'XTVCXLM', CRV:'XTVCCRV' };
       return [
         `https://logoapi.sh/crypto/${encodeURIComponent(base)}.svg`,
-        `https://s3-symbol-logo.tradingview.com/crypto/${ids[base] || `XTVC${base}`}.svg`
+        `${TRADINGVIEW_LOGOS}crypto/XTVC${base}.svg`,
       ];
     }
-    const slugs = { AAPL:'apple', MSFT:'microsoft', NVDA:'nvidia', TSLA:'tesla', AMZN:'amazon', GOOGL:'alphabet', GOOG:'alphabet', META:'meta', NFLX:'netflix', AMD:'advanced-micro-devices', INTC:'intel', ORCL:'oracle', IBM:'ibm', PLTR:'palantir-technologies', COIN:'coinbase', HOOD:'robinhood-markets', DIS:'disney', BABA:'alibaba', JPM:'jpmorgan-chase', V:'visa', MA:'mastercard', WMT:'walmart', COST:'costco-wholesale', AVGO:'broadcom', CRM:'salesforce', ADBE:'adobe', UBER:'uber', SHOP:'shopify', PYPL:'paypal', BA:'boeing', PFE:'pfizer', NKE:'nike', SONY:'sony', SPOT:'spotify', TSM:'taiwan-semiconductor' };
-    const exchangeTicker = ticker.includes(':') ? ticker : ticker;
     return [
-      `https://logoapi.sh/ticker/${encodeURIComponent(exchangeTicker)}.svg`,
-      `https://s3-symbol-logo.tradingview.com/${slugs[ticker] || ticker.toLowerCase()}.svg`
+      `https://logoapi.sh/ticker/${encodeURIComponent(ticker)}.svg`,
+      `${TRADINGVIEW_LOGOS}${LOGO_SLUGS[ticker] || ticker.toLowerCase()}.svg`,
     ];
+  }
+
+  // The symbol cell of a watchlist row: logo (trying each source), monogram fallback, name.
+  function symbolCell(symbol) {
+    const span = document.createElement('span');
+    span.className = 'wl-sym';
+    const logo = document.createElement('img');
+    logo.className = 'wl-logo';
+    logo.alt = '';
+    logo.loading = 'lazy';
+    logo.decoding = 'async';
+    const mark = document.createElement('span');
+    mark.className = 'wl-logo-fallback';
+    mark.hidden = true;
+    mark.textContent = label(symbol).replace(/[^A-Z0-9]/gi, '').slice(0, 2).toUpperCase();
+    const urls = tickerLogoUrls(symbol, state.market);
+    let next = 0;
+    const tryNext = () => {
+      const found = next < urls.length;
+      logo.hidden = !found;
+      mark.hidden = found;
+      if (found) logo.src = urls[next++];
+    };
+    logo.onerror = tryNext;
+    tryNext();
+    span.append(logo, mark, document.createTextNode(label(symbol)));
+    return span;
   }
 
   function renderWatchlist() {
@@ -185,42 +211,13 @@
       const btn = document.createElement('button');
       btn.dataset.symbol = symbol;
       btn.classList.toggle('active', symbol === current());
-      for (const cls of ['wl-sym', 'wl-price', 'wl-chg']) {
-        const span = document.createElement('span');
-        span.className = cls;
-        if (cls === 'wl-sym') {
-          const logo = document.createElement('img');
-          logo.className = 'wl-logo';
-          logo.alt = '';
-          logo.loading = 'lazy';
-          logo.decoding = 'async';
-          const mark = document.createElement('span');
-          mark.className = 'wl-logo-fallback';
-          mark.hidden = true; // Show the monogram only if the brand logo is unavailable.
-          mark.textContent = label(symbol).replace(/[^A-Z0-9]/gi, '').slice(0, 2).toUpperCase();
-          const urls = tickerLogoUrls(symbol, state.market);
-          let sourceIndex = 0;
-          const showNextLogo = () => {
-            if (sourceIndex < urls.length) {
-              logo.hidden = false;
-              logo.src = urls[sourceIndex++];
-            } else {
-              logo.hidden = true;
-              mark.hidden = false;
-            }
-          };
-          logo.onerror = showNextLogo;
-          if (urls.length) showNextLogo();
-          else {
-            logo.hidden = true;
-            mark.hidden = false;
-          }
-          span.append(logo, mark, document.createTextNode(label(symbol)));
-        } else {
-          span.textContent = '—';
-        }
-        btn.append(span);
-      }
+      const price = document.createElement('span');
+      price.className = 'wl-price';
+      price.textContent = '—';
+      const change = document.createElement('span');
+      change.className = 'wl-chg';
+      change.textContent = '—';
+      btn.append(symbolCell(symbol), price, change);
       btn.title = label(symbol);
       btn.onclick = () => select(symbol);
       return btn;
@@ -897,43 +894,8 @@
     .addEventListener('change', (e) => { if (e.matches) window.scrollTo(0, 0); });
 
   // ---------- Init ----------
-  function init() {
-    state.chart = Charts.create({ price: $('chart'), volumeProfile: $('volume-profile'), rsi: $('rsi-chart'), macd: $('macd-chart'), orderflow: $('orderflow-chart') });
-    Charts.setType(state.chart, state.type);
-    Draw.init(state.chart, $('draw-layer'), showTool);
-    applyIndicators();
-
-    Toolbar.init();
-    document.querySelectorAll('[data-ind]').forEach((b) => {
-      b.onclick = () => {
-        state.indicators[b.dataset.ind] = !state.indicators[b.dataset.ind];
-        save();
-        applyIndicators();
-      };
-    });
-    document.querySelectorAll('[data-tool]').forEach((b) => { b.onclick = () => Draw.setTool(b.dataset.tool); });
-    const showMagnet = () => {
-      $('magnet-btn').classList.toggle('active', Draw.isMagnet());
-      $('magnet-btn').setAttribute('aria-pressed', Draw.isMagnet());
-    };
-    $('magnet-btn').onclick = () => {
-      Draw.setMagnet(!Draw.isMagnet());
-      showMagnet();
-    };
-    showMagnet();
-    $('undo-btn').onclick = Draw.undo;
-    $('clear-btn').onclick = Draw.clear;
-
-    $('tabs').querySelectorAll('button').forEach((b) => { b.onclick = () => switchMarket(b.dataset.market); });
-    $('timeframes').querySelectorAll('button').forEach((b) => {
-      b.onclick = () => {
-        selectInterval(b.dataset.interval);
-      };
-    });
-    $('more-intervals').onchange = (e) => selectInterval(e.target.value);
-    state.chart.chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
-      if (range && range.from < 50) loadOlder();
-    });
+  // Chart toolbar: view buttons, A/L switches, pattern stepping, chart type.
+  function initChartControls() {
     $('all-btn').onclick = () => {
       Charts.showAll(state.chart);
       Draw.refresh();
@@ -999,19 +961,10 @@
       save();
       renderControls();
     };
-    Menu.init({
-      label,
-      onReorder(market, list) {
-        state.lists[market] = list;
-        save();
-        if (market === state.market) renderWatchlist();
-      },
-      onPick(market, symbol) {
-        state.selected[market] = symbol;
-        if (market === state.market) select(symbol);
-        else switchMarket(market);
-      },
-    });
+  }
+
+  // The collapsible ticker panel beside the chart.
+  function initTickerPanel() {
     const tickerPanel = $('ticker-panel');
     const tickerToggle = $('ticker-drawer-toggle');
     const landscapePhone = window.matchMedia('(orientation: landscape) and (max-height: 600px) and (max-width: 899px)');
@@ -1028,6 +981,103 @@
       if (e.matches) window.scrollTo(0, 0);
     });
     if (landscapePhone.matches) setTickerCollapsed(false);
+  }
+
+  // The in-app alert banner, including alerts pushed while the app is open.
+  function initBanner() {
+    $('banner-close').onclick = () => {
+      $('banner').hidden = true;
+      Extras.clearBadge();
+    };
+    navigator.serviceWorker?.addEventListener('message', (event) => {
+      if (event.data?.type !== 'CHARTEX_PRICE_ALERT') return;
+      const messages = Array.isArray(event.data.messages) ? event.data.messages : [];
+      if (!messages.length) return;
+      $('banner-text').textContent = messages.join(' · ');
+      $('banner').hidden = false;
+      Extras.clearBadge();
+    });
+  }
+
+  // Keeps data fresh: after time away, and every minute while visible.
+  function initRefresh() {
+    // After time away the price stream may have silently died and the data is old.
+    let hiddenAt = 0;
+    const resume = () => {
+      startCryptoStream();
+      loadChart({ silent: true });
+      for (const market of Markets.MARKETS.filter(Markets.isYahoo)) {
+        if (state.market === market) loadStockQuotes(market);
+      }
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) hiddenAt = Date.now();
+      else if (Date.now() - hiddenAt > 20_000) resume();
+    });
+    window.addEventListener('pageshow', (event) => { if (event.persisted) resume(); });
+    window.addEventListener('online', resume);
+
+    setInterval(() => {
+      if (document.hidden) return;
+      loadChart({ silent: true });
+      for (const market of Markets.MARKETS.filter(Markets.isYahoo)) {
+        if (state.market === market || state.lists[market].some((s) => Extras.alertFor(`${market}:${s}`))) loadStockQuotes(market);
+      }
+    }, 60_000);
+  }
+
+  function init() {
+    state.chart = Charts.create({ price: $('chart'), volumeProfile: $('volume-profile'), rsi: $('rsi-chart'), macd: $('macd-chart'), orderflow: $('orderflow-chart') });
+    Charts.setType(state.chart, state.type);
+    Draw.init(state.chart, $('draw-layer'), showTool);
+    applyIndicators();
+
+    Toolbar.init();
+    document.querySelectorAll('[data-ind]').forEach((b) => {
+      b.onclick = () => {
+        state.indicators[b.dataset.ind] = !state.indicators[b.dataset.ind];
+        save();
+        applyIndicators();
+      };
+    });
+    document.querySelectorAll('[data-tool]').forEach((b) => { b.onclick = () => Draw.setTool(b.dataset.tool); });
+    const showMagnet = () => {
+      $('magnet-btn').classList.toggle('active', Draw.isMagnet());
+      $('magnet-btn').setAttribute('aria-pressed', Draw.isMagnet());
+    };
+    $('magnet-btn').onclick = () => {
+      Draw.setMagnet(!Draw.isMagnet());
+      showMagnet();
+    };
+    showMagnet();
+    $('undo-btn').onclick = Draw.undo;
+    $('clear-btn').onclick = Draw.clear;
+
+    $('tabs').querySelectorAll('button').forEach((b) => { b.onclick = () => switchMarket(b.dataset.market); });
+    $('timeframes').querySelectorAll('button').forEach((b) => {
+      b.onclick = () => {
+        selectInterval(b.dataset.interval);
+      };
+    });
+    $('more-intervals').onchange = (e) => selectInterval(e.target.value);
+    state.chart.chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
+      if (range && range.from < 50) loadOlder();
+    });
+    initChartControls();
+    Menu.init({
+      label,
+      onReorder(market, list) {
+        state.lists[market] = list;
+        save();
+        if (market === state.market) renderWatchlist();
+      },
+      onPick(market, symbol) {
+        state.selected[market] = symbol;
+        if (market === state.market) select(symbol);
+        else switchMarket(market);
+      },
+    });
+    initTickerPanel();
 
     $('menu-btn').onclick = () => Menu.open(state.lists, state.selected);
     $('remove-btn').onclick = removeCurrent;
@@ -1065,18 +1115,7 @@
       if (e.key === 'Escape' && !document.querySelector('dialog[open]')) Draw.cancel();
     });
     $('editor').onclose = saveEditor;
-    $('banner-close').onclick = () => {
-      $('banner').hidden = true;
-      Extras.clearBadge();
-    };
-    navigator.serviceWorker?.addEventListener('message', (event) => {
-      if (event.data?.type !== 'CHARTEX_PRICE_ALERT') return;
-      const messages = Array.isArray(event.data.messages) ? event.data.messages : [];
-      if (!messages.length) return;
-      $('banner-text').textContent = messages.join(' · ');
-      $('banner').hidden = false;
-      Extras.clearBadge();
-    });
+    initBanner();
 
     // Clear a badge left over from an earlier visit.
     Extras.clearBadge();
@@ -1094,30 +1133,7 @@
     loadChart();
     loadNews();
     if (Markets.isYahoo(state.market)) loadStockQuotes();
-
-    // After time away the price stream may have silently died and the data is old.
-    let hiddenAt = 0;
-    const resume = () => {
-      startCryptoStream();
-      loadChart({ silent: true });
-      for (const market of Markets.MARKETS.filter(Markets.isYahoo)) {
-        if (state.market === market) loadStockQuotes(market);
-      }
-    };
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) hiddenAt = Date.now();
-      else if (Date.now() - hiddenAt > 20_000) resume();
-    });
-    window.addEventListener('pageshow', (event) => { if (event.persisted) resume(); });
-    window.addEventListener('online', resume);
-
-    setInterval(() => {
-      if (document.hidden) return;
-      loadChart({ silent: true });
-      for (const market of Markets.MARKETS.filter(Markets.isYahoo)) {
-        if (state.market === market || state.lists[market].some((s) => Extras.alertFor(`${market}:${s}`))) loadStockQuotes(market);
-      }
-    }, 60_000);
+    initRefresh();
   }
 
   init();
