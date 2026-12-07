@@ -80,14 +80,15 @@ const Elliott = (() => {
         const close = s * candles[last].close;
         if (intact && close > s * p[4].p && last - p[4].i <= 200 && (!forming || p[4].i > forming.points.at(-1).i)) {
           const targets = [0.618, 1, 1.618].map((r) => ({ label: `W5 ${pct(r)}`, price: p[4].p + s * w1 * r }));
-          forming = { kind: 'Impulse, wave 5 to come', points: p, labels: '01234', up: s === 1, ratios: { W2: r2, W3: w3 / w1, W4: r4 }, targets, stop: p[4].p };
+          forming = { kind: 'Impulse, wave 5 to come', points: p, labels: '01234', up: s === 1, ratios: { W2: r2, W3: w3 / w1, W4: r4 }, targets, projection: { label: '5?', price: targets[1].price }, stop: p[4].p };
         }
       }
       if (!forming && turns.length >= 3) {
         const p = turns.slice(-3), s = p[0].high ? -1 : 1;
         const v = p.map((x) => s * x.p), w1 = v[1] - v[0], r2 = (v[1] - v[2]) / w1;
         if (w1 > 0 && r2 >= 0.2 && r2 <= 0.95 && last - p[2].i <= 200 && s * candles[last].close > s * p[0].p) {
-          forming = { kind: 'Wave 3 to come', points: p, labels: '012', up: s === 1, ratios: { W2: r2 }, targets: [1, 1.618, 2.618].map((r) => ({ label: `W3 ${pct(r)}`, price: p[2].p + s * w1 * r })), stop: p[0].p };
+          const targets = [1, 1.618, 2.618].map((r) => ({ label: `W3 ${pct(r)}`, price: p[2].p + s * w1 * r }));
+          forming = { kind: 'Wave 3 to come', points: p, labels: '012', up: s === 1, ratios: { W2: r2 }, targets, projection: { label: '3?', price: targets[1].price }, stop: p[0].p };
         }
       }
     }
