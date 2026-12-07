@@ -321,6 +321,12 @@ const Draw = (() => {
         text(Math.max(start.x + 14, width - 30), y - 7, 'D?', colour, 10);
       }
     }
+    (pattern.timeTargets || []).forEach((target, i) => {
+      const marker = toXY({ t: target.time, p: pattern.points.at(-1).p });
+      if (!marker || marker.x < 0 || marker.x > width) return;
+      el('line', { style: QUIET, x1: marker.x, x2: marker.x, y1: 0, y2: svg.clientHeight, stroke: colour, 'stroke-width': 1, 'stroke-dasharray': '2 5', 'stroke-opacity': 0.65 });
+      text(Math.min(width - 58, marker.x + 4), 14 + i * 12, `Fib ${target.ratio}×`, colour, 9);
+    });
     pts.forEach((p, i) => {
       const above = pattern.points[i].p >= pattern.points[i ? i - 1 : 1].p;
       text(p.x - 3, p.y + (above ? -6 : 14), pattern.labels[i]);
