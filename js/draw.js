@@ -303,6 +303,24 @@ const Draw = (() => {
       }
     }
     el('polyline', { style: QUIET, points: pts.map((p) => `${p.x},${p.y}`).join(' '), fill: 'none', stroke: colour, 'stroke-dasharray': pattern.forming ? '5 4' : 'none' });
+    // Show the unfinished final leg as a dashed forecast, distinct from confirmed pivots.
+    if (pattern.forming && pts.length && pattern.projection?.price > 0) {
+      const y = priceY(pattern.projection.price);
+      const start = pts.at(-1);
+      if (y !== null) {
+        el('line', { style: QUIET, x1: start.x, y1: start.y, x2: Math.max(start.x + 12, width - 34), y2: y, stroke: colour, 'stroke-width': 1.6, 'stroke-dasharray': '5 4' });
+        el('circle', { style: QUIET, cx: Math.max(start.x + 12, width - 34), cy: y, r: 3, fill: colour });
+        text(Math.max(start.x + 14, width - 30), y - 7, pattern.projection.label || 'Projected', colour, 10);
+      }
+    } else if (pattern.forming && pattern.zone && pts.length) {
+      const y = priceY((pattern.zone[0] + pattern.zone[1]) / 2);
+      const start = pts.at(-1);
+      if (y !== null) {
+        el('line', { style: QUIET, x1: start.x, y1: start.y, x2: Math.max(start.x + 12, width - 34), y2: y, stroke: colour, 'stroke-width': 1.6, 'stroke-dasharray': '5 4' });
+        el('circle', { style: QUIET, cx: Math.max(start.x + 12, width - 34), cy: y, r: 3, fill: colour });
+        text(Math.max(start.x + 14, width - 30), y - 7, 'D?', colour, 10);
+      }
+    }
     pts.forEach((p, i) => {
       const above = pattern.points[i].p >= pattern.points[i ? i - 1 : 1].p;
       text(p.x - 3, p.y + (above ? -6 : 14), pattern.labels[i]);
