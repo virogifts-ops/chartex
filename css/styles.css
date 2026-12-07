@@ -671,3 +671,18 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
 
 #test-push { background: none; border: 0; color: var(--green); text-align: left; padding: 4px 0; font-size: 13px; text-decoration: underline; }
 #test-push:disabled { opacity: 0.5; }
+
+/* ============ Asset-specific latest news ============ */
+.news-card { padding: 0; overflow: hidden; }
+.news-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; cursor: pointer; list-style: none; font-size: 14px; font-weight: 600; }
+.news-summary::-webkit-details-marker { display: none; }
+.news-summary::after { content: '+'; color: var(--green); font-size: 20px; line-height: 1; }
+.news-card[open] .news-summary::after { content: '−'; }
+.news-summary-meta { margin-left: auto; color: var(--text-muted); font-size: 11px; font-weight: 400; text-align: right; }
+.news-list { padding: 0 14px 12px; }
+.news-item { padding: 11px 0; border-top: 1px solid var(--border); }
+.news-item a { color: var(--text); text-decoration: none; font-size: 14px; line-height: 1.4; font-weight: 500; }
+.news-item a:active { color: var(--green); }
+.news-meta { margin-top: 5px; color: var(--text-muted); font-size: 11px; }
+.news-summary-text { margin-top: 5px; color: var(--text-muted); font-size: 12px; line-height: 1.45; }
+.news-empty { padding: 10px 0; color: var(--text-muted); font-size: 12px; }
