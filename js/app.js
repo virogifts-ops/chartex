@@ -243,7 +243,7 @@
     const isCrypto = state.market === 'crypto';
     const inBtc = symbol !== current();
     const quote = state.quotes[symbol];
-    const price = quote?.price ?? state.candles.at(-1)?.close;
+    const price = state.replay ? shown().at(-1)?.close : quote?.price ?? state.candles.at(-1)?.close;
     const currency = inBtc ? 'BTC' : priceCurrency(state.market, quote?.currency || state.meta?.currency);
     const base = quote?.base; // 24h open (crypto) or previous close (stocks)
 
@@ -278,7 +278,7 @@
   }
 
   function renderStats() {
-    const bar = state.candles.at(-1);
+    const bar = shown().at(-1);
     const currency = charted() !== current() ? 'BTC' : priceCurrency(state.market, state.quotes[current()]?.currency || state.meta?.currency);
     const money = (n) => fmtMoney(n, currency);
     $('stat-open').textContent = bar ? money(bar.open) : '—';
@@ -440,28 +440,83 @@
     $('search-input').placeholder = Markets.PLACEHOLDER[state.market];
   }
 
+  // ---------- Replay ----------
+  // In replay only the first state.replay candles exist as far as the chart and analysis know.
+  const shown = () => (state.replay ? state.candles.slice(0, state.replay) : state.candles);
+
+  function showReplay() {
+    const on = Boolean(state.replay);
+    $('replay-bar').hidden = !on;
+    if (!on) return;
+    const last = shown().at(-1);
+    const when = last ? new Date(last.time * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: /[mh]$/.test(state.interval) ? '2-digit' : undefined, minute: /[mh]$/.test(state.interval) ? '2-digit' : undefined, timeZone: /[mh]$/.test(state.interval) ? undefined : 'UTC' }) : '';
+    $('replay-label').textContent = `${when} · ${state.replay} of ${state.candles.length}`;
+    $('replay-play').textContent = state.replayTimer ? '❚❚' : '▶';
+    $('replay-back').disabled = state.replay <= 20;
+    $('replay-forward').disabled = state.replay >= state.candles.length;
+  }
+
+  function stepReplay(by) {
+    if (!state.replay) return;
+    state.replay = Math.max(20, Math.min(state.candles.length, state.replay + by));
+    if (state.replay >= state.candles.length) pauseReplay();
+    showCandles(true);
+    renderHeader();
+    renderStats();
+  }
+
+  function pauseReplay() {
+    clearInterval(state.replayTimer);
+    state.replayTimer = null;
+    if (state.replay) showReplay();
+  }
+
+  function playReplay() {
+    if (state.replayTimer) return pauseReplay();
+    if (state.replay >= state.candles.length) return;
+    state.replayTimer = setInterval(() => stepReplay(1), 1000 / Number($('replay-speed').value));
+    showReplay();
+  }
+
+  function startReplay() {
+    if (state.candles.length < 40) return toast('Not enough history to replay');
+    state.replay = Math.max(20, state.candles.length - 60);
+    showCandles();
+    renderHeader();
+    renderStats();
+  }
+
+  function stopReplay() {
+    pauseReplay();
+    state.replay = 0;
+    showCandles();
+    renderHeader();
+    renderStats();
+  }
+
   // ---------- Chart ----------
   function showCandles(keepView = false) {
     Charts.setIntraday(state.chart, /[mh]$/.test(state.interval));
-    Charts.setData(state.chart, state.candles, keepView);
+    Charts.setData(state.chart, shown(), keepView);
     showCompare();
+    showReplay();
     if (!keepView) {
       Charts.setAuto(state.chart, true);
       $('auto-btn').classList.add('active');
       $('auto-btn').setAttribute('aria-pressed', true);
     }
-    Draw.setContext(`${state.market}:${charted()}`, Charts.shown(state.chart, state.candles));
+    Draw.setContext(`${state.market}:${charted()}`, Charts.shown(state.chart, shown()));
     showHarmonics();
     showZones();
     showElliott();
   }
 
   function showZones() {
-    Draw.setZones(state.indicators.fvg ? FVG.find(state.candles) : []);
-    const closes = state.candles.map((c) => c.close);
+    Draw.setZones(state.indicators.fvg ? FVG.find(shown()) : []);
+    const closes = shown().map((c) => c.close);
     Draw.setMarks({
-      levels: state.indicators.levels ? Levels.support(state.candles) : [],
-      divergences: state.indicators.divergence ? Levels.divergence(state.candles, Indicators.rsi(closes)) : [],
+      levels: state.indicators.levels ? Levels.support(shown()) : [],
+      divergences: state.indicators.divergence ? Levels.divergence(shown(), Indicators.rsi(closes)) : [],
     });
   }
 
@@ -491,7 +546,7 @@
       elliottKey = key;
       elliottIndex = 0;
     }
-    const { found = [], forming = null } = on ? Elliott.find(state.candles) : {};
+    const { found = [], forming = null } = on ? Elliott.find(shown()) : {};
     elliottIndex = Math.max(0, Math.min(elliottIndex, found.length - 1));
     const done = found[elliottIndex];
     const showForming = forming && elliottIndex === 0;
@@ -500,7 +555,7 @@
       done && { ...done, colour, levels: !done.failed },
       showForming && { ...forming, colour, forming: true, levels: !done || done.failed },
     ].filter(Boolean));
-    $('elliott-info').hidden = !on || !state.candles.length;
+    $('elliott-info').hidden = !on || !shown().length;
     if (!on) return;
 
     const currency = charted() !== current() ? 'BTC' : priceCurrency(state.market, state.quotes[current()]?.currency || state.meta?.currency);
@@ -555,7 +610,7 @@
       harmonicKey = key;
       harmonicIndex = 0;
     }
-    const { found = [], forming = null } = on ? Harmonics.find(state.candles) : {};
+    const { found = [], forming = null } = on ? Harmonics.find(shown()) : {};
     harmonicIndex = Math.max(0, Math.min(harmonicIndex, found.length - 1));
     const done = found[harmonicIndex];
     // One pattern's targets at a time, so the chart stays readable.
@@ -564,7 +619,7 @@
       done && { ...done, levels: !done.failed },
       showForming && { ...forming, forming: true, levels: !done || done.failed },
     ].filter(Boolean));
-    $('harmonic-info').hidden = !on || !state.candles.length;
+    $('harmonic-info').hidden = !on || !shown().length;
     if (!on) return;
 
     const currency = charted() !== current() ? 'BTC' : priceCurrency(state.market, state.quotes[current()]?.currency || state.meta?.currency);
@@ -652,7 +707,7 @@
   // A second symbol laid over the chart for comparison.
   function showCompare() {
     const other = state.compare;
-    Charts.setCompare(state.chart, other?.candles || [], state.candles, other ? label(other.symbol) : '');
+    Charts.setCompare(state.chart, other?.candles || [], shown(), other ? label(other.symbol) : '');
   }
 
   async function loadCompare() {
@@ -670,6 +725,7 @@
   }
 
   async function loadChart({ silent = false } = {}) {
+    if (!silent && state.replay) { pauseReplay(); state.replay = 0; }
     const request = ++state.request;
     let shownFromCache = false;
     const { market, interval } = state;
@@ -1140,6 +1196,12 @@
       addSymbol(symbol);
     });
     $('edit-btn').onclick = openEditor;
+    $('replay-btn').onclick = startReplay;
+    $('replay-back').onclick = () => { pauseReplay(); stepReplay(-1); };
+    $('replay-forward').onclick = () => { pauseReplay(); stepReplay(1); };
+    $('replay-play').onclick = playReplay;
+    $('replay-exit').onclick = stopReplay;
+    $('replay-speed').onchange = () => { if (state.replayTimer) { pauseReplay(); playReplay(); } };
     $('compare-form').onsubmit = (e) => {
       e.preventDefault();
       const symbol = Markets.normalise(state.market, $('compare-input').value);

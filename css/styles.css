@@ -1027,3 +1027,10 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
 .compare-form { display: flex; gap: 6px; padding: 4px 12px 8px; }
 .compare-form input { flex: 1; min-width: 0; padding: 8px 10px; font-size: 16px; color: var(--text); background: var(--bg, #14162b); border: 1px solid var(--border); border-radius: 8px; }
 .compare-form button { padding: 8px 12px; border-radius: 8px; }
+
+.replay-bar { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-top: 1px solid var(--border); background: rgba(169,214,118,0.08); font-size: 12px; color: var(--text-muted); }
+.replay-bar[hidden] { display: none; }
+.replay-bar button, .replay-bar select { min-width: 34px; padding: 6px 10px; border-radius: 8px; font-size: 14px; }
+.replay-bar button:disabled { opacity: 0.35; }
+.replay-bar span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#replay-exit { font-size: 12px; }
