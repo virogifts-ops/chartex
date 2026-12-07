@@ -43,19 +43,25 @@ async function sendPush(endpoint, env) {
   return fetch(endpoint, { method: 'POST', headers: { Authorization: await vapidHeader(endpoint, env), TTL: '3600', Urgency: 'high', 'Content-Length': '0' } });
 }
 
-async function prices(markets) {
+async function prices(markets, report) {
   const out = {};
-  const crypto_ = [...new Set(markets.filter((x) => x.market === 'crypto').map((x) => x.symbol))];
-  if (crypto_.length) {
+  const coins = [...new Set(markets.filter((x) => x.market === 'crypto').map((x) => x.symbol))];
+  if (coins.length) {
     try {
-      const res = await fetch(`https://data-api.binance.vision/api/v3/ticker/price?symbols=${encodeURIComponent(JSON.stringify(crypto_))}`);
+      const res = await fetch(`https://data-api.binance.vision/api/v3/ticker/price?symbols=${encodeURIComponent(JSON.stringify(coins))}`);
+      report.binance = res.status;
       if (res.ok) for (const x of await res.json()) out[`crypto:${x.symbol}`] = Number(x.price);
-    } catch { /* tried again next run */ }
+    } catch (error) {
+      report.binance = String(error.message || error).slice(0, 80);
+    }
   }
-  const others = [...new Map(markets.filter((x) => x.market !== 'crypto').map((x) => [`${x.market}:${x.symbol}`, x])).values()].slice(0, MAX_SYMBOLS);
+  // Yahoo has the other markets, and the coins Binance did not answer for.
+  const yahoo = markets.filter((x) => x.market !== 'crypto' || !(`crypto:${x.symbol}` in out))
+    .map((x) => (x.market === 'crypto' ? { market: 'crypto', symbol: x.symbol, yahoo: `${x.symbol.slice(0, -4)}-USD` } : { ...x, yahoo: x.symbol }));
+  const others = [...new Map(yahoo.map((x) => [`${x.market}:${x.symbol}`, x])).values()].slice(0, MAX_SYMBOLS);
   await Promise.all(others.map(async (x) => {
     try {
-      const res = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(x.symbol)}?range=1d&interval=1d`, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+      const res = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(x.yahoo)}?range=1d&interval=1d`, { headers: { 'User-Agent': 'Mozilla/5.0' } });
       const price = (await res.json()).chart?.result?.[0]?.meta?.regularMarketPrice;
       if (Number.isFinite(price)) out[`${x.market}:${x.symbol}`] = price;
     } catch { /* tried again next run */ }
@@ -63,7 +69,9 @@ async function prices(markets) {
   return out;
 }
 
+// Checks every saved alert once. The report says what happened, for GET /push/status.
 async function checkAlerts(env) {
+  const report = { at: new Date().toISOString(), devices: 0, alerts: 0, prices: {}, missing: [], sent: [] };
   const records = [];
   let cursor;
   do {
@@ -71,23 +79,40 @@ async function checkAlerts(env) {
     for (const k of page.keys) records.push([k.name, await env.ALERTS.get(k.name, 'json')]);
     cursor = page.list_complete ? undefined : page.cursor;
   } while (cursor);
+  report.devices = records.length;
   const wanted = records.flatMap(([, r]) => r?.alerts || []);
-  if (!wanted.length) return;
-  const now = await prices(wanted);
-  for (const [name, record] of records) {
-    if (!record) continue;
-    const hit = record.alerts.filter((a) => {
+  report.alerts = wanted.length;
+  if (wanted.length) {
+    const now = await prices(wanted, report);
+    for (const a of wanted) {
       const price = now[`${a.market}:${a.symbol}`];
-      return Number.isFinite(price) && (a.above ? price >= a.target : price <= a.target);
-    });
-    if (!hit.length) continue;
-    record.alerts = record.alerts.filter((a) => !hit.includes(a));
-    record.pending = [...(record.pending || []), ...hit.map((a) => a.text)].slice(-10);
-    await env.ALERTS.put(name, JSON.stringify(record));
-    const res = await sendPush(record.subscription.endpoint, env);
-    // The device no longer exists: forget it.
-    if (res.status === 404 || res.status === 410) await env.ALERTS.delete(name);
+      if (Number.isFinite(price)) report.prices[`${a.market}:${a.symbol}`] = price;
+      else report.missing.push(`${a.market}:${a.symbol}`);
+    }
+    for (const [name, record] of records) {
+      if (!record) continue;
+      const hit = record.alerts.filter((a) => {
+        const price = now[`${a.market}:${a.symbol}`];
+        return Number.isFinite(price) && (a.above ? price >= a.target : price <= a.target);
+      });
+      if (!hit.length) continue;
+      record.alerts = record.alerts.filter((a) => !hit.includes(a));
+      record.pending = [...(record.pending || []), ...hit.map((a) => a.text)].slice(-10);
+      await env.ALERTS.put(name, JSON.stringify(record));
+      try {
+        const res = await sendPush(record.subscription.endpoint, env);
+        report.sent.push({ status: res.status, detail: res.ok ? '' : (await res.text()).slice(0, 120) });
+        // The device no longer exists: forget it.
+        if (res.status === 404 || res.status === 410) await env.ALERTS.delete(name);
+      } catch (error) {
+        report.sent.push({ status: 0, detail: String(error.message || error).slice(0, 120) });
+      }
+    }
   }
+  // Saved at most every ten minutes, unless something was sent, to stay inside the free write limit.
+  const previous = await env.ALERTS.get('meta:last', 'json');
+  if (report.sent.length || !previous || Date.now() - Date.parse(previous.at) > 600000) await env.ALERTS.put('meta:last', JSON.stringify(report));
+  return report;
 }
 
 async function pushRoute(request, env, headers) {
@@ -164,7 +189,17 @@ export default {
       } catch { /* missing or not valid */ }
       let devices = null;
       try { if (env.ALERTS) devices = (await env.ALERTS.list({ prefix: 's:' })).keys.length; } catch { /* no access */ }
-      return new Response(JSON.stringify({ storage: !!env.ALERTS, publicKey: !!env.VAPID_PUBLIC, privateKey: signing, devices }), { headers });
+      // ?run=1 checks the alerts right now (at most every 20 seconds) and returns what it found.
+      let last = null;
+      try {
+        const q = new URL(request.url).searchParams;
+        if (env.ALERTS && q.get('run') === '1') {
+          const previous = await env.ALERTS.get('meta:manual');
+          if (previous && Date.now() - Number(previous) < 20000) last = { error: 'Try again in a few seconds' };
+          else { await env.ALERTS.put('meta:manual', String(Date.now())); last = await checkAlerts(env); }
+        } else if (env.ALERTS) last = await env.ALERTS.get('meta:last', 'json');
+      } catch (error) { last = { error: String(error.message || error).slice(0, 120) }; }
+      return new Response(JSON.stringify({ storage: !!env.ALERTS, publicKey: !!env.VAPID_PUBLIC, privateKey: signing, devices, lastRun: last }), { headers });
     }
     if (request.method === 'POST' && new URL(request.url).pathname.startsWith('/push/')) {
       if (!env.ALERTS || !env.VAPID_PUBLIC) return new Response('{"error":"Alerts are not set up"}', { status: 503, headers });
