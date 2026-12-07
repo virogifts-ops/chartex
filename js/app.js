@@ -35,32 +35,43 @@
 
   const $ = (id) => document.getElementById(id);
 
-  // Desktop-only compact market strip. Keep the original cards in place on mobile.
+  // Desktop-only compact controls: move only the edit button and live F&G gauge/score.
   function setupDesktopMarketStrip() {
     const topbar = document.querySelector('.topbar');
-    const dashboard = document.querySelector('.dashboard-bottom');
     const holdings = document.querySelector('.holdings-card');
     const sentiment = document.querySelector('.sentiment-card');
-    if (!topbar || !dashboard || !holdings || !sentiment || topbar.querySelector('.desktop-market-strip')) return;
+    const edit = $('edit-btn');
+    const gauge = sentiment?.querySelector('.gauge-track');
+    const score = $('fng');
+    if (!topbar || !holdings || !sentiment || !edit || !gauge || !score) return;
     const strip = document.createElement('div');
     strip.className = 'desktop-market-strip';
     strip.setAttribute('aria-label', 'Market overview');
-    const holdingsHome = document.createComment('holdings-card-home');
-    const sentimentHome = document.createComment('sentiment-card-home');
-    holdings.before(holdingsHome);
-    sentiment.before(sentimentHome);
+    const editHome = document.createComment('edit-button-home');
+    const gaugeHome = document.createComment('fear-gauge-home');
+    const scoreHome = document.createComment('fear-score-home');
+    edit.before(editHome);
+    gauge.before(gaugeHome);
+    score.before(scoreHome);
+    const holdingsCompact = document.createElement('div');
+    holdingsCompact.className = 'desktop-holdings-compact';
+    const fearCompact = document.createElement('div');
+    fearCompact.className = 'desktop-fear-compact';
     const place = () => {
-      const desktop = window.matchMedia('(min-width: 900px)').matches;
+      const desktop = window.matchMedia('(min-width:900px)').matches;
       const news = $('news-section');
-      if (desktop && news) news.open = false;
       if (desktop) {
-        strip.append(holdings, sentiment);
+        if (news) news.open = false;
+        holdingsCompact.append(edit);
+        fearCompact.append(gauge, score);
+        strip.replaceChildren(holdingsCompact, fearCompact);
         const brand = topbar.querySelector('.brand');
         if (brand) brand.after(strip);
         else topbar.insertBefore(strip, topbar.querySelector('.tabs'));
       } else {
-        if (holdingsHome.parentNode) holdingsHome.after(holdings);
-        if (sentimentHome.parentNode) sentimentHome.after(sentiment);
+        if (editHome.parentNode) editHome.after(edit);
+        if (gaugeHome.parentNode) gaugeHome.after(gauge);
+        if (scoreHome.parentNode) scoreHome.after(score);
       }
     };
     place();
