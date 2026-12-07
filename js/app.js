@@ -53,7 +53,9 @@
       const desktop = window.matchMedia('(min-width: 900px)').matches;
       if (desktop) {
         strip.append(holdings, sentiment);
-        topbar.append(strip);
+        const tabs = topbar.querySelector('.tabs');
+        if (tabs) topbar.insertBefore(strip, tabs.nextSibling);
+        else topbar.append(strip);
       } else {
         if (holdingsHome.parentNode) holdingsHome.after(holdings);
         if (sentimentHome.parentNode) sentimentHome.after(sentiment);
