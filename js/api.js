@@ -257,5 +257,17 @@ const API = (() => {
     };
   }
 
-  return { binanceCoins, yahooSearch, binanceKlines, cryptoDailyHistory, binanceTicker, binanceTickerStream, yahooChart };
+  async function marketNews(symbol, market) {
+    const query = market === 'crypto' ? `${String(symbol).replace(/USDT$/, '')} cryptocurrency` : symbol;
+    const json = await getJSON(`${STOCK_PROXY}?${new URLSearchParams({ news: query })}`);
+    return (Array.isArray(json.news) ? json.news : []).map((item) => ({
+      title: item.title || '',
+      publisher: item.publisher || item.provider?.displayName || 'News',
+      url: item.link || item.canonicalUrl?.url || '',
+      published: Number(item.providerPublishTime || item.pubDate || 0),
+      summary: item.summary || '',
+    })).filter((item) => item.title && (item.url.startsWith('https://') || item.url.startsWith('http://'))).slice(0, 10);
+  }
+
+  return { binanceCoins, yahooSearch, binanceKlines, cryptoDailyHistory, binanceTicker, binanceTickerStream, yahooChart, marketNews };
 })();
