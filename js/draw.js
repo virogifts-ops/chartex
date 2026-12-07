@@ -134,7 +134,8 @@ const Draw = (() => {
   function segments(d, pts, width) {
     const [a, b, third] = pts;
     const height = svg.clientHeight;
-    if (d.type === 'anchoredVwap') return [];\n    if (d.type === 'hline') return [[{ x: 0, y: a.y }, { x: width, y: a.y }]];
+    if (d.type === 'anchoredVwap') return [];
+    if (d.type === 'hline') return [[{ x: 0, y: a.y }, { x: width, y: a.y }]];
     if (d.type === 'vline') return [[{ x: a.x, y: 0 }, { x: a.x, y: height }]];
     if (d.type === 'hray') return [[a, { x: width, y: a.y }]];
     if (d.type === 'vray') return [[a, { x: a.x, y: height }]];
@@ -556,7 +557,8 @@ const Draw = (() => {
     e.preventDefault();
     svg.parentElement.setPointerCapture?.(e.pointerId);
 
-    if (tool === 'anchoredVwap') { commit({ type: tool, points: [point] }); finishTool('Anchored VWAP placed.');\n    } else if (tool === 'rect' || tool === 'ellipse' || tool === 'fixedProfile') {
+    if (tool === 'anchoredVwap') { commit({ type: tool, points: [point] }); finishTool('Anchored VWAP placed.');
+    } else if (tool === 'rect' || tool === 'ellipse' || tool === 'fixedProfile') {
       selected = -1;
       draft = { type: tool, points: [point, point] };
     } else if (tool === 'hline' || tool === 'vline' || tool === 'hray' || tool === 'vray') {
