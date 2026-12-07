@@ -642,6 +642,72 @@
     });
   }
 
+  // ---------- Asset-specific news ----------
+  const newsCache = new Map();
+  let newsRequest = 0;
+  function newsTime(timestamp) {
+    if (!timestamp) return 'Publication time unavailable';
+    const date = new Date(timestamp * 1000);
+    if (!Number.isFinite(date.getTime())) return 'Publication time unavailable';
+    return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+  }
+  async function loadNews() {
+    const request = ++newsRequest;
+    const market = state.market;
+    const symbol = current();
+    const key = `${market}:${symbol}`;
+    const list = $('news-list');
+    const meta = $('news-summary-meta');
+    meta.textContent = label(symbol);
+    const cached = newsCache.get(key);
+    if (cached && Date.now() - cached.at < 5 * 60_000) {
+      renderNews(cached.items, request);
+      return;
+    }
+    list.replaceChildren(Object.assign(document.createElement('p'), { className: 'news-empty', textContent: 'Loading recent news…' }));
+    try {
+      const items = await API.marketNews(symbol, market);
+      if (request !== newsRequest || key !== `${state.market}:${current()}`) return;
+      newsCache.set(key, { at: Date.now(), items });
+      renderNews(items, request);
+    } catch {
+      if (request !== newsRequest) return;
+      list.replaceChildren(Object.assign(document.createElement('p'), { className: 'news-empty', textContent: 'News is temporarily unavailable. Try again shortly.' }));
+      meta.textContent = label(symbol);
+    }
+  }
+  function renderNews(items, request) {
+    if (request !== newsRequest) return;
+    const list = $('news-list');
+    const meta = $('news-summary-meta');
+    list.replaceChildren();
+    meta.textContent = items.length ? `${items.length} recent ${items.length === 1 ? 'story' : 'stories'}` : 'No recent headlines';
+    if (!items.length) {
+      list.append(Object.assign(document.createElement('p'), { className: 'news-empty', textContent: 'No recent news found for this asset.' }));
+      return;
+    }
+    for (const item of items) {
+      const article = document.createElement('article');
+      article.className = 'news-item';
+      const link = document.createElement('a');
+      link.href = item.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = item.title;
+      const byline = document.createElement('p');
+      byline.className = 'news-meta';
+      byline.textContent = [item.publisher, newsTime(item.published)].filter(Boolean).join(' · ');
+      article.append(link, byline);
+      if (item.summary) {
+        const summary = document.createElement('p');
+        summary.className = 'news-summary-text';
+        summary.textContent = item.summary;
+        article.append(summary);
+      }
+      list.append(article);
+    }
+  }
+
   // ---------- Actions ----------
   function select(symbol) {
     state.selected[state.market] = symbol;
@@ -650,6 +716,7 @@
     renderWatchlist();
     if (state.ratio) startCryptoStream();
     loadChart();
+    loadNews();
     if (Markets.isYahoo(state.market)) loadStockQuotes();
   }
 
@@ -681,6 +748,7 @@
       renderControls();
       renderWatchlist();
       loadChart();
+      loadNews();
       if (Markets.isYahoo(market)) loadStockQuotes();
     }
   }
@@ -708,6 +776,7 @@
     renderControls();
     renderWatchlist();
     loadChart();
+    loadNews();
     if (Markets.isYahoo(market)) loadStockQuotes();
   }
 
@@ -918,6 +987,7 @@
     renderWatchlist();
     startCryptoStream();
     loadChart();
+    loadNews();
     if (Markets.isYahoo(state.market)) loadStockQuotes();
 
     // After time away the price stream may have silently died and the data is old.
