@@ -51,6 +51,8 @@
     sentiment.before(sentimentHome);
     const place = () => {
       const desktop = window.matchMedia('(min-width: 900px)').matches;
+      const news = $('news-section');
+      if (desktop && news) news.open = false;
       if (desktop) {
         strip.append(holdings, sentiment);
         const tabs = topbar.querySelector('.tabs');
