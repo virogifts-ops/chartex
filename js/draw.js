@@ -134,7 +134,7 @@ const Draw = (() => {
   function segments(d, pts, width) {
     const [a, b, third] = pts;
     const height = svg.clientHeight;
-    if (d.type === 'hline') return [[{ x: 0, y: a.y }, { x: width, y: a.y }]];
+    if (d.type === 'anchoredVwap') return [];\n    if (d.type === 'hline') return [[{ x: 0, y: a.y }, { x: width, y: a.y }]];
     if (d.type === 'vline') return [[{ x: a.x, y: 0 }, { x: a.x, y: height }]];
     if (d.type === 'hray') return [[a, { x: width, y: a.y }]];
     if (d.type === 'vray') return [[a, { x: a.x, y: height }]];
@@ -192,7 +192,7 @@ const Draw = (() => {
       }
     } else if (d.type === 'fixedProfile' && b) {
       const first = Math.max(0, Math.min(times.length-1, times.findIndex(t=>t>=Math.min(d.points[0].t,d.points[1].t))));
-      const last = Math.max(first, times.findIndex(t=>t>=Math.max(d.points[0].t,d.points[1].t)));
+      const endIndex = times.findIndex(t=>t>=Math.max(d.points[0].t,d.points[1].t));\n      const last = Math.max(first, endIndex < 0 ? times.length - 1 : endIndex);
       const selectedBars = bars.slice(first, last < first ? bars.length : last+1);
       if (selectedBars.length) {
         const low = Math.min(...selectedBars.map(x=>x.low)), high = Math.max(...selectedBars.map(x=>x.high));
@@ -633,7 +633,7 @@ const Draw = (() => {
 
   function up(e) {
     // Press, drag and release places the second point too.
-    if (draft && pressed && e && NEED[draft.type] && draft.points.length === 1 && !['rect', 'ellipse'].includes(draft.type)) {
+    if (draft && pressed && e && NEED[draft.type] && draft.points.length === 1 && !['rect', 'ellipse', 'fixedProfile'].includes(draft.type)) {
       const pos = local(e);
       const point = Math.hypot(pos.x - pressed.x, pos.y - pressed.y) > 12 && snapped(pos.x, pos.y);
       if (point) {
