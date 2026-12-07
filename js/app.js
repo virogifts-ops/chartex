@@ -153,11 +153,14 @@
   function tickerLogoUrl(symbol, market) {
     if (market === 'crypto') {
       const base = label(symbol).toUpperCase();
-      const ids = { BTC:'XTVCBTC', ETH:'XTVCETH', SOL:'XTVCSOL', BNB:'XTVCBNB', XRP:'XTVCXRP', ADA:'XTVCADA', DOGE:'XTVCDOGE', TON:'XTVCTON', TRX:'XTVCTRX', LTC:'XTVCLTC', LINK:'XTVCLINK', AVAX:'XTVCAVAX', DOT:'XTVCDOT', BCH:'XTVCBCH', SHIB:'XTVCSHIB', SUI:'XTVCSUI', XLM:'XTVCXLM' };
-      return ids[base] ? `https://s3-symbol-logo.tradingview.com/crypto/${ids[base]}.svg` : '';
+      const ids = { BTC:'XTVCBTC', ETH:'XTVCETH', SOL:'XTVCSOL', BNB:'XTVCBNB', XRP:'XTVCXRP', ADA:'XTVCADA', DOGE:'XTVCDOGE', TON:'XTVCTON', TRX:'XTVCTRX', LTC:'XTVCLTC', LINK:'XTVCLINK', AVAX:'XTVCAVAX', DOT:'XTVCDOT', BCH:'XTVCBCH', SHIB:'XTVCSHIB', SUI:'XTVCSUI', XLM:'XTVCXLM', CRV:'XTVCCRV' };
+      // TradingView's crypto logo CDN uses XTVC + asset ticker for most listed coins.
+      // Try the generic ticker path for assets not in the curated aliases too.
+      return `https://s3-symbol-logo.tradingview.com/crypto/${ids[base] || `XTVC${base}`}.svg`;
     }
     const slugs = { AAPL:'apple', MSFT:'microsoft', NVDA:'nvidia', TSLA:'tesla', AMZN:'amazon', GOOGL:'alphabet', GOOG:'alphabet', META:'meta', NFLX:'netflix', AMD:'advanced-micro-devices', INTC:'intel', ORCL:'oracle', IBM:'ibm', PLTR:'palantir-technologies', COIN:'coinbase', HOOD:'robinhood-markets', DIS:'disney', BABA:'alibaba', JPM:'jpmorgan-chase', V:'visa', MA:'mastercard', WMT:'walmart', COST:'costco-wholesale', AVGO:'broadcom', CRM:'salesforce', ADBE:'adobe', UBER:'uber', SHOP:'shopify', PYPL:'paypal', BA:'boeing', PFE:'pfizer', NKE:'nike', SONY:'sony', SPOT:'spotify', TSM:'taiwan-semiconductor' };
-    return slugs[symbol.toUpperCase()] ? `https://s3-symbol-logo.tradingview.com/${slugs[symbol.toUpperCase()]}.svg` : '';
+    const ticker = symbol.toUpperCase().replace(/[^A-Z0-9.-]/g, '');
+    return `https://s3-symbol-logo.tradingview.com/${slugs[ticker] || ticker.toLowerCase()}.svg`;
   }
 
   function renderWatchlist() {
