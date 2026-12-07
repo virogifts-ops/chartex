@@ -260,8 +260,9 @@ const API = (() => {
   async function marketNews(symbol, market) {
     // Yahoo's multi-word crypto searches (e.g. "BTC cryptocurrency") often
     // return no stories. Resolve the actual Yahoo Finance ticker first.
+    const baseSymbol = String(symbol).trim().toUpperCase().replace(/USDT$/, '').replace(/USD$/, '');
     const queries = market === 'crypto'
-      ? [`${String(symbol).replace(/USDT$/, '')}-USD`, 'Bitcoin']
+      ? [`${baseSymbol}-USD`]
       : [symbol];
     const articles = [];
     const seen = new Set();
