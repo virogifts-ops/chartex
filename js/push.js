@@ -9,8 +9,11 @@ const Push = (() => {
   const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   const key = () => Uint8Array.from(atob(PUBLIC_KEY.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
-  // Returns 'on', 'off' (no permission yet), 'unsupported' or 'error'.
+  let lastError = '';
+
+  // Returns 'on', 'off' (no permission yet), 'unsupported' or 'error' (see lastError).
   async function sync(alerts, create = false) {
+    lastError = '';
     if (!live) return 'off';
     if (!supported) return 'unsupported';
     try {
@@ -27,21 +30,28 @@ const Push = (() => {
           alerts: alerts.map(({ key: k, target, above, text }) => ({ key: k, target, above, text })),
         }),
       });
-      return res.ok ? 'on' : 'error';
-    } catch {
+      if (res.ok) return 'on';
+      const body = await res.json().catch(() => ({}));
+      lastError = `the alert server said ${res.status}${body.error ? ': ' + body.error : ''}`;
+      return 'error';
+    } catch (error) {
+      lastError = `${error.name || 'Error'}: ${error.message}`;
       return 'error';
     }
   }
 
   // Sends a test notification to this device. Returns a sentence saying how it went.
-  async function test() {
+  async function test(alerts = []) {
     if (!live) return 'Test notifications only work on the live site.';
     if (!supported) return 'This browser cannot receive background alerts. Add CharteX to your Home Screen.';
     if (Notification.permission !== 'granted') return 'Notifications are not allowed for CharteX. Turn them on in Settings.';
     try {
+      // Register this device and its alerts first, and say so if that fails.
+      const state = await sync(alerts, true);
+      if (state === 'error') return `Could not register this device: ${lastError}`;
       const registration = await navigator.serviceWorker.ready;
-      const subscription = (await registration.pushManager.getSubscription())
-        || await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key() });
+      const subscription = await registration.pushManager.getSubscription();
+      if (!subscription) return 'This device has no push subscription. Add CharteX to your Home Screen and open it from there.';
       const res = await fetch(`${SERVER}push/test`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -49,7 +59,7 @@ const Push = (() => {
       });
       const out = await res.json();
       if (!res.ok) return `The alert server refused it (${res.status}${out.error ? `: ${out.error}` : ''}).`;
-      if (out.status >= 200 && out.status < 300) return 'Test sent. A notification should arrive within seconds.';
+      if (out.status >= 200 && out.status < 300) return `Test sent. ${alerts.length} alert${alerts.length === 1 ? '' : 's'} registered. A notification should arrive within seconds.`;
       return `The push service refused it (${out.status}${out.detail ? `: ${out.detail}` : ''}).`;
     } catch (error) {
       return `Could not send the test: ${error.message}`;

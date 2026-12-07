@@ -879,7 +879,7 @@
       $('test-push').disabled = true;
       $('test-result').textContent = 'Sending…';
       await Extras.askPermission();
-      $('test-result').textContent = await Push.test();
+      $('test-result').textContent = await Push.test(Extras.alerts());
       $('test-push').disabled = false;
     };
     $('input-holding').oninput = () => { editorState.dirty = true; };
