@@ -19,7 +19,7 @@
     type: ['line', 'area', 'candles', 'bars', 'heikin'].includes(saved.type) ? saved.type : 'candles',
     lists: { ...DEFAULTS, ...saved.lists },
     selected: { crypto: 'BTCUSDT', stocks: 'AAPL', metals: 'GC=F', forex: 'GBPUSD=X', ...saved.selected },
-    indicators: { volume: true, harmonics: false, sma: false, sma50: false, sma200: false, ema20: false, ema: false, bb: false, rsi: false, macd: false, orderflow: false, fvg: false, elliott: false, ...saved.indicators },
+    indicators: { volume: true, vwap: false, volumeProfile: false, harmonics: false, sma: false, sma50: false, sma200: false, ema20: false, ema: false, bb: false, rsi: false, macd: false, orderflow: false, fvg: false, elliott: false, ...saved.indicators },
     ratio: false,
     quotes: {},      // symbol -> { price, base, currency }
     candles: [],
@@ -793,7 +793,7 @@
 
   // ---------- Init ----------
   function init() {
-    state.chart = Charts.create({ price: $('chart'), rsi: $('rsi-chart'), macd: $('macd-chart'), orderflow: $('orderflow-chart') });
+    state.chart = Charts.create({ price: $('chart'), volumeProfile: $('volume-profile'), rsi: $('rsi-chart'), macd: $('macd-chart'), orderflow: $('orderflow-chart') });
     Charts.setType(state.chart, state.type);
     Draw.init(state.chart, $('draw-layer'), showTool);
     applyIndicators();
