@@ -531,6 +531,7 @@
 
   async function loadChart({ silent = false } = {}) {
     const request = ++state.request;
+    let shownFromCache = false;
     const { market, interval } = state;
     const symbol = charted();
     if (!silent) {
@@ -540,6 +541,18 @@
       renderHeader();
       renderStats();
       setStatus(`Loading ${label(symbol)}…`);
+      // Show the last copy kept on this device straight away while fresh prices load.
+      const saved = await Cache.get(`chart:${market}:${symbol}:${interval}`);
+      if (request !== state.request) return;
+      if (saved?.candles?.length) {
+        state.candles = saved.candles;
+        state.meta = saved.meta;
+        shownFromCache = true;
+        showCandles();
+        renderHeader();
+        renderStats();
+        setStatus(`Showing saved ${label(symbol)} · updating…`);
+      }
     }
     try {
       const { candles, meta } = await fetchData(market, symbol, interval);
@@ -549,10 +562,11 @@
         ? [...state.candles.filter((c) => c.time < candles[1].time), ...candles.slice(1)]
         : candles;
       state.meta = meta;
-      showCandles(silent);
+      showCandles(silent || shownFromCache); // the view stays where it is if saved data was already showing
       renderHeader();
       renderStats();
       showStatus();
+      Cache.set(`chart:${market}:${symbol}:${interval}`, { candles: state.candles, meta });
     } catch (err) {
       if (request === state.request) setStatus(`Couldn't load ${label(symbol)}: ${err.message}`, true);
     }
@@ -898,6 +912,22 @@
     startCryptoStream();
     loadChart();
     if (Markets.isYahoo(state.market)) loadStockQuotes();
+
+    // After time away the price stream may have silently died and the data is old.
+    let hiddenAt = 0;
+    const resume = () => {
+      startCryptoStream();
+      loadChart({ silent: true });
+      for (const market of Markets.MARKETS.filter(Markets.isYahoo)) {
+        if (state.market === market) loadStockQuotes(market);
+      }
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) hiddenAt = Date.now();
+      else if (Date.now() - hiddenAt > 20_000) resume();
+    });
+    window.addEventListener('pageshow', (event) => { if (event.persisted) resume(); });
+    window.addEventListener('online', resume);
 
     setInterval(() => {
       if (document.hidden) return;

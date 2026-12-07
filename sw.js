@@ -1,10 +1,10 @@
 // sw.js — lets CharteX install and open offline. Prices are never cached.
-const CACHE = 'chartex-v15';
+const CACHE = 'chartex-v16';
 const LIBRARY = 'https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js';
 const SHELL = [
   './', 'index.html', 'css/styles.css', 'manifest.webmanifest', 'favicon.ico',
   'img/wordmark.png', 'img/favicon-32.png', 'img/apple-touch-icon.png', 'img/icon-192.png', 'img/icon-512.png',
-  'js/api.js', 'js/money.js', 'js/export.js', 'js/indicators.js', 'js/intervals.js', 'js/charts.js', 'js/toolbar.js', 'js/draw.js', 'js/harmonics.js', 'js/elliott.js', 'js/fvg.js', 'js/push.js', 'js/extras.js', 'js/menu.js', 'js/amount.js', 'js/markets.js', 'js/suggest.js', 'js/portfolio.js', 'js/app.js', 'js/panel-layout.js',
+  'js/cache.js', 'js/api.js', 'js/money.js', 'js/export.js', 'js/indicators.js', 'js/intervals.js', 'js/charts.js', 'js/toolbar.js', 'js/draw.js', 'js/harmonics.js', 'js/elliott.js', 'js/fvg.js', 'js/push.js', 'js/extras.js', 'js/menu.js', 'js/amount.js', 'js/markets.js', 'js/suggest.js', 'js/portfolio.js', 'js/app.js', 'js/panel-layout.js',
 ];
 
 self.addEventListener('install', (e) => {
@@ -20,23 +20,31 @@ self.addEventListener('activate', (e) => {
     .then(() => self.clients.claim()));
 });
 
-// Network first, so updates show straight away; the cache is only for offline.
+// The app's own files: network first so updates show straight away, but when the network is
+// slow (common after the phone has been idle) the saved copy is used after a short wait.
+// The chart library has a fixed version, so the saved copy is used straight away.
+const SLOW = 2500;
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   const own = url.origin === self.location.origin && !url.pathname.includes('/api/');
   if (e.request.method !== 'GET' || !(own || url.href === LIBRARY)) return;
-  e.respondWith(
-    // 'no-cache' checks with the server rather than trusting the browser's saved copy.
-    fetch(e.request.url, { cache: 'no-cache' })
-      .then((res) => {
-        if (res.ok) {
-          const copy = res.clone();
-          e.waitUntil(caches.open(CACHE).then((c) => c.put(e.request, copy)));
-        }
-        return res;
-      })
-      .catch(async () => (await caches.match(e.request, { ignoreSearch: true })) || Response.error()),
-  );
+  const save = (res) => {
+    if (res.ok) {
+      const copy = res.clone();
+      e.waitUntil(caches.open(CACHE).then((c) => c.put(e.request, copy)));
+    }
+    return res;
+  };
+  const saved = () => caches.match(e.request, { ignoreSearch: true });
+  if (url.href === LIBRARY) {
+    e.respondWith(saved().then((hit) => hit || fetch(e.request.url).then(save)));
+    return;
+  }
+  // 'no-cache' checks with the server rather than trusting the browser's saved copy.
+  const network = fetch(e.request.url, { cache: 'no-cache' }).then(save);
+  const slow = new Promise((resolve) => setTimeout(async () => resolve((await saved()) || network), SLOW));
+  e.respondWith(Promise.race([network, slow]).catch(async () => (await saved()) || Response.error()));
+  e.waitUntil(network.catch(() => {}));
 });
 
 self.addEventListener('notificationclick', (e) => {

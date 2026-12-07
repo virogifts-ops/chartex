@@ -29,16 +29,20 @@ const API = (() => {
       // Binance caps each response at 1,000 candles. Page backwards by open time
       // until the pair's first available candle, so long-term charts aren't
       // silently truncated to the latest ~2.7 years of daily data.
+      // Daily pages are a fixed 1,000 days apart, so several are requested at once.
+      const BATCH = 4;
+      const span = pageSize * 86400000;
       let pages = 0;
-      let lastPage = rows.length;
-      while (lastPage === pageSize && pages++ < 120) {
+      let more = rows.length === pageSize;
+      while (more && pages < 120) {
         const oldest = rows[0][0];
-        const older = await fetchPage(oldest - 1);
-        if (!older.length || older[0][0] >= oldest) break;
+        const batch = await Promise.all(Array.from({ length: BATCH }, (_, k) => fetchPage(oldest - 1 - k * span)));
+        pages += BATCH;
+        const seen = new Set(rows.map((r) => r[0]));
+        const older = batch.flat().filter((r) => !seen.has(r[0])).sort((a, b) => a[0] - b[0]);
+        if (!older.length) break;
         rows = older.concat(rows);
-        lastPage = older.length;
-        if (lastPage < pageSize) break;
-        await new Promise(resolve => setTimeout(resolve, 120));
+        more = batch.every((page) => page.length === pageSize);
       }
     }
     return rows.map((r) => ({
@@ -113,6 +117,11 @@ const API = (() => {
   }
 
   async function cryptoDailyHistory(symbol) {
+    if (!historyCache.has(symbol)) {
+      // The long history rarely changes, so a copy kept on this device is used first.
+      const saved = await Cache.get(`daily:${symbol}`);
+      if (saved?.length > 100) historyCache.set(symbol, Promise.resolve(saved));
+    }
     if (historyCache.has(symbol)) {
       // Past candles are kept; the latest are fetched again so they stay current.
       const kept = await historyCache.get(symbol);
@@ -120,17 +129,20 @@ const API = (() => {
       if (!fresh.length) return kept;
       const all = [...kept.filter((c) => c.time < fresh[0].time), ...fresh];
       historyCache.set(symbol, Promise.resolve(all));
+      Cache.set(`daily:${symbol}`, all);
       return all;
     }
     const pending = (async () => {
       const recent = await binanceKlines(symbol, '1d', 1000, true);
       if (!symbol.endsWith('USDT') || !recent.length) return recent;
+      let all = recent;
       try {
-        return [...await olderDaily(symbol, recent[0]), ...recent];
+        all = [...await olderDaily(symbol, recent[0]), ...recent];
       } catch (error) {
         console.warn('Older prices unavailable; showing Binance history.', error);
-        return recent;
       }
+      Cache.set(`daily:${symbol}`, all);
+      return all;
     })();
     historyCache.set(symbol, pending);
     try { return await pending; }
