@@ -444,6 +444,7 @@
   function showCandles(keepView = false) {
     Charts.setIntraday(state.chart, /[mh]$/.test(state.interval));
     Charts.setData(state.chart, state.candles, keepView);
+    showCompare();
     if (!keepView) {
       Charts.setAuto(state.chart, true);
       $('auto-btn').classList.add('active');
@@ -648,6 +649,26 @@
     return data;
   }
 
+  // A second symbol laid over the chart for comparison.
+  function showCompare() {
+    const other = state.compare;
+    Charts.setCompare(state.chart, other?.candles || [], state.candles, other ? label(other.symbol) : '');
+  }
+
+  async function loadCompare() {
+    const { market, interval } = state;
+    const other = state.compare;
+    if (!other) return;
+    try {
+      const { candles } = await fetchData(market, other.symbol, interval);
+      if (state.compare !== other || state.market !== market || state.interval !== interval) return;
+      other.candles = candles;
+      showCompare();
+    } catch {
+      toast(`Couldn't load ${label(other.symbol)} to compare`);
+    }
+  }
+
   async function loadChart({ silent = false } = {}) {
     const request = ++state.request;
     let shownFromCache = false;
@@ -686,6 +707,9 @@
       renderStats();
       showStatus();
       Cache.set(`chart:${market}:${symbol}:${interval}`, { candles: state.candles, meta });
+      if (state.compare?.market !== market) state.compare = null;
+      if (!silent) loadCompare();
+      showCompare();
     } catch (err) {
       if (request === state.request) setStatus(`Couldn't load ${label(symbol)}: ${err.message}`, true);
     }
@@ -1116,6 +1140,18 @@
       addSymbol(symbol);
     });
     $('edit-btn').onclick = openEditor;
+    $('compare-form').onsubmit = (e) => {
+      e.preventDefault();
+      const symbol = Markets.normalise(state.market, $('compare-input').value);
+      if (!symbol) return toast('Enter a symbol to compare');
+      state.compare = { market: state.market, symbol, candles: [] };
+      $('compare-input').value = '';
+      loadCompare();
+    };
+    $('compare-clear').onclick = () => {
+      state.compare = null;
+      showCompare();
+    };
     $('test-push').onclick = async () => {
       $('test-push').disabled = true;
       $('test-result').textContent = 'Sending…';

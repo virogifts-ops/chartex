@@ -93,6 +93,8 @@ const Charts = (() => {
     const bars = chart.addBarSeries({ upColor: GREEN, downColor: RED, visible: false });
     const vwap = thin(chart, '#f2c66d');
     vwap.applyOptions({ lineWidth: 2, lastValueVisible: true, title: 'VWAP' });
+    const compare = thin(chart, '#ff9ecb');
+    compare.applyOptions({ lineWidth: 2, lastValueVisible: true, visible: false });
     const overlays = {
       sma50: thin(chart, '#6fc3c9'),
       sma200: thin(chart, '#e0e0a0'),
@@ -251,7 +253,7 @@ const Charts = (() => {
     const profileObserver = profileCanvas && typeof ResizeObserver !== 'undefined'
       ? new ResizeObserver(drawVolumeProfile) : null;
     if (profileObserver) profileObserver.observe(profileCanvas.parentElement);
-    return { chart, line, area, bars, candles, volume, overlays, vwap, profileCanvas, drawVolumeProfile, rsiChart, rsi, macdChart, hist, macd, signal, orderflowChart, orderflow, cvd, oscillators, syncedCharts, type: 'line' };
+    return { chart, line, area, bars, candles, volume, overlays, vwap, compare, profileCanvas, drawVolumeProfile, rsiChart, rsi, macdChart, hist, macd, signal, orderflowChart, orderflow, cvd, oscillators, syncedCharts, type: 'line' };
   }
 
   function precisionFor(price) {
@@ -385,6 +387,21 @@ const Charts = (() => {
     });
   }
 
+  // A second symbol drawn on the same axis. It is scaled so both start from the same
+  // price where they first overlap, which shows which of the two moved more.
+  function setCompare(c, other, main, title) {
+    const closes = new Map(other.map((d) => [d.time, d.close]));
+    const start = main.find((d) => closes.has(d.time));
+    if (!start || !closes.get(start.time)) {
+      c.compare.setData([]);
+      c.compare.applyOptions({ visible: false });
+      return;
+    }
+    const scale = start.close / closes.get(start.time);
+    c.compare.setData(main.filter((d) => closes.has(d.time) && d.time >= start.time).map((d) => ({ time: d.time, value: closes.get(d.time) * scale })));
+    c.compare.applyOptions({ visible: true, title, priceFormat: precisionFor(start.close) });
+  }
+
   function setTrend(c, isUp) {
     const color = isUp ? GREEN : RED;
     c.line.applyOptions({ color });
@@ -420,5 +437,5 @@ const Charts = (() => {
     c.candles.applyOptions({ visible: type === 'candles' || type === 'heikin' });
   }
 
-  return { create, OSCILLATORS: Object.keys(OSCILLATORS), showAll, setLog, setAuto, isAuto, shown, setData, setIndicators, setTrend, setType, setIntraday, resetView };
+  return { create, OSCILLATORS: Object.keys(OSCILLATORS), showAll, setLog, setAuto, isAuto, shown, setData, setIndicators, setCompare, setTrend, setType, setIntraday, resetView };
 })();

@@ -1023,3 +1023,7 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
 .install-help ol{padding-left:22px;line-height:1.65}
 .install-help p{color:var(--text-muted);line-height:1.55;margin-top:12px}
 .install-help .install-share-symbol{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;width:25px;height:25px;border:1px solid var(--border);border-radius:7px;color:var(--green);font-weight:700}
+
+.compare-form { display: flex; gap: 6px; padding: 4px 12px 8px; }
+.compare-form input { flex: 1; min-width: 0; padding: 8px 10px; font-size: 16px; color: var(--text); background: var(--bg, #14162b); border: 1px solid var(--border); border-radius: 8px; }
+.compare-form button { padding: 8px 12px; border-radius: 8px; }
