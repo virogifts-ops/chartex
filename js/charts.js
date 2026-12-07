@@ -91,7 +91,23 @@ const Charts = (() => {
       bbUpper: thin(chart, '#a592e0'),
       bbMid: thin(chart, '#5d548c'),
       bbLower: thin(chart, '#a592e0'),
+      tenkan: thin(chart, '#6fa8e6'),
+      kijun: thin(chart, '#e0645c'),
+      spanA: thin(chart, 'rgba(169,214,118,0.7)'),
+      spanB: thin(chart, 'rgba(229,123,134,0.7)'),
+      supertrend: thin(chart, GREEN),
+      psar: thin(chart, '#f2c66d'),
+      kcUpper: thin(chart, '#6fc3c9'),
+      kcMid: thin(chart, '#3f7f84'),
+      kcLower: thin(chart, '#6fc3c9'),
+      dcUpper: thin(chart, '#e39a6f'),
+      dcMid: thin(chart, '#8c5f45'),
+      dcLower: thin(chart, '#e39a6f'),
     };
+    overlays.supertrend.applyOptions({ lineWidth: 2 });
+    overlays.psar.applyOptions({ lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: 2 });
+    for (const key of ['spanA', 'spanB']) overlays[key].applyOptions({ lineStyle: LightweightCharts.LineStyle.Dashed });
+    for (const key of ['bbMid', 'kcMid', 'dcMid']) overlays[key].applyOptions({ lineStyle: LightweightCharts.LineStyle.Dotted });
 
     const rsiChart = base(els.rsi);
     const rsi = thin(rsiChart, '#d885b4');
@@ -268,6 +284,22 @@ const Charts = (() => {
     c.overlays.bbMid.setData(points(bb.mid));
     c.overlays.bbLower.setData(points(bb.lower));
 
+    const ichimoku = Indicators.ichimoku(data);
+    c.overlays.tenkan.setData(points(ichimoku.tenkan));
+    c.overlays.kijun.setData(points(ichimoku.kijun));
+    c.overlays.spanA.setData(points(ichimoku.spanA));
+    c.overlays.spanB.setData(points(ichimoku.spanB));
+    const trend = Indicators.supertrend(data);
+    c.overlays.supertrend.setData(trend.line.map((v, i) => (v === null ? { time: data[i].time } : { time: data[i].time, value: v, color: trend.up[i] ? GREEN : RED })));
+    c.overlays.psar.setData(points(Indicators.psar(data)));
+    const keltner = Indicators.keltner(data), donchian = Indicators.donchian(data);
+    c.overlays.kcUpper.setData(points(keltner.upper));
+    c.overlays.kcMid.setData(points(keltner.mid));
+    c.overlays.kcLower.setData(points(keltner.lower));
+    c.overlays.dcUpper.setData(points(donchian.upper));
+    c.overlays.dcMid.setData(points(donchian.mid));
+    c.overlays.dcLower.setData(points(donchian.lower));
+
     c.rsi.setData(points(Indicators.rsi(closes)));
     const m = Indicators.macd(closes);
     c.macd.setData(points(m.line));
@@ -298,6 +330,16 @@ const Charts = (() => {
     c.chart.applyOptions({ handleScroll: { horzTouchDrag: true, vertTouchDrag: true, pressedMouseMove: true, mouseWheel: true } });
   }
 
+  // Overlay lines that one Indicators button switches on and off together.
+  const OVERLAY_GROUPS = {
+    bb: ['bbUpper', 'bbMid', 'bbLower'],
+    ichimoku: ['tenkan', 'kijun', 'spanA', 'spanB'],
+    supertrend: ['supertrend'],
+    psar: ['psar'],
+    keltner: ['kcUpper', 'kcMid', 'kcLower'],
+    donchian: ['dcUpper', 'dcMid', 'dcLower'],
+  };
+
   function setIndicators(c, on) {
     c.volume.applyOptions({ visible: on.volume });
     c.vwap.applyOptions({ visible: Boolean(on.vwap) });
@@ -305,7 +347,9 @@ const Charts = (() => {
     c.drawVolumeProfile?.();
     for (const key of ['sma', 'sma50', 'sma200', 'ema20']) c.overlays[key].applyOptions({ visible: on[key] });
     c.overlays.ema.applyOptions({ visible: on.ema });
-    [c.overlays.bbUpper, c.overlays.bbMid, c.overlays.bbLower].forEach((s) => s.applyOptions({ visible: on.bb }));
+    for (const [indicator, keys] of Object.entries(OVERLAY_GROUPS)) {
+      for (const key of keys) c.overlays[key].applyOptions({ visible: Boolean(on[indicator]) });
+    }
     // The panels may have just been unhidden, so line them up once they have a size.
     requestAnimationFrame(() => {
       const range = c.chart.timeScale().getVisibleLogicalRange();
