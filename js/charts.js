@@ -186,11 +186,27 @@ const Charts = (() => {
         profileCtx.fillRect(plotRight - width, Math.min(y1, y2), width, Math.max(1, Math.abs(y2 - y1)));
       });
       const poc = bins.indexOf(max);
-      const py = chart.priceScale('right').priceToCoordinate(low + ((poc + 0.5) / bins.length) * (high - low));
-      if (py !== null) {
-        profileCtx.fillStyle = 'rgba(242,198,109,0.9)';
-        profileCtx.fillRect(plotRight - barMax, py - 1, barMax, 2);
+      // 70% value area expands outward from the point of control.
+      const totalVolume = bins.reduce((sum, value) => sum + value, 0);
+      let valueArea = bins[poc] || 0, lower = poc, upper = poc;
+      while (totalVolume > 0 && valueArea < totalVolume * 0.70 && (lower > 0 || upper < bins.length - 1)) {
+        const below = lower > 0 ? bins[lower - 1] : -1;
+        const above = upper < bins.length - 1 ? bins[upper + 1] : -1;
+        if (above >= below && upper < bins.length - 1) { upper++; valueArea += bins[upper]; }
+        else if (lower > 0) { lower--; valueArea += bins[lower]; }
+        else break;
       }
+      const priceY = (index) => chart.priceScale('right').priceToCoordinate(low + ((index + 0.5) / bins.length) * (high - low));
+      const drawLevel = (index, color, thickness) => {
+        const y = priceY(index);
+        if (y !== null) {
+          profileCtx.fillStyle = color;
+          profileCtx.fillRect(plotRight - barMax, y - thickness / 2, barMax, thickness);
+        }
+      };
+      drawLevel(poc, 'rgba(242,198,109,0.95)', 2); // POC
+      drawLevel(upper, 'rgba(111,195,201,0.9)', 1); // VAH
+      drawLevel(lower, 'rgba(111,195,201,0.9)', 1); // VAL
     };
     const fortyBins = () => new Array(40).fill(0);
     chart.timeScale().subscribeVisibleLogicalRangeChange(drawVolumeProfile);
