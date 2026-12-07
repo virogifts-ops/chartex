@@ -291,7 +291,7 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
   .app-container { height: 100dvh; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
   .topbar { flex: 0 0 56px; min-height: 56px; }
   .content { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 0; }
-  .main-col { height: 100%; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .main-col { height: 100%; min-height: 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; display: flex; flex-direction: column; }
   .side { height: 100%; min-height: 0; top: 0; }
   .side .watch-row { min-height: 0; }
   .side .watchlist { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
@@ -619,7 +619,6 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
 }
 .panel.pane-dragging { opacity:.55; }
 @media (min-width:900px) {
-  .main-col > .indicator-stack { flex:0 1 auto; min-height:0; overflow-y:auto; scrollbar-width:thin; }
   .main-col > .chart-area { min-height:170px; }
   .indicator-stack > .panel { flex:0 0 auto; }
 }
@@ -663,7 +662,8 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
 
 @media (min-width:900px) {
   .main-col > .chart-area { height:var(--pane-height, auto); flex:0 0 var(--pane-height, auto); }
-  .main-col > .indicator-stack { flex:0 1 auto; min-height:0; overflow-y:auto; }
+  /* Panes show in full, with every resize handle in reach; the column scrolls if they don't all fit. */
+  .main-col > .indicator-stack { flex:0 0 auto; max-height:none; overflow:visible; }
 }
 @media (orientation:landscape) and (max-height:600px) and (max-width:899px) {
   .chart-area { height:var(--pane-height, calc(100dvh - 142px)); }
