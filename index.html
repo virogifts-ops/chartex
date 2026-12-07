@@ -19,7 +19,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png?v=2" />
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=2" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="css/styles.css?v=64" />
+  <link rel="stylesheet" href="css/styles.css?v=65" />
 </head>
 <body>
   <div class="app-container">
@@ -28,9 +28,6 @@
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>
       </button>
       <img class="brand" src="img/wordmark.png?v=2" alt="CharteX" />
-      <button type="button" class="install-app-btn" id="install-app-btn" aria-label="Add CharteX to Home Screen" title="Add CharteX to Home Screen">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg><span>Install</span>
-      </button>
       <nav class="tabs" id="tabs">
         <button data-market="crypto">Crypto</button>
         <button data-market="stocks">Stocks</button>
@@ -38,6 +35,12 @@
         <button data-market="forex">Forex</button>
       </nav>
     </header>
+
+    <aside class="install-prompt" id="install-prompt" aria-label="Install CharteX" hidden>
+      <button type="button" class="install-prompt-close" id="install-prompt-close" aria-label="Dismiss install suggestion">✕</button>
+      <div class="install-prompt-copy"><strong>Add CharteX to your Home Screen</strong><span>Open your charts quickly, like an app.</span></div>
+      <button type="button" class="install-prompt-action" id="install-app-btn">Add</button>
+    </aside>
 
     <main class="content">
       <aside class="side" id="ticker-panel">
