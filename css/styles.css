@@ -638,9 +638,25 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
 .indicator-stack > .harmonic-info .harmonic-nav { padding-bottom:3px; }
 
 /* Chart and indicator panes: independently sized, without narrowing the chart. */
-.main-chart-resize { height:12px; flex:0 0 12px; cursor:ns-resize; touch-action:none; position:relative; z-index:4; }
-.main-chart-resize::after { content:""; position:absolute; left:12px; right:12px; top:5px; height:2px; border-radius:2px; background:var(--border); }
-.main-chart-resize:active::after,.main-chart-resize.resizing::after { background:var(--green); height:4px; top:4px; }
+.main-chart-resize {
+  height:22px; flex:0 0 22px; cursor:ns-resize; touch-action:none;
+  position:relative; z-index:8; display:flex; align-items:center; justify-content:center;
+  border-top:1px solid var(--border); border-bottom:1px solid var(--border);
+  background:var(--surface); user-select:none;
+}
+.main-chart-resize::before {
+  content:""; width:52px; height:7px; border-top:2px dashed var(--text-muted);
+  border-bottom:2px dashed var(--text-muted); border-radius:2px; opacity:.9;
+}
+.main-chart-resize::after {
+  content:"↕"; position:absolute; right:10px; top:50%; transform:translateY(-50%);
+  color:var(--text-muted); font-size:15px; line-height:1; font-weight:600;
+}
+.main-chart-resize:hover { background:var(--surface-raised, var(--surface)); }
+.main-chart-resize:hover::before,.main-chart-resize:hover::after { border-color:var(--green); color:var(--green); }
+.main-chart-resize:active,.main-chart-resize.resizing { background:rgba(111,195,201,.12); }
+.main-chart-resize:active::before,.main-chart-resize.resizing::before { border-color:var(--green); }
+.main-chart-resize:active::after,.main-chart-resize.resizing::after { color:var(--green); }
 .indicator-stack > .panel,.indicator-stack > .harmonic-info { position:relative; flex:0 0 auto; min-width:0; border-top:1px solid var(--border); }
 .pane-text-panel { max-height:var(--pane-height, 116px); overflow:auto; padding:4px 12px 8px; }
 .pane-dragging { opacity:.5; }
@@ -652,7 +668,7 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
 @media (max-width:899px) {
   .pane-head { min-height:34px; }
   .pane-actions button { width:34px; height:32px; }
-  .main-chart-resize { height:14px; flex-basis:14px; }
+  .main-chart-resize { height:22px; flex-basis:22px; }
 }
 @media (orientation:landscape) and (max-height:600px) {
   .chart-wrapper { min-height:160px; }
