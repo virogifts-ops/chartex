@@ -45,6 +45,25 @@ const Elliott = (() => {
 
   const pct = (r) => `${+(r * 100).toFixed(1)}%`;
 
+  // Project Fibonacci Time completion points from a completed swing duration.
+  function fibTime(candles, startIndex, baseBars) {
+    if (!Number.isFinite(startIndex) || !Number.isFinite(baseBars) || baseBars <= 0 || !candles.length) return [];
+    const last = candles.length - 1;
+    const deltas = [];
+    for (let i = Math.max(1, last - 30); i <= last; i++) {
+      const delta = Number(candles[i].time) - Number(candles[i - 1].time);
+      if (Number.isFinite(delta) && delta > 0) deltas.push(delta);
+    }
+    if (!deltas.length) return [];
+    deltas.sort((a, b) => a - b);
+    const step = deltas[Math.floor(deltas.length / 2)];
+    return [0.618, 1, 1.618, 2.618].map((ratio) => {
+      const index = startIndex + Math.max(1, Math.round(baseBars * ratio));
+      const time = index <= last ? Number(candles[index].time) : Number(candles[last].time) + (index - last) * step;
+      return { ratio, index, time, bars: index - startIndex, barsAhead: index - last };
+    });
+  }
+
   function find(candles) {
     const last = candles.length - 1;
     const done = new Map();
@@ -80,7 +99,7 @@ const Elliott = (() => {
         const close = s * candles[last].close;
         if (intact && close > s * p[4].p && last - p[4].i <= 200 && (!forming || p[4].i > forming.points.at(-1).i)) {
           const targets = [0.618, 1, 1.618].map((r) => ({ label: `W5 ${pct(r)}`, price: p[4].p + s * w1 * r }));
-          forming = { kind: 'Impulse, wave 5 to come', points: p, labels: '01234', up: s === 1, ratios: { W2: r2, W3: w3 / w1, W4: r4 }, targets, projection: { label: '5?', price: targets[1].price }, stop: p[4].p };
+          forming = { kind: 'Impulse, wave 5 to come', points: p, labels: '01234', up: s === 1, ratios: { W2: r2, W3: w3 / w1, W4: r4 }, targets, projection: { label: '5?', price: targets[1].price }, timeTargets: fibTime(candles, p[4].i, p[3].i - p[2].i), stop: p[4].p };
         }
       }
       if (!forming && turns.length >= 3) {
@@ -88,7 +107,7 @@ const Elliott = (() => {
         const v = p.map((x) => s * x.p), w1 = v[1] - v[0], r2 = (v[1] - v[2]) / w1;
         if (w1 > 0 && r2 >= 0.2 && r2 <= 0.95 && last - p[2].i <= 200 && s * candles[last].close > s * p[0].p) {
           const targets = [1, 1.618, 2.618].map((r) => ({ label: `W3 ${pct(r)}`, price: p[2].p + s * w1 * r }));
-          forming = { kind: 'Wave 3 to come', points: p, labels: '012', up: s === 1, ratios: { W2: r2 }, targets, projection: { label: '3?', price: targets[1].price }, stop: p[0].p };
+          forming = { kind: 'Wave 3 to come', points: p, labels: '012', up: s === 1, ratios: { W2: r2 }, targets, projection: { label: '3?', price: targets[1].price }, timeTargets: fibTime(candles, p[2].i, p[1].i - p[0].i), stop: p[0].p };
         }
       }
     }
