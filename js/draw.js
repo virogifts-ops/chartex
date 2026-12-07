@@ -193,7 +193,8 @@ const Draw = (() => {
       }
     } else if (d.type === 'fixedProfile' && b) {
       const first = Math.max(0, Math.min(times.length-1, times.findIndex(t=>t>=Math.min(d.points[0].t,d.points[1].t))));
-      const endIndex = times.findIndex(t=>t>=Math.max(d.points[0].t,d.points[1].t));\n      const last = Math.max(first, endIndex < 0 ? times.length - 1 : endIndex);
+      const endIndex = times.findIndex(t=>t>=Math.max(d.points[0].t,d.points[1].t));
+      const last = Math.max(first, endIndex < 0 ? times.length - 1 : endIndex);
       const selectedBars = bars.slice(first, last < first ? bars.length : last+1);
       if (selectedBars.length) {
         const low = Math.min(...selectedBars.map(x=>x.low)), high = Math.max(...selectedBars.map(x=>x.high));
