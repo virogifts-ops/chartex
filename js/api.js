@@ -273,7 +273,7 @@ const API = (() => {
       WIF: 'dogwifhat', INJ: 'Injective', RENDER: 'Render'
     };
     const queries = market === 'crypto'
-      ? [...new Set([cryptoNames[baseSymbol], `${baseSymbol}-USD`].filter(Boolean))]
+      ? [...new Set([cryptoNames[baseSymbol], `${baseSymbol} cryptocurrency`, `${baseSymbol}-USD`].filter(Boolean))]
       : [symbol];
     const articles = [];
     const seen = new Set();
