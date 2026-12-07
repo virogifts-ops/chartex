@@ -752,3 +752,10 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
   .desktop-market-strip .sentiment-card #fng { display:block; margin:0; font-size:12px; white-space:nowrap; }
   .desktop-market-strip .sentiment-card small { display:none; }
 }
+
+
+/* Desktop ticker rows are reordered directly by dragging; hide the legacy button. */
+@media (min-width:900px) {
+  .watch-row .menu-btn { display:none !important; }
+  .watch-row { padding-left:8px; }
+}
