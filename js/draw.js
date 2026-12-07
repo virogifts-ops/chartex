@@ -75,25 +75,31 @@ const Draw = (() => {
   }
 
   // ---------- Magnet ----------
-  const REACH = 18; // pixels
+  const REACH = 12; // pixels; keep magnet precise around crowded candles
 
-  // The nearest candle price to a screen position, or null if none is close.
+  // Snap to the closest visible price on the candle under the pointer.
+  // Do not search neighbouring candles: their OHLC values can be only a few
+  // pixels away and used to steal the snap from the candle the user targeted.
   function nearest(x, y) {
     const a = axis();
-    if (!magnet || !a) return null;
-    const centre = Math.round((x - a.x0) / a.step);
-    const span = Math.ceil(REACH / Math.abs(a.step));
-    const keys = ['candles', 'heikin', 'bars'].includes(c.type) ? ['open', 'high', 'low', 'close'] : ['close']; // only what's visible
+    if (!magnet || !a || !bars.length || !Number.isFinite(a.step) || !a.step) return null;
+    const i = Math.max(0, Math.min(bars.length - 1, Math.round((x - a.x0) / a.step)));
+    const px = a.x0 + i * a.step;
+    const xDistance = Math.abs(px - x);
+    if (xDistance > REACH) return null;
+    const keys = ['candles', 'heikin', 'bars'].includes(c.type) ? ['open', 'high', 'low', 'close'] : ['close'];
     let best = null;
-    for (let i = Math.max(0, centre - span); i <= Math.min(bars.length - 1, centre + span); i++) {
-      for (const key of keys) {
-        const py = series().priceToCoordinate(bars[i][key]);
-        if (py === null) continue;
-        const px = a.x0 + i * a.step;
-        const distance = Math.hypot(px - x, py - y);
-        if (distance <= REACH && (!best || distance < best.distance)) {
-          best = { distance, dx: px - x, dy: py - y, point: { t: times[i], p: bars[i][key] } };
-        }
+    for (const key of keys) {
+      const price = bars[i]?.[key];
+      if (!Number.isFinite(price)) continue;
+      const py = series().priceToCoordinate(price);
+      if (py === null) continue;
+      const yDistance = Math.abs(py - y);
+      // Vertical proximity decides which price level was intended; horizontal
+      // distance is only a small tie-breaker when OHLC levels overlap.
+      const score = yDistance + xDistance * 0.15;
+      if (yDistance <= REACH && (!best || score < best.score)) {
+        best = { score, distance: Math.hypot(xDistance, yDistance), dx: px - x, dy: py - y, point: { t: times[i], p: price } };
       }
     }
     return best;
