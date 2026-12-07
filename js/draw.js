@@ -124,8 +124,8 @@ const Draw = (() => {
   }
 
   // How many taps each two-or-more point drawing needs.
-  const NEED = { trend: 2, ray: 2, extended: 2, arrow: 2, rect: 2, ellipse: 2, triangle: 3, long: 3, short: 3, fib: 2, measure: 2, channel: 3 };
-  const COLOURS = { hray: '#d9ad6c', vray: '#d9ad6c', hline: '#d9ad6c', vline: '#d9ad6c', rect: '#6fc3c9', ellipse: '#6fc3c9', triangle: '#6fc3c9', channel: '#6fc3c9', fib: '#a592e0', free: '#dcdef2', text: '#dcdef2' };
+  const NEED = { fixedProfile: 2, trend: 2, ray: 2, extended: 2, arrow: 2, rect: 2, ellipse: 2, triangle: 3, long: 3, short: 3, fib: 2, measure: 2, channel: 3 };
+  const COLOURS = { hray: '#d9ad6c', vray: '#d9ad6c', hline: '#d9ad6c', vline: '#d9ad6c', rect: '#6fc3c9', ellipse: '#6fc3c9', triangle: '#6fc3c9', channel: '#6fc3c9', fixedProfile: '#6fc3c9', anchoredVwap: '#f2c66d', fib: '#a592e0', free: '#dcdef2', text: '#dcdef2' };
   const FAR = 100; // how many segment lengths a ray runs on for
 
   const along = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
@@ -173,7 +173,45 @@ const Draw = (() => {
     const dash = d.lineStyle === 'dashed' ? '7 5' : d.lineStyle === 'dotted' ? '2 5' : undefined;
     const line = (p, q, extra) => el('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y, stroke, 'stroke-width': weight, 'stroke-linecap':'round', 'stroke-linejoin':'round', ...(dash ? {'stroke-dasharray':dash} : {}), ...extra });
 
-    if (d.type === 'text') {
+    if (d.type === 'anchoredVwap') {
+      const start = times.findIndex((t) => t >= d.points[0].t);
+      if (start >= 0) {
+        let pv = 0, volume = 0;
+        const path = [];
+        for (let i = start; i < bars.length; i++) {
+          const bar = bars[i], v = Number(bar.volume) || 0;
+          pv += ((bar.high + bar.low + bar.close) / 3) * v;
+          volume += v;
+          const value = volume ? pv / volume : (bar.high + bar.low + bar.close) / 3;
+          const x = axis()?.x0 + i * (axis()?.step || 0), y = series().priceToCoordinate(value);
+          if (Number.isFinite(x) && y !== null) path.push({x,y});
+        }
+        if (path.length > 1) el('polyline',{points:path.map(p=>`${p.x},${p.y}`).join(' '),stroke, 'stroke-width':weight, fill:'none'});
+        const anchor = toXY(d.points[0]);
+        if (anchor) el('circle',{cx:anchor.x,cy:anchor.y,r:4,fill:stroke});
+      }
+    } else if (d.type === 'fixedProfile' && b) {
+      const first = Math.max(0, Math.min(times.length-1, times.findIndex(t=>t>=Math.min(d.points[0].t,d.points[1].t))));
+      const last = Math.max(first, times.findIndex(t=>t>=Math.max(d.points[0].t,d.points[1].t)));
+      const selectedBars = bars.slice(first, last < first ? bars.length : last+1);
+      if (selectedBars.length) {
+        const low = Math.min(...selectedBars.map(x=>x.low)), high = Math.max(...selectedBars.map(x=>x.high));
+        const count = 28, bins = Array(count).fill(0), span = Math.max(high-low, Number.EPSILON);
+        selectedBars.forEach(bar => {
+          const from = Math.max(0, Math.min(count-1, Math.floor((bar.low-low)/span*count)));
+          const to = Math.max(0, Math.min(count-1, Math.floor((bar.high-low)/span*count)));
+          const each = (Number(bar.volume)||0) / Math.max(1,to-from+1);
+          for(let k=from;k<=to;k++) bins[k]+=each;
+        });
+        const max = Math.max(...bins,1), maxWidth = Math.min(140, Math.abs(b.x-a.x));
+        bins.forEach((v,k)=>{
+          const p1=series().priceToCoordinate(low+(k/count)*span), p2=series().priceToCoordinate(low+((k+1)/count)*span);
+          if(p1===null||p2===null)return;
+          const w=maxWidth*v/max;
+          el('rect',{x:Math.min(a.x,b.x),y:Math.min(p1,p2),width:w,height:Math.max(1,Math.abs(p2-p1)),fill:stroke,'fill-opacity':0.45,stroke:'none'});
+        });
+      }
+    } else if (d.type === 'text') {
       el('text', { x: a.x, y: a.y, fill: stroke, 'font-size': 13 }, d.text);
     } else if (d.type === 'free') {
       el('polyline', { points: pts.map((p) => `${p.x},${p.y}`).join(' '), stroke, 'stroke-width': weight, 'stroke-linecap':'round', 'stroke-linejoin':'round', ...(dash ? {'stroke-dasharray':dash} : {}), fill: 'none' });
@@ -324,7 +362,7 @@ const Draw = (() => {
       }));
     });
     if (draft) {
-      const follow = preview && NEED[draft.type] && !['rect', 'ellipse'].includes(draft.type);
+      const follow = preview && NEED[draft.type] && !['rect', 'ellipse', 'fixedProfile'].includes(draft.type);
       shape(follow ? { ...draft, points: [...draft.points, preview] } : draft, width);
     }
   }
@@ -518,7 +556,7 @@ const Draw = (() => {
     e.preventDefault();
     svg.parentElement.setPointerCapture?.(e.pointerId);
 
-    if (tool === 'rect' || tool === 'ellipse') {
+    if (tool === 'anchoredVwap') { commit({ type: tool, points: [point] }); finishTool('Anchored VWAP placed.');\n    } else if (tool === 'rect' || tool === 'ellipse' || tool === 'fixedProfile') {
       selected = -1;
       draft = { type: tool, points: [point, point] };
     } else if (tool === 'hline' || tool === 'vline' || tool === 'hray' || tool === 'vray') {
@@ -608,7 +646,7 @@ const Draw = (() => {
       }
     }
     pressed = null;
-    if (draft?.type === 'rect' || draft?.type === 'ellipse') {
+    if (draft?.type === 'rect' || draft?.type === 'ellipse' || draft?.type === 'fixedProfile') {
       const finishedType = draft.type;
       const [a,b] = draft.points;
       if (a && b && Math.hypot((toXY(a)?.x ?? 0)-(toXY(b)?.x ?? 0),(toXY(a)?.y ?? 0)-(toXY(b)?.y ?? 0)) > 4) commit(draft);
@@ -641,6 +679,8 @@ const Draw = (() => {
     extended: 'Tap two points the line passes through.',
     arrow: 'Tap the tail, then the head.',
     channel: 'Tap the two ends of one side, then the other side.',
+    fixedProfile: 'Drag across the candles to set the fixed volume-profile range.',
+    anchoredVwap: 'Tap a candle to anchor VWAP. It calculates forward from that point.',
     rect: 'Click and drag from one corner to the opposite corner. Release to finish.',
     ellipse: 'Click and drag to size an ellipse.',
     triangle: 'Tap three points to draw a triangle.',
