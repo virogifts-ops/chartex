@@ -649,8 +649,9 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
   border-bottom:2px dashed var(--text-muted); border-radius:2px; opacity:.9;
 }
 .main-chart-resize::after {
-  content:"↕"; position:absolute; right:10px; top:50%; transform:translateY(-50%);
-  color:var(--text-muted); font-size:15px; line-height:1; font-weight:600;
+  content:""; position:absolute; right:12px; top:50%; transform:translateY(-50%);
+  width:12px; height:16px; background:var(--text-muted);
+  clip-path:polygon(50% 0,100% 28%,70% 28%,70% 72%,100% 72%,50% 100%,0 72%,30% 72%,30% 28%,0 28%);
 }
 .main-chart-resize:hover { background:var(--surface-raised, var(--surface)); }
 .main-chart-resize:hover::before,.main-chart-resize:hover::after { border-color:var(--green); color:var(--green); }
