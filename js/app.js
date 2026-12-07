@@ -19,7 +19,7 @@
     type: ['line', 'area', 'candles', 'bars', 'heikin'].includes(saved.type) ? saved.type : 'candles',
     lists: { ...DEFAULTS, ...saved.lists },
     selected: { crypto: 'BTCUSDT', stocks: 'AAPL', metals: 'GC=F', forex: 'GBPUSD=X', ...saved.selected },
-    indicators: { volume: true, harmonics: false, sma: false, sma50: false, sma200: false, ema20: false, ema: false, bb: false, rsi: false, macd: false, orderflow: false, fvg: false, elliott: false, ichimoku: false, supertrend: false, psar: false, keltner: false, donchian: false, vwap: false, ...saved.indicators },
+    indicators: { volume: true, harmonics: false, sma: false, sma50: false, sma200: false, ema20: false, ema: false, bb: false, rsi: false, macd: false, orderflow: false, fvg: false, elliott: false, ichimoku: false, supertrend: false, psar: false, keltner: false, donchian: false, vwap: false, stoch: false, willr: false, cci: false, mfi: false, adx: false, atr: false, obv: false, ...saved.indicators },
     ratio: false,
     quotes: {},      // symbol -> { price, base, currency }
     candles: [],
@@ -614,6 +614,7 @@
     $('panel-rsi').hidden = !state.indicators.rsi;
     $('panel-macd').hidden = !state.indicators.macd;
     $('panel-orderflow').hidden = !state.indicators.orderflow;
+    for (const key of Charts.OSCILLATORS) $(`panel-${key}`).hidden = !state.indicators[key];
     const supported = state.market === 'crypto';
     $('orderflow-note').hidden = supported;
     $('orderflow-note').textContent = supported ? '' : 'True buyer/seller order flow needs trade-side data. This price feed supplies OHLCV only.';
@@ -1038,7 +1039,7 @@
   }
 
   function init() {
-    state.chart = Charts.create({ price: $('chart'), volumeProfile: $('volume-profile'), rsi: $('rsi-chart'), macd: $('macd-chart'), orderflow: $('orderflow-chart') });
+    state.chart = Charts.create({ price: $('chart'), volumeProfile: $('volume-profile'), rsi: $('rsi-chart'), macd: $('macd-chart'), orderflow: $('orderflow-chart'), ...Object.fromEntries(Charts.OSCILLATORS.map((key) => [key, $(`${key}-chart`)])) });
     Charts.setType(state.chart, state.type);
     Draw.init(state.chart, $('draw-layer'), showTool);
     applyIndicators();

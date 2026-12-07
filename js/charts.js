@@ -61,6 +61,17 @@ const Charts = (() => {
     color, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false,
   });
 
+  // Extra oscillator panes, each built from this table. `levels` draw guide lines.
+  const OSCILLATORS = {
+    stoch: { lines: { k: '#7e9ce6', d: '#e39a6f' }, levels: [80, 20], compute: (d) => Indicators.stochastic(d) },
+    willr: { lines: { value: '#d885b4' }, levels: [-20, -80], compute: (d) => ({ value: Indicators.williamsR(d) }) },
+    cci: { lines: { value: '#6fc3c9' }, levels: [100, -100], compute: (d) => ({ value: Indicators.cci(d) }) },
+    mfi: { lines: { value: '#a592e0' }, levels: [80, 20], compute: (d) => ({ value: Indicators.mfi(d) }) },
+    adx: { lines: { adx: '#f2c66d', plus: GREEN, minus: RED }, levels: [25], compute: (d) => Indicators.adx(d) },
+    atr: { lines: { value: '#e0e0a0' }, levels: [], compute: (d) => ({ value: Indicators.atr(d) }) },
+    obv: { lines: { value: '#7e9ce6' }, levels: [], compute: (d) => ({ value: Indicators.obv(d) }) },
+  };
+
   function create(els) {
     const chart = base(els.price);
     chart.applyOptions({
@@ -136,9 +147,20 @@ const Charts = (() => {
       priceScaleId: 'left',
     });
 
+    const oscillators = {};
+    for (const [key, spec] of Object.entries(OSCILLATORS)) {
+      if (!els[key]) continue;
+      const pane = base(els[key]);
+      const series = {};
+      for (const [name, color] of Object.entries(spec.lines)) series[name] = thin(pane, color);
+      const first = Object.values(series)[0];
+      for (const price of spec.levels) first.createPriceLine({ price, color: '#363a63', lineWidth: 1, axisLabelVisible: true });
+      oscillators[key] = { chart: pane, series };
+    }
+
     // Keep the time axis in lockstep whichever panel the user pans or zooms.
     // A guard prevents the range updates we apply to sibling charts from looping.
-    const syncedCharts = [chart, rsiChart, macdChart, orderflowChart];
+    const syncedCharts = [chart, rsiChart, macdChart, orderflowChart, ...Object.values(oscillators).map((o) => o.chart)];
     let syncingRange = false;
     for (const source of syncedCharts) {
       source.timeScale().subscribeVisibleLogicalRangeChange((range) => {
@@ -229,7 +251,7 @@ const Charts = (() => {
     const profileObserver = profileCanvas && typeof ResizeObserver !== 'undefined'
       ? new ResizeObserver(drawVolumeProfile) : null;
     if (profileObserver) profileObserver.observe(profileCanvas.parentElement);
-    return { chart, line, area, bars, candles, volume, overlays, vwap, profileCanvas, drawVolumeProfile, rsiChart, rsi, macdChart, hist, macd, signal, orderflowChart, orderflow, cvd, type: 'line' };
+    return { chart, line, area, bars, candles, volume, overlays, vwap, profileCanvas, drawVolumeProfile, rsiChart, rsi, macdChart, hist, macd, signal, orderflowChart, orderflow, cvd, oscillators, syncedCharts, type: 'line' };
   }
 
   function precisionFor(price) {
@@ -305,6 +327,12 @@ const Charts = (() => {
     c.macd.setData(points(m.line));
     c.signal.setData(points(m.signal));
     c.hist.setData(points(m.hist).map((p) => ({ ...p, color: p.value >= 0 ? GREEN : RED })));
+    for (const [key, spec] of Object.entries(OSCILLATORS)) {
+      const pane = c.oscillators[key];
+      if (!pane) continue;
+      const result = spec.compute(data);
+      for (const [name, series] of Object.entries(pane.series)) series.setData(points(result[name]));
+    }
     const flowRows = data.filter((d) => Number.isFinite(d.delta));
     c.orderflow.setData(flowRows.map((d) => ({
       time: d.time, value: d.delta, color: d.delta >= 0 ? GREEN : RED,
@@ -353,7 +381,7 @@ const Charts = (() => {
     // The panels may have just been unhidden, so line them up once they have a size.
     requestAnimationFrame(() => {
       const range = c.chart.timeScale().getVisibleLogicalRange();
-      if (range) [c.rsiChart, c.macdChart, c.orderflowChart].forEach((x) => x.timeScale().setVisibleLogicalRange(range));
+      if (range) c.syncedCharts.slice(1).forEach((x) => x.timeScale().setVisibleLogicalRange(range));
     });
   }
 
@@ -392,5 +420,5 @@ const Charts = (() => {
     c.candles.applyOptions({ visible: type === 'candles' || type === 'heikin' });
   }
 
-  return { create, showAll, setLog, setAuto, isAuto, shown, setData, setIndicators, setTrend, setType, setIntraday, resetView };
+  return { create, OSCILLATORS: Object.keys(OSCILLATORS), showAll, setLog, setAuto, isAuto, shown, setData, setIndicators, setTrend, setType, setIntraday, resetView };
 })();

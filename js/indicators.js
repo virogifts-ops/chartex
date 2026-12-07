@@ -162,5 +162,106 @@ const Indicators = (() => {
     return out;
   }
 
-  return { sma, ema, bollinger, rsi, macd, atr, donchian, keltner, ichimoku, supertrend, psar };
+  // ---------- Oscillators ----------
+  // A simple average that skips the leading nulls.
+  function smoothed(values, n) {
+    const first = values.findIndex((v) => v !== null);
+    if (first < 0) return values.map(() => null);
+    return values.map((_, i) => null).map((_, i) => {
+      if (i < first + n - 1) return null;
+      let sum = 0;
+      for (let j = i - n + 1; j <= i; j++) sum += values[j];
+      return sum / n;
+    });
+  }
+
+  // %K is where the close sits in the recent range, %D smooths it.
+  function stochastic(candles, n = 14, kSmooth = 3, dSmooth = 3) {
+    const highs = candles.map((c) => c.high), lows = candles.map((c) => c.low);
+    const raw = candles.map((c, i) => {
+      if (i < n - 1) return null;
+      const hi = highest(highs, n, i), lo = lowest(lows, n, i);
+      return hi === lo ? 50 : ((c.close - lo) / (hi - lo)) * 100;
+    });
+    const k = smoothed(raw, kSmooth);
+    return { k, d: smoothed(k, dSmooth) };
+  }
+
+  // Williams %R runs from -100 (oversold) to 0 (overbought).
+  function williamsR(candles, n = 14) {
+    const highs = candles.map((c) => c.high), lows = candles.map((c) => c.low);
+    return candles.map((c, i) => {
+      if (i < n - 1) return null;
+      const hi = highest(highs, n, i), lo = lowest(lows, n, i);
+      return hi === lo ? -50 : ((hi - c.close) / (hi - lo)) * -100;
+    });
+  }
+
+  function cci(candles, n = 20) {
+    const typical = candles.map((c) => (c.high + c.low + c.close) / 3);
+    const mean = sma(typical, n);
+    return typical.map((t, i) => {
+      if (mean[i] === null) return null;
+      let deviation = 0;
+      for (let j = i - n + 1; j <= i; j++) deviation += Math.abs(typical[j] - mean[i]);
+      deviation /= n;
+      return deviation === 0 ? 0 : (t - mean[i]) / (0.015 * deviation);
+    });
+  }
+
+  // On-balance volume: volume added on up closes and taken off on down closes.
+  function obv(candles) {
+    let total = 0;
+    return candles.map((c, i) => {
+      if (i > 0) total += Math.sign(c.close - candles[i - 1].close) * (Number(c.volume) || 0);
+      return total;
+    });
+  }
+
+  // Money flow index: an RSI that weights each candle by volume.
+  function mfi(candles, n = 14) {
+    const typical = candles.map((c) => (c.high + c.low + c.close) / 3);
+    return candles.map((c, i) => {
+      if (i < n) return null;
+      let up = 0, down = 0;
+      for (let j = i - n + 1; j <= i; j++) {
+        const flow = typical[j] * (Number(candles[j].volume) || 0);
+        if (typical[j] > typical[j - 1]) up += flow;
+        else if (typical[j] < typical[j - 1]) down += flow;
+      }
+      if (down === 0) return up === 0 ? 50 : 100;
+      return 100 - 100 / (1 + up / down);
+    });
+  }
+
+  // Wilder's average directional index with the +DI and -DI lines.
+  function adx(candles, n = 14) {
+    const length = candles.length;
+    const plus = Array(length).fill(null), minus = Array(length).fill(null), line = Array(length).fill(null);
+    let tr = 0, up = 0, down = 0, dxSum = 0, dxCount = 0, average = null;
+    for (let i = 1; i < length; i++) {
+      const c = candles[i], p = candles[i - 1];
+      const range = Math.max(c.high - c.low, Math.abs(c.high - p.close), Math.abs(c.low - p.close));
+      const upMove = c.high - p.high, downMove = p.low - c.low;
+      const plusDM = upMove > downMove && upMove > 0 ? upMove : 0;
+      const minusDM = downMove > upMove && downMove > 0 ? downMove : 0;
+      if (i <= n) { tr += range; up += plusDM; down += minusDM; }
+      else { tr = tr - tr / n + range; up = up - up / n + plusDM; down = down - down / n + minusDM; }
+      if (i < n) continue;
+      plus[i] = tr ? (up / tr) * 100 : 0;
+      minus[i] = tr ? (down / tr) * 100 : 0;
+      const sum = plus[i] + minus[i];
+      const dx = sum ? (Math.abs(plus[i] - minus[i]) / sum) * 100 : 0;
+      if (average === null) {
+        dxSum += dx; dxCount++;
+        if (dxCount === n) { average = dxSum / n; line[i] = average; }
+      } else {
+        average = (average * (n - 1) + dx) / n;
+        line[i] = average;
+      }
+    }
+    return { adx: line, plus, minus };
+  }
+
+  return { sma, ema, bollinger, rsi, macd, atr, donchian, keltner, ichimoku, supertrend, psar, stochastic, williamsR, cci, obv, mfi, adx };
 })();
