@@ -261,8 +261,19 @@ const API = (() => {
     // Yahoo's multi-word crypto searches (e.g. "BTC cryptocurrency") often
     // return no stories. Resolve the actual Yahoo Finance ticker first.
     const baseSymbol = String(symbol).trim().toUpperCase().replace(/USDT$/, '').replace(/USD$/, '');
+    const cryptoNames = {
+      BTC: 'Bitcoin', ETH: 'Ethereum', BNB: 'BNB', XRP: 'XRP',
+      SOL: 'Solana', DOGE: 'Dogecoin', ADA: 'Cardano', TRX: 'TRON',
+      LINK: 'Chainlink', AVAX: 'Avalanche', DOT: 'Polkadot', LTC: 'Litecoin',
+      BCH: 'Bitcoin Cash', XLM: 'Stellar', TON: 'Toncoin', SHIB: 'Shiba Inu',
+      SUI: 'Sui', HBAR: 'Hedera', XMR: 'Monero', ETC: 'Ethereum Classic',
+      NEAR: 'NEAR Protocol', APT: 'Aptos', ICP: 'Internet Computer',
+      FIL: 'Filecoin', ATOM: 'Cosmos', ARB: 'Arbitrum', OP: 'Optimism',
+      UNI: 'Uniswap', AAVE: 'Aave', MKR: 'Maker', PEPE: 'Pepe',
+      WIF: 'dogwifhat', INJ: 'Injective', RENDER: 'Render'
+    };
     const queries = market === 'crypto'
-      ? [`${baseSymbol}-USD`]
+      ? [...new Set([cryptoNames[baseSymbol], `${baseSymbol}-USD`].filter(Boolean))]
       : [symbol];
     const articles = [];
     const seen = new Set();
