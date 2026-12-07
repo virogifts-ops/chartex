@@ -719,11 +719,12 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
 /* Compact desktop-only market overview inside the existing fixed-height banner. */
 @media (min-width:900px) {
   .topbar { gap:10px; overflow:hidden; }
-  .topbar .tabs { margin-left:0; flex:0 0 auto; }
+  .topbar .brand { flex:0 0 auto; }
   .topbar .desktop-market-strip {
-    display:flex; align-items:center; justify-content:flex-end; gap:8px;
-    flex:1 1 0; min-width:0; height:40px; margin-left:0;
+    display:flex; align-items:center; justify-content:flex-start; gap:8px;
+    flex:1 1 auto; min-width:0; height:40px; margin:0;
   }
+  .topbar .tabs { margin-left:auto; flex:0 0 auto; }
   .desktop-market-strip .holdings-card,
   .desktop-market-strip .sentiment-card {
     display:flex; align-items:center; gap:9px; min-width:0; height:36px;
