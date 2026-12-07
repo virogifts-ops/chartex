@@ -171,8 +171,8 @@ const Draw = (() => {
     }
     if (d.type === 'fibExt') {
       if (!third) return [[a, b]];
-      return [[a, b], [b, third], ...EXTENSIONS.map((level) => {
-        const y = series().priceToCoordinate(extensionPrice(d, level));
+      return [[a, b], [b, third], ...shownLevels(d).map(({ value }) => {
+        const y = series().priceToCoordinate(extensionPrice(d, value));
         return [{ x: third.x, y }, { x: width, y }];
       })];
     }
@@ -182,9 +182,71 @@ const Draw = (() => {
 
   // Where a move of the first two points, repeated from the third, reaches at each ratio.
   const EXTENSIONS = [0.618, 1, 1.272, 1.618, 2, 2.618];
+  // Each Fibonacci line has its own ratio, colour and visibility, which the settings dialog edits.
+  const FIB_COLOURS = { 0: '#787b86', 0.236: '#f23645', 0.382: '#ff9800', 0.5: '#4caf50', 0.618: '#089981', 0.786: '#00bcd4', 1: '#787b86', 1.272: '#9c27b0', 1.618: '#2962ff', 2: '#e91e63', 2.618: '#f23645' };
+  const levelsFor = (d) => d.levels || (d.type === 'fibExt' ? EXTENSIONS : FIB).map((value) => ({ value, color: FIB_COLOURS[value] || '#a592e0', show: true }));
+  const shownLevels = (d) => levelsFor(d).filter((l) => l.show && Number.isFinite(l.value));
+  // The colour picker still recolours every line until the lines have been set one by one.
+  const levelColour = (d, l) => (d.color && !d.levels ? d.color : l.color);
   const extensionPrice = (d, level) => d.points[2].p + (d.points[1].p - d.points[0].p) * level;
 
   const fibY = (d, level) => series().priceToCoordinate(d.points[1].p + (d.points[0].p - d.points[1].p) * level);
+
+  // Volume by price across the chosen candles, with the point of control (most volume)
+  // and the value area (the prices holding most of it) marked.
+  function fixedProfile(d, a, b, stroke, width) {
+    const [from, to] = [Math.min(d.points[0].t, d.points[1].t), Math.max(d.points[0].t, d.points[1].t)];
+    const first = Math.max(0, times.findIndex((t) => t >= from));
+    const endIndex = times.findIndex((t) => t >= to);
+    const last = Math.max(first, endIndex < 0 ? times.length - 1 : endIndex);
+    const selectedBars = bars.slice(first, last + 1);
+    if (!selectedBars.length) return;
+    const low = Math.min(...selectedBars.map((x) => x.low)), high = Math.max(...selectedBars.map((x) => x.high));
+    const count = Math.max(8, Math.min(120, Number(d.rows) || 28));
+    const share = Math.max(0.3, Math.min(0.95, (Number(d.valueArea) || 70) / 100));
+    const span = Math.max(high - low, Number.EPSILON);
+    const bins = Array(count).fill(0);
+    for (const bar of selectedBars) {
+      const lo = Math.max(0, Math.min(count - 1, Math.floor(((bar.low - low) / span) * count)));
+      const hi = Math.max(0, Math.min(count - 1, Math.floor(((bar.high - low) / span) * count)));
+      for (let k = lo; k <= hi; k++) bins[k] += (Number(bar.volume) || 0) / (hi - lo + 1);
+    }
+    const max = Math.max(...bins, 1);
+    const poc = bins.indexOf(max);
+    // The value area grows from the point of control towards whichever side holds more.
+    const total = bins.reduce((sum, v) => sum + v, 0);
+    let held = bins[poc], lower = poc, upper = poc;
+    while (held < total * share && (lower > 0 || upper < count - 1)) {
+      const below = lower > 0 ? bins[lower - 1] : -1, above = upper < count - 1 ? bins[upper + 1] : -1;
+      if (above >= below) held += bins[++upper]; else held += bins[--lower];
+    }
+    const y = (price) => series().priceToCoordinate(price);
+    const edge = (k) => low + (k / count) * span;
+    const x0 = Math.min(a.x, b.x), maxWidth = Math.max(20, Math.min(140, Math.abs(b.x - a.x)));
+    const pocColour = d.pocColor || '#f2c66d', areaColour = d.areaColor || '#6fc3c9';
+    const top = y(edge(upper + 1)), bottom = y(edge(lower));
+    if (top !== null && bottom !== null) {
+      el('rect', { x: x0, y: Math.min(top, bottom), width: Math.max(0, Math.abs(b.x - a.x)), height: Math.abs(bottom - top), fill: areaColour, 'fill-opacity': 0.07, stroke: 'none' });
+    }
+    bins.forEach((v, k) => {
+      const p1 = y(edge(k)), p2 = y(edge(k + 1));
+      if (p1 === null || p2 === null) return;
+      const inside = k >= lower && k <= upper;
+      el('rect', { x: x0, y: Math.min(p1, p2), width: (maxWidth * v) / max, height: Math.max(1, Math.abs(p2 - p1) - 0.5), fill: k === poc ? pocColour : inside ? stroke : areaColour, 'fill-opacity': k === poc ? 0.85 : inside ? 0.5 : 0.22, stroke: 'none' });
+    });
+    // Lines run on to the right edge so the levels can be traced across the chart.
+    const mark = (price, colour, name, dash) => {
+      const py = y(price);
+      if (py === null) return;
+      el('line', { x1: x0, x2: Math.max(width, x0), y1: py, y2: py, stroke: colour, 'stroke-width': 1.2, 'stroke-opacity': 0.9, ...(dash ? { 'stroke-dasharray': dash } : {}) });
+      el('text', { x: Math.max(x0 + 4, width - 100), y: py - 3, fill: colour, 'font-size': 10 }, `${name} ${+price.toPrecision(6)}`);
+    };
+    if (d.showLevels !== false) {
+      mark(edge(upper + 1), areaColour, 'VAH', '5 4');
+      mark(edge(lower), areaColour, 'VAL', '5 4');
+      mark(edge(poc + 0.5), pocColour, 'POC');
+    }
+  }
 
   function shape(d, width) {
     const pts = d.points.map(toXY);
@@ -213,45 +275,34 @@ const Draw = (() => {
         if (anchor) el('circle',{cx:anchor.x,cy:anchor.y,r:4,fill:stroke});
       }
     } else if (d.type === 'fixedProfile' && b) {
-      const first = Math.max(0, Math.min(times.length-1, times.findIndex(t=>t>=Math.min(d.points[0].t,d.points[1].t))));
-      const endIndex = times.findIndex(t=>t>=Math.max(d.points[0].t,d.points[1].t));
-      const last = Math.max(first, endIndex < 0 ? times.length - 1 : endIndex);
-      const selectedBars = bars.slice(first, last < first ? bars.length : last+1);
-      if (selectedBars.length) {
-        const low = Math.min(...selectedBars.map(x=>x.low)), high = Math.max(...selectedBars.map(x=>x.high));
-        const count = 28, bins = Array(count).fill(0), span = Math.max(high-low, Number.EPSILON);
-        selectedBars.forEach(bar => {
-          const from = Math.max(0, Math.min(count-1, Math.floor((bar.low-low)/span*count)));
-          const to = Math.max(0, Math.min(count-1, Math.floor((bar.high-low)/span*count)));
-          const each = (Number(bar.volume)||0) / Math.max(1,to-from+1);
-          for(let k=from;k<=to;k++) bins[k]+=each;
-        });
-        const max = Math.max(...bins,1), maxWidth = Math.min(140, Math.abs(b.x-a.x));
-        bins.forEach((v,k)=>{
-          const p1=series().priceToCoordinate(low+(k/count)*span), p2=series().priceToCoordinate(low+((k+1)/count)*span);
-          if(p1===null||p2===null)return;
-          const w=maxWidth*v/max;
-          el('rect',{x:Math.min(a.x,b.x),y:Math.min(p1,p2),width:w,height:Math.max(1,Math.abs(p2-p1)),fill:stroke,'fill-opacity':0.45,stroke:'none'});
-        });
-      }
+      fixedProfile(d, a, b, stroke, width);
     } else if (d.type === 'text') {
       el('text', { x: a.x, y: a.y, fill: stroke, 'font-size': 13 }, d.text);
     } else if (d.type === 'free') {
       el('polyline', { points: pts.map((p) => `${p.x},${p.y}`).join(' '), stroke, 'stroke-width': weight, 'stroke-linecap':'round', 'stroke-linejoin':'round', ...(dash ? {'stroke-dasharray':dash} : {}), fill: 'none' });
     } else if (d.type === 'fib' && b) {
       const left = Math.min(a.x, b.x);
-      for (const level of FIB) {
-        // 0% sits at the second point (end of the move), 100% at the first.
-        const y = fibY(d, level);
-        el('line', { x1: left, x2: width, y1: y, y2: y, stroke, 'stroke-width': weight, 'stroke-opacity': 0.7 });
-        el('text', { x: left + 4, y: y - 3, fill: stroke }, `${(level * 100).toFixed(1)}%`);
+      // 0% sits at the second point (end of the move), 100% at the first.
+      const levels = shownLevels(d).sort((x, y) => x.value - y.value);
+      const rows = levels.map((l) => ({ l, y: fibY(d, l.value), colour: levelColour(d, l) }));
+      if (d.bands !== false) {
+        for (let k = 1; k < rows.length; k++) {
+          el('rect', { x: left, y: Math.min(rows[k - 1].y, rows[k].y), width: Math.max(0, width - left), height: Math.abs(rows[k].y - rows[k - 1].y), fill: rows[k].colour, 'fill-opacity': 0.07, stroke: 'none' });
+        }
+      }
+      for (const { l, y, colour } of rows) {
+        el('line', { x1: left, x2: width, y1: y, y2: y, stroke: colour, 'stroke-width': weight, 'stroke-opacity': 0.85 });
+        const price = d.points[1].p + (d.points[0].p - d.points[1].p) * l.value;
+        el('text', { x: left + 4, y: y - 3, fill: colour }, `${+l.value.toFixed(3)} (${+price.toPrecision(6)})`);
       }
       line(a, b, { 'stroke-dasharray': '4 4' });
     } else if (d.type === 'fibExt' && b) {
-      segments(d, pts, width).forEach(([p, q], i) => line(p, q, i < 2 ? { 'stroke-dasharray': '4 4' } : { 'stroke-opacity': 0.7 }));
-      if (pts[2]) EXTENSIONS.forEach((level, i) => {
-        const [from] = segments(d, pts, width)[i + 2];
-        el('text', { x: from.x + 4, y: from.y - 3, fill: stroke }, `${level} · ${+extensionPrice(d, level).toPrecision(6)}`);
+      const levels = shownLevels(d);
+      segments(d, pts, width).forEach(([p, q], i) => {
+        if (i < 2) return line(p, q, { 'stroke-dasharray': '4 4' });
+        const colour = levelColour(d, levels[i - 2]);
+        el('line', { x1: p.x, y1: p.y, x2: q.x, y2: q.y, stroke: colour, 'stroke-width': weight, 'stroke-opacity': 0.85 });
+        el('text', { x: p.x + 4, y: p.y - 3, fill: colour }, `${+levels[i - 2].value.toFixed(3)} · ${+extensionPrice(d, levels[i - 2].value).toPrecision(6)}`);
       });
     } else if (d.type === 'ellipse' && b) {
       el('ellipse',{cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,rx:Math.abs(b.x-a.x)/2,ry:Math.abs(b.y-a.y)/2,fill:stroke,'fill-opacity':d.fillOpacity??0.12,stroke,'stroke-width':weight,...(dash?{'stroke-dasharray':dash}:{})});
@@ -490,7 +541,7 @@ const Draw = (() => {
       const handles = d.type === 'hline' ? [{x:width/2,y:pts[0].y}] : d.type === 'vline' ? [{x:pts[0].x,y:svg.clientHeight/2}] : d.type === 'free' ? [pts[0],pts[pts.length-1]] : pts;
       const handle = handles.findIndex((p) => Math.hypot(pos.x - p.x, pos.y - p.y) < 22);
       if (handle >= 0) return { i, handle: d.type === 'hline' || d.type === 'vline' ? 0 : d.type === 'free' ? (handle === 0 ? 0 : pts.length-1) : handle };
-      if (d.type === 'fib' && FIB.some((level) => Math.abs(pos.y - fibY(d, level)) < 10 && pos.x >= Math.min(pts[0].x, pts[1].x))) {
+      if (d.type === 'fib' && shownLevels(d).some(({ value }) => Math.abs(pos.y - fibY(d, value)) < 10 && pos.x >= Math.min(pts[0].x, pts[1].x))) {
         return { i, handle: null };
       }
       if (segments(d, pts, width).some(([p, q]) => distToSegment(pos, p, q) < 24)) return { i, handle: null };
@@ -529,6 +580,7 @@ const Draw = (() => {
     field('opacity').value = String(Math.round((drawing.fillOpacity ?? 0.12) * 100));
     field('opacity').parentElement.hidden = !FILLED.includes(drawing.type);
     field('text').hidden = drawing.type !== 'text';
+    field('settings').hidden = !SETTINGS.includes(drawing.type);
     // Placed after it has a size, and kept inside the chart.
     const at = selectedAt || toXY(drawing.points[0]) || { x: 24, y: 24 };
     const box = editor.parentElement;
@@ -594,6 +646,72 @@ const Draw = (() => {
     const drawing = list()[selected];
     if (!drawing) return;
     updateSelected({ [key]: !drawing[key] });
+  }
+
+  // Drawings with their own settings dialog.
+  const SETTINGS = ['fib', 'fibExt', 'fixedProfile'];
+  let settingsDialog = null;
+
+  function openSettings() {
+    const drawing = list()[selected];
+    if (!drawing) return;
+    if (!settingsDialog) {
+      settingsDialog = document.createElement('dialog');
+      settingsDialog.className = 'settings-dialog';
+      settingsDialog.addEventListener('click', (e) => { if (e.target === settingsDialog || e.target.dataset.close !== undefined) settingsDialog.close(); });
+      document.body.append(settingsDialog);
+    }
+    const row = (inner) => { const r = document.createElement('div'); r.className = 'settings-row'; r.innerHTML = inner; return r; };
+    const dlg = settingsDialog;
+    const paint = () => {
+      const now = list()[selected];
+      if (!now) return dlg.close();
+      const body = document.createElement('div');
+      body.append(Object.assign(document.createElement('h3'), { textContent: `${TYPE_NAMES[now.type] || 'Drawing'} settings` }));
+      if (now.type === 'fixedProfile') {
+        body.append(
+          row(`<label>Rows <input type="number" min="8" max="120" step="1" data-k="rows" value="${now.rows || 28}"></label>`),
+          row(`<label>Value area % <input type="number" min="30" max="95" step="5" data-k="valueArea" value="${now.valueArea || 70}"></label>`),
+          row(`<label>Bars <input type="color" data-k="color" value="${now.color || COLOURS.fixedProfile}"></label>`),
+          row(`<label>Point of control <input type="color" data-k="pocColor" value="${now.pocColor || '#f2c66d'}"></label>`),
+          row(`<label>Value area high / low <input type="color" data-k="areaColor" value="${now.areaColor || '#6fc3c9'}"></label>`),
+          row(`<label><input type="checkbox" data-k="showLevels" ${now.showLevels === false ? '' : 'checked'}> Show POC, VAH and VAL lines</label>`),
+        );
+      } else {
+        const levels = levelsFor(now);
+        levels.forEach((l, i) => body.append(row(`<input type="checkbox" data-i="${i}" data-f="show" aria-label="Show line" ${l.show ? 'checked' : ''}><input type="number" step="any" data-i="${i}" data-f="value" value="${l.value}" aria-label="Ratio"><input type="color" data-i="${i}" data-f="color" value="${levelColour(now, l)}" aria-label="Colour"><button type="button" data-remove="${i}" aria-label="Remove line">✕</button>`)));
+        body.append(row('<button type="button" data-add>+ Add line</button><button type="button" data-reset>Reset to default</button>'));
+        if (now.type === 'fib') body.append(row(`<label><input type="checkbox" data-k="bands" ${now.bands === false ? '' : 'checked'}> Shade between lines</label>`));
+      }
+      body.append(row('<button type="button" data-close class="settings-done">Done</button>'));
+      dlg.replaceChildren(body);
+    };
+    dlg.oninput = (e) => {
+      const t = e.target, now = list()[selected];
+      if (!now) return;
+      if (t.dataset.k) {
+        const value = t.type === 'checkbox' ? t.checked : t.type === 'number' ? Number(t.value) : t.value;
+        if (t.type === 'number' && !Number.isFinite(value)) return;
+        return updateSelected({ [t.dataset.k]: value });
+      }
+      if (t.dataset.i === undefined) return;
+      const levels = levelsFor(now).map((l) => ({ ...l, color: levelColour(now, l) }));
+      const i = Number(t.dataset.i), f = t.dataset.f;
+      levels[i][f] = f === 'show' ? t.checked : f === 'value' ? Number(t.value) : t.value;
+      if (f === 'value' && !Number.isFinite(levels[i].value)) return;
+      updateSelected({ levels });
+    };
+    dlg.onclick = (e) => {
+      const now = list()[selected];
+      if (!now) return;
+      const levels = () => levelsFor(now).map((l) => ({ ...l, color: levelColour(now, l) }));
+      if (e.target.dataset.remove !== undefined) { updateSelected({ levels: levels().filter((_, i) => i !== Number(e.target.dataset.remove)) }); paint(); }
+      if (e.target.dataset.add !== undefined) { updateSelected({ levels: [...levels(), { value: 1.5, color: '#a592e0', show: true }] }); paint(); }
+      if (e.target.dataset.reset !== undefined) { updateSelected({ levels: undefined, color: undefined }); paint(); }
+      if (e.target === dlg || e.target.dataset.close !== undefined) dlg.close();
+    };
+    paint();
+    dlg.showModal();
   }
 
   function updateSelected(patch) {
@@ -870,6 +988,7 @@ const Draw = (() => {
       + `<select data-context="width" aria-label="Line thickness">${widths}</select>`
       + '<select data-context="style" aria-label="Line style"><option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option></select>'
       + '<label>Fill <input data-context="opacity" type="range" min="0" max="60" step="5" aria-label="Fill opacity"></label>'
+      + '<button type="button" data-context="settings">Settings</button>'
       + '<button type="button" data-context="text">Edit text</button>'
       + '<button type="button" data-context="duplicate">Copy</button>'
       + '<button type="button" data-context="delete" class="context-delete">Delete</button>';
@@ -887,6 +1006,7 @@ const Draw = (() => {
       const action=e.target.closest('[data-context]')?.dataset.context;
       if(action==='delete') removeSelected();
       if(action==='duplicate') duplicateSelected();
+      if(action==='settings') openSettings();
       if(action==='text') {
         const text = window.prompt('Note text', list()[selected]?.text || '')?.trim().slice(0, 60);
         if (text) updateSelected({ text });
@@ -922,7 +1042,7 @@ const Draw = (() => {
     wrapper.addEventListener('pointerup', e => { if (drag || draft) { up(e); e.stopPropagation(); } }, true);
     wrapper.addEventListener('pointercancel', e => { if (drag || draft) { up(e); e.stopPropagation(); } }, true);
     document.addEventListener('pointerdown', e => {
-      if (selected < 0 || wrapper.contains(e.target) || context.contains(e.target) || e.target.closest('.fly')) return;
+      if (selected < 0 || wrapper.contains(e.target) || context.contains(e.target) || e.target.closest('.fly, .settings-dialog')) return;
       selected=-1; selectedAt=null; updateEditor(); render();
     }, true);
     document.getElementById('drawing-object-list').addEventListener('click', (e) => {
