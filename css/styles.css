@@ -714,3 +714,37 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
   .dashboard-bottom .news-card { grid-column:1 / -1; width:100%; align-self:stretch; min-width:0; }
   .dashboard-bottom .news-summary { padding:10px 12px; }
 }
+
+
+/* Compact desktop-only market overview inside the existing fixed-height banner. */
+@media (min-width:900px) {
+  .topbar { gap:10px; overflow:hidden; }
+  .topbar .desktop-market-strip {
+    display:flex; align-items:center; justify-content:flex-end; gap:8px;
+    flex:1 1 auto; min-width:0; height:40px; margin-left:12px;
+  }
+  .desktop-market-strip .holdings-card,
+  .desktop-market-strip .sentiment-card {
+    display:flex; align-items:center; gap:9px; min-width:0; height:36px;
+    padding:4px 9px; margin:0; border:1px solid var(--border);
+    border-radius:9px; background:var(--surface); box-shadow:none;
+    white-space:nowrap; overflow:hidden;
+  }
+  .desktop-market-strip .holdings-card { flex:0 1 auto; }
+  .desktop-market-strip .holdings-card .card-row { display:flex; gap:5px; margin:0; font-size:11px; }
+  .desktop-market-strip .holdings-card #holding-label,
+  .desktop-market-strip .holdings-card .card-row span { color:var(--text-muted); }
+  .desktop-market-strip .holdings-card #holding-value,
+  .desktop-market-strip .holdings-card #alert-value { font-size:12px; }
+  .desktop-market-strip .holdings-card .primary {
+    flex:0 0 auto; padding:5px 8px; min-height:25px; border-radius:7px; font-size:10px;
+  }
+  .desktop-market-strip .holdings-card .note { display:none; }
+  .desktop-market-strip .sentiment-card { flex:0 1 260px; gap:7px; }
+  .desktop-market-strip .sentiment-card .card-row { flex:0 0 auto; margin:0; font-size:11px; }
+  .desktop-market-strip .sentiment-card .gauge-track { display:block; flex:1 1 80px; min-width:55px; height:7px; margin:0; border-radius:8px; overflow:hidden; }
+  .desktop-market-strip .sentiment-card .gauge-fill { height:100%; }
+  .desktop-market-strip .sentiment-card .gauge-marker { top:-3px; height:13px; }
+  .desktop-market-strip .sentiment-card #fng { display:block; margin:0; font-size:12px; white-space:nowrap; }
+  .desktop-market-strip .sentiment-card small { display:none; }
+}
