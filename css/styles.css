@@ -719,9 +719,10 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
 /* Compact desktop-only market overview inside the existing fixed-height banner. */
 @media (min-width:900px) {
   .topbar { gap:10px; overflow:hidden; }
+  .topbar .tabs { margin-left:0; flex:0 0 auto; }
   .topbar .desktop-market-strip {
     display:flex; align-items:center; justify-content:flex-end; gap:8px;
-    flex:1 1 auto; min-width:0; height:40px; margin-left:12px;
+    flex:1 1 0; min-width:0; height:40px; margin-left:0;
   }
   .desktop-market-strip .holdings-card,
   .desktop-market-strip .sentiment-card {
@@ -731,6 +732,9 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
     white-space:nowrap; overflow:hidden;
   }
   .desktop-market-strip .holdings-card { flex:0 1 auto; }
+  .desktop-market-strip .holdings-card .card-row { min-width:0; }
+  .desktop-market-strip .holdings-card .card-row:nth-child(2) { margin-left:4px; }
+  .desktop-market-strip .holdings-card #edit-btn { flex:0 0 auto; }
   .desktop-market-strip .holdings-card .card-row { display:flex; gap:5px; margin:0; font-size:11px; }
   .desktop-market-strip .holdings-card #holding-label,
   .desktop-market-strip .holdings-card .card-row span { color:var(--text-muted); }
