@@ -693,8 +693,8 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
 /* Volume Profile is drawn over the price chart without intercepting chart input. */
 #volume-profile { position:absolute; inset:0; width:100%; height:100%; z-index:3; pointer-events:none; display:none; }
 @media (min-width:900px) {
-  .dashboard-bottom { grid-template-columns:minmax(180px,0.9fr) minmax(180px,0.9fr) minmax(260px,1.35fr); }
-  .dashboard-bottom .news-card { align-self:stretch; min-width:0; }
-  .dashboard-bottom .news-summary { padding:10px 12px; min-height:100%; }
-  .dashboard-bottom .news-card[open] .news-summary { min-height:0; }
+  .dashboard-bottom { grid-template-columns:minmax(180px,0.9fr) minmax(180px,0.9fr); }
+  /* News spans the full chart column, stopping at the ticker rail on the right. */
+  .dashboard-bottom .news-card { grid-column:1 / -1; width:100%; align-self:stretch; min-width:0; }
+  .dashboard-bottom .news-summary { padding:10px 12px; }
 }
