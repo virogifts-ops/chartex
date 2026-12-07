@@ -461,6 +461,15 @@
 
   // Harmonic and Elliott drawings share the overlay.
   const patternSets = { harmonic: [], elliott: [] };
+  function fibTimeText(pattern) {
+    const windows = (pattern?.timeTargets || []).filter((target) => target.barsAhead > 0);
+    if (!windows.length) return 'Fib Time: projected windows have passed or are already reached.';
+    return 'Fib Time (projected completion): ' + windows.map((target) => {
+      const date = new Date(target.time * 1000).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      return `${target.ratio}× · ${target.barsAhead} bars · ${date}`;
+    }).join(' | ');
+  }
+
   function setPatternSet(name, list) {
     patternSets[name] = list;
     Draw.setPatterns([...patternSets.harmonic, ...patternSets.elliott]);
@@ -507,6 +516,7 @@
       lines.push(`Forming (dashed): ${dir(forming)} ${forming.kind.toLowerCase()}`);
       if (!done || done.failed) {
         lines.push(targets(forming));
+        lines.push(fibTimeText(forming));
         lines.push(`Count fails ${forming.up ? 'below' : 'above'} ${money(forming.stop)}`);
       }
     }
@@ -570,6 +580,7 @@
     if (showForming) {
       lines.push(`Forming (dashed): ${side(forming)} ${forming.name} · D zone ${money(forming.zone[0])} to ${money(forming.zone[1])}`);
       if (!done || done.failed) lines.push(`Projected targets:\n${targets(forming)}`);
+      lines.push(fibTimeText(forming));
     }
     if (!lines.length) {
       lines.push(state.candles.length < 20 ? 'Too few candles on this size to find a pattern.' : 'No pattern found on this candle size.');
