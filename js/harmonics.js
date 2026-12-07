@@ -127,6 +127,25 @@ const Harmonics = (() => {
     return failed;
   }
 
+  // Project Fibonacci Time completion points from a completed swing duration.
+  function fibTime(candles, startIndex, baseBars) {
+    if (!Number.isFinite(startIndex) || !Number.isFinite(baseBars) || baseBars <= 0 || !candles.length) return [];
+    const last = candles.length - 1;
+    const deltas = [];
+    for (let i = Math.max(1, last - 30); i <= last; i++) {
+      const delta = Number(candles[i].time) - Number(candles[i - 1].time);
+      if (Number.isFinite(delta) && delta > 0) deltas.push(delta);
+    }
+    if (!deltas.length) return [];
+    deltas.sort((a, b) => a - b);
+    const step = deltas[Math.floor(deltas.length / 2)];
+    return [0.618, 1, 1.618, 2.618].map((ratio) => {
+      const index = startIndex + Math.max(1, Math.round(baseBars * ratio));
+      const time = index <= last ? Number(candles[index].time) : Number(candles[last].time) + (index - last) * step;
+      return { ratio, index, time, bars: index - startIndex, barsAhead: index - last };
+    });
+  }
+
   // Returns every finished pattern (newest first) and the latest one still forming.
   function find(candles) {
     const last = candles.length - 1;
@@ -199,7 +218,8 @@ const Harmonics = (() => {
     const rank = (x) => (x.labels === 'XABCD' && x.ago <= 100 ? 0 : 1);
     found.sort((a, b) => rank(a) - rank(b) || a.ago - b.ago);
     if (forming) {
-      forming = { ...forming, labels: 'XABC', from: forming.points[0].i, to: last, points: place(forming.points) };
+      const [, A, B, C] = forming.points;
+      forming = { ...forming, timeTargets: fibTime(candles, C.i, B.i - A.i), labels: 'XABC', from: forming.points[0].i, to: last, points: place(forming.points) };
     }
     return { found, forming };
   }
