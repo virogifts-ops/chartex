@@ -885,3 +885,44 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
     white-space:nowrap;
   }
 }
+
+
+/* Final desktop header order: brand, compact controls, market selector at far right. */
+@media (min-width:900px) {
+  .topbar {
+    display:flex;
+    align-items:center;
+    flex-wrap:nowrap;
+    gap:10px;
+    overflow:hidden;
+  }
+  .topbar .profile-btn,
+  .topbar .brand { flex:0 0 auto; }
+  .topbar .desktop-market-strip {
+    order:3;
+    flex:0 1 auto !important;
+    width:auto;
+    min-width:0;
+    margin:0 0 0 auto !important;
+    display:flex !important;
+    align-items:center;
+    justify-content:flex-end !important;
+    gap:8px;
+    height:40px;
+    overflow:hidden;
+  }
+  .topbar .tabs {
+    order:4;
+    flex:0 0 auto;
+    margin-left:0 !important;
+    position:relative;
+    z-index:1;
+  }
+  .desktop-market-strip .desktop-holdings-compact,
+  .desktop-market-strip .desktop-fear-compact {
+    flex:0 0 auto;
+    height:32px;
+    padding:2px 7px;
+    gap:6px;
+  }
+}
