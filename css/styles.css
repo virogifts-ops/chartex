@@ -949,3 +949,29 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
     padding:5px 9px !important;
   }
 }
+
+
+/* Keep the header edit action visible after it is moved out of its original card. */
+@media (min-width:900px) {
+  .desktop-market-strip .desktop-holdings-compact #edit-btn {
+    display:inline-flex !important;
+    visibility:visible !important;
+    opacity:1 !important;
+    color:var(--green) !important;
+    background:transparent !important;
+    border:0 !important;
+    outline:0 !important;
+    box-shadow:none !important;
+    width:auto !important;
+    min-width:max-content;
+    height:30px;
+    align-items:center;
+    justify-content:center;
+    padding:5px 9px !important;
+    font-size:11px;
+    font-weight:600;
+    line-height:1;
+    white-space:nowrap;
+    cursor:pointer;
+  }
+}
