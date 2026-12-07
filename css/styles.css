@@ -668,3 +668,6 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
 @media (orientation:landscape) and (max-height:600px) and (max-width:899px) {
   .chart-area { height:var(--pane-height, calc(100dvh - 142px)); }
 }
+
+#test-push { background: none; border: 0; color: var(--green); text-align: left; padding: 4px 0; font-size: 13px; text-decoration: underline; }
+#test-push:disabled { opacity: 0.5; }

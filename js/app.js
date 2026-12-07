@@ -875,6 +875,13 @@
       addSymbol(symbol);
     });
     $('edit-btn').onclick = openEditor;
+    $('test-push').onclick = async () => {
+      $('test-push').disabled = true;
+      $('test-result').textContent = 'Sending…';
+      await Extras.askPermission();
+      $('test-result').textContent = await Push.test();
+      $('test-push').disabled = false;
+    };
     $('input-holding').oninput = () => { editorState.dirty = true; };
     // The side watchlist sits under the header, whatever its height.
     new ResizeObserver(([entry]) => {

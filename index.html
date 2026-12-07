@@ -19,7 +19,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png?v=2" />
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=2" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="css/styles.css?v=48" />
+  <link rel="stylesheet" href="css/styles.css?v=51" />
 </head>
 <body>
   <div class="app-container">
@@ -352,6 +352,8 @@
           <label>Amount held<input type="number" id="input-holding" min="0" step="any" inputmode="decimal" /></label>
         </details>
         <label><span id="alert-label">Alert price</span><input type="text" id="input-alert" inputmode="decimal" autocomplete="off" spellcheck="false" /></label>
+        <button type="button" id="test-push" class="link-btn">Send a test notification</button>
+        <small id="test-result" aria-live="polite"></small>
         <small>You get a notification when the price is reached, even with CharteX closed, once notifications are allowed and the app is on your Home Screen. Leave a box empty to remove it.</small>
         <div class="dialog-actions">
           <button value="cancel" formnovalidate>Cancel</button>
@@ -373,7 +375,7 @@
   <script src="js/toolbar.js?v=31"></script>
   <script src="js/fvg.js?v=40"></script>
   <script src="js/draw.js?v=44"></script>
-  <script src="js/push.js?v=45"></script>
+  <script src="js/push.js?v=51"></script>
   <script src="js/extras.js?v=46"></script>
   <script src="js/menu.js?v=40"></script>
   <script src="js/amount.js?v=40"></script>
@@ -381,7 +383,7 @@
   <script src="js/suggest.js?v=40"></script>
   <script src="js/portfolio.js?v=40"></script>
   <script src="js/export.js?v=12"></script>
-  <script src="js/app.js?v=50"></script>
+  <script src="js/app.js?v=51"></script>
   <script src="js/panel-layout.js?v=4"></script>
 </body>
 </html>

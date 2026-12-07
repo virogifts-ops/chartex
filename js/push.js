@@ -33,5 +33,28 @@ const Push = (() => {
     }
   }
 
-  return { sync, supported, live };
+  // Sends a test notification to this device. Returns a sentence saying how it went.
+  async function test() {
+    if (!live) return 'Test notifications only work on the live site.';
+    if (!supported) return 'This browser cannot receive background alerts. Add CharteX to your Home Screen.';
+    if (Notification.permission !== 'granted') return 'Notifications are not allowed for CharteX. Turn them on in Settings.';
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      const subscription = (await registration.pushManager.getSubscription())
+        || await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key() });
+      const res = await fetch(`${SERVER}push/test`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ endpoint: subscription.endpoint }),
+      });
+      const out = await res.json();
+      if (!res.ok) return `The alert server refused it (${res.status}${out.error ? `: ${out.error}` : ''}).`;
+      if (out.status >= 200 && out.status < 300) return 'Test sent. A notification should arrive within seconds.';
+      return `The push service refused it (${out.status}${out.detail ? `: ${out.detail}` : ''}).`;
+    } catch (error) {
+      return `Could not send the test: ${error.message}`;
+    }
+  }
+
+  return { sync, test, supported, live };
 })();

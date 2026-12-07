@@ -108,6 +108,24 @@ async function pushRoute(request, env, headers) {
     else await env.ALERTS.put(name, JSON.stringify({ subscription: { endpoint }, alerts, pending: old?.pending || [] }));
     return reply({ ok: true, alerts: alerts.length });
   }
+  if (path === '/push/test') {
+    // Sends a test notification to this device and reports what the push service said.
+    const endpoint = input?.endpoint;
+    let host;
+    try { host = new URL(endpoint).hostname; } catch { return reply({ error: 'Bad subscription' }, 400); }
+    if (!PUSH_HOSTS.test(host) || !endpoint.startsWith('https://')) return reply({ error: 'Bad subscription' }, 400);
+    const name = await recordId(endpoint);
+    const old = await env.ALERTS.get(name, 'json');
+    const record = old || { subscription: { endpoint }, alerts: [], pending: [] };
+    record.pending = [...(record.pending || []), 'Test: background alerts are working.'].slice(-10);
+    await env.ALERTS.put(name, JSON.stringify(record));
+    try {
+      const res = await sendPush(endpoint, env);
+      return reply({ status: res.status, detail: (await res.text()).slice(0, 200) });
+    } catch (error) {
+      return reply({ status: 0, detail: String(error.message || error).slice(0, 200) });
+    }
+  }
   if (path === '/push/pending') {
     // The service worker asks what to show after a push arrives.
     if (typeof input?.endpoint !== 'string') return reply({ error: 'Bad request' }, 400);
@@ -136,6 +154,18 @@ export default {
       'Content-Type': 'application/json',
     };
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
+    // GET /push/status says whether the alert setup is complete. It never reveals the key.
+    if (request.method === 'GET' && new URL(request.url).pathname === '/push/status') {
+      let signing = false;
+      try {
+        const jwk = JSON.parse(env.VAPID_PRIVATE_JWK);
+        await crypto.subtle.importKey('jwk', jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+        signing = true;
+      } catch { /* missing or not valid */ }
+      let devices = null;
+      try { if (env.ALERTS) devices = (await env.ALERTS.list({ prefix: 's:' })).keys.length; } catch { /* no access */ }
+      return new Response(JSON.stringify({ storage: !!env.ALERTS, publicKey: !!env.VAPID_PUBLIC, privateKey: signing, devices }), { headers });
+    }
     if (request.method === 'POST' && new URL(request.url).pathname.startsWith('/push/')) {
       if (!env.ALERTS || !env.VAPID_PUBLIC) return new Response('{"error":"Alerts are not set up"}', { status: 503, headers });
       const size = Number(request.headers.get('Content-Length') || 0);
