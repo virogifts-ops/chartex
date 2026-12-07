@@ -279,7 +279,7 @@ const API = (() => {
           published: Number.isFinite(parsedTime) ? parsedTime : 0,
           summary: item.summary || item.description || '',
         };
-        if (!article.title || !/^https?:\\/\\//.test(article.url) || seen.has(article.url)) continue;
+        if (!article.title || !(article.url.startsWith('https://') || article.url.startsWith('http://')) || seen.has(article.url)) continue;
         seen.add(article.url);
         articles.push(article);
       }
