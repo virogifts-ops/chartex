@@ -20,6 +20,7 @@ const Draw = (() => {
   let editor = null;   // options bar for the selected drawing
   let preview = null;  // where the next point would go, following the pointer
   let zones = [];       // fair value gaps to show
+  let marks = { levels: [], divergences: [] }; // support and resistance, divergence
   let patterns = [];    // harmonic patterns to show; found, not drawn by hand
   const history = {};   // symbol -> earlier snapshots, for undo
   let store = {};
@@ -357,6 +358,32 @@ const Draw = (() => {
     el('text', { style: QUIET, x: Math.max(left, 0) + 4, y: Math.min(top, bottom) + 10, fill: colour, 'font-size': 9 }, 'FVG');
   }
 
+  // A support or resistance line from its first touch to the right edge.
+  function level(item, width) {
+    const y = series().priceToCoordinate(item.price);
+    if (y === null) return;
+    const x = toXY({ t: item.from, p: item.price });
+    const left = x ? Math.max(0, x.x) : 0;
+    if (left >= width) return;
+    const colour = item.above ? '#e57b86' : '#4cc9a0';
+    el('line', { style: QUIET, x1: left, x2: width, y1: y, y2: y, stroke: colour, 'stroke-width': 1.2, 'stroke-opacity': 0.75, 'stroke-dasharray': '7 4' });
+    el('text', { style: QUIET, x: Math.max(left, 0) + 4, y: y - 3, fill: colour, 'font-size': 9 }, `${item.above ? 'R' : 'S'} ${+item.price.toPrecision(5)} ×${item.touches}`);
+  }
+
+  // A line joining the two swings that disagree with RSI.
+  function divergenceLine(item) {
+    const a = toXY(item.a), b = toXY(item.b);
+    if (!a || !b) return;
+    const colour = item.bullish ? '#4cc9a0' : '#e57b86';
+    el('line', { style: QUIET, x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: colour, 'stroke-width': 1.6 });
+    el('text', { style: QUIET, x: b.x + 4, y: b.y + (item.bullish ? 12 : -5), fill: colour, 'font-size': 9 }, item.bullish ? 'Bull div' : 'Bear div');
+  }
+
+  function setMarks(next) {
+    marks = next;
+    refresh();
+  }
+
   function setZones(next) {
     zones = next;
     refresh();
@@ -374,6 +401,8 @@ const Draw = (() => {
     const width = svg.parentElement.clientWidth - c.chart.priceScale('right').width();
     svg.style.width = `${width}px`; // keeps drawings off the price axis
     zones.forEach((z) => gap(z, width));
+    marks.levels.forEach((x) => level(x, width));
+    marks.divergences.forEach(divergenceLine);
     patterns.forEach((x) => harmonic(x, width));
     list().forEach((d) => {
       if (d.hidden) return;
@@ -898,5 +927,5 @@ const Draw = (() => {
     })();
   }
 
-  return { init, setPatterns, setZones, cancel, setTool, setContext, refresh, undo, clear, removeSelected, setMagnet, isMagnet: () => magnet };
+  return { init, setPatterns, setZones, setMarks, cancel, setTool, setContext, refresh, undo, clear, removeSelected, setMagnet, isMagnet: () => magnet };
 })();

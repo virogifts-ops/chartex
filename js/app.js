@@ -19,7 +19,7 @@
     type: ['line', 'area', 'candles', 'bars', 'heikin'].includes(saved.type) ? saved.type : 'candles',
     lists: { ...DEFAULTS, ...saved.lists },
     selected: { crypto: 'BTCUSDT', stocks: 'AAPL', metals: 'GC=F', forex: 'GBPUSD=X', ...saved.selected },
-    indicators: { volume: true, harmonics: false, sma: false, sma50: false, sma200: false, ema20: false, ema: false, bb: false, rsi: false, macd: false, orderflow: false, fvg: false, elliott: false, ichimoku: false, supertrend: false, psar: false, keltner: false, donchian: false, vwap: false, stoch: false, willr: false, cci: false, mfi: false, adx: false, atr: false, obv: false, ...saved.indicators },
+    indicators: { volume: true, harmonics: false, sma: false, sma50: false, sma200: false, ema20: false, ema: false, bb: false, rsi: false, macd: false, orderflow: false, fvg: false, elliott: false, ichimoku: false, supertrend: false, psar: false, keltner: false, donchian: false, vwap: false, levels: false, divergence: false, stoch: false, willr: false, cci: false, mfi: false, adx: false, atr: false, obv: false, ...saved.indicators },
     ratio: false,
     quotes: {},      // symbol -> { price, base, currency }
     candles: [],
@@ -457,6 +457,11 @@
 
   function showZones() {
     Draw.setZones(state.indicators.fvg ? FVG.find(state.candles) : []);
+    const closes = state.candles.map((c) => c.close);
+    Draw.setMarks({
+      levels: state.indicators.levels ? Levels.support(state.candles) : [],
+      divergences: state.indicators.divergence ? Levels.divergence(state.candles, Indicators.rsi(closes)) : [],
+    });
   }
 
   // Harmonic and Elliott drawings share the overlay.
