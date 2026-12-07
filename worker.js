@@ -209,6 +209,25 @@ export default {
     }
     const q = new URL(request.url).searchParams;
 
+    // ?news=symbol returns recent Yahoo Finance news relevant to the selected asset.
+    const news = q.get('news');
+    if (news !== null) {
+      if (!news.trim() || news.length > 60 || !/^[A-Za-z0-9 ._^=:-]+$/.test(news)) {
+        return new Response('{"error":"Bad parameters"}', { status: 400, headers });
+      }
+      const found = await fetch(
+        `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(news)}&quotesCount=0&newsCount=10`,
+        { headers: { 'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json' } },
+      );
+      if (!found.ok) return new Response('{"news":[]}', { status: found.status, headers });
+      const payload = await found.json();
+      const articles = Array.isArray(payload.news) ? payload.news.slice(0, 10) : [];
+      return new Response(JSON.stringify({ news: articles }), {
+        status: 200,
+        headers: { ...headers, 'Cache-Control': 'public, max-age=300' },
+      });
+    }
+
     // ?search=text returns matching tickers for the suggestions list.
     const search = q.get('search');
     if (search !== null) {
