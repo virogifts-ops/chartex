@@ -34,6 +34,35 @@
   };
 
   const $ = (id) => document.getElementById(id);
+
+  // Desktop-only compact market strip. Keep the original cards in place on mobile.
+  function setupDesktopMarketStrip() {
+    const topbar = document.querySelector('.topbar');
+    const dashboard = document.querySelector('.dashboard-bottom');
+    const holdings = document.querySelector('.holdings-card');
+    const sentiment = document.querySelector('.sentiment-card');
+    if (!topbar || !dashboard || !holdings || !sentiment || topbar.querySelector('.desktop-market-strip')) return;
+    const strip = document.createElement('div');
+    strip.className = 'desktop-market-strip';
+    strip.setAttribute('aria-label', 'Market overview');
+    const holdingsHome = document.createComment('holdings-card-home');
+    const sentimentHome = document.createComment('sentiment-card-home');
+    holdings.before(holdingsHome);
+    sentiment.before(sentimentHome);
+    const place = () => {
+      const desktop = window.matchMedia('(min-width: 900px)').matches;
+      if (desktop) {
+        strip.append(holdings, sentiment);
+        topbar.append(strip);
+      } else {
+        if (holdingsHome.parentNode) holdingsHome.after(holdings);
+        if (sentimentHome.parentNode) sentimentHome.after(sentiment);
+      }
+    };
+    place();
+    window.addEventListener('resize', place, { passive: true });
+  }
+  setupDesktopMarketStrip();
   const current = () => state.selected[state.market];
   const label = (s) => Markets.label(s) || (s.endsWith('USDT') ? s.slice(0, -4) : s);
   // Forex prices are rates, not money, so they show as plain numbers.
