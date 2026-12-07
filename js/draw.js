@@ -364,7 +364,7 @@ const Draw = (() => {
       }));
     });
     if (draft) {
-      const follow = preview && NEED[draft.type] && !['rect', 'ellipse', 'fixedProfile'].includes(draft.type);
+      const follow = preview && NEED[draft.type] && !['rect', 'ellipse'].includes(draft.type);
       shape(follow ? { ...draft, points: [...draft.points, preview] } : draft, width);
     }
   }
@@ -594,7 +594,7 @@ const Draw = (() => {
   function move(e) {
     if (!e.isPrimary) return;
     const pos = local(e);
-    if ((draft?.type === 'rect' || draft?.type === 'ellipse') && e.buttons) {
+    if ((draft?.type === 'rect' || draft?.type === 'ellipse' || draft?.type === 'fixedProfile') && e.buttons) {
       const point = snapped(pos.x, pos.y);
       if (point) draft.points = [draft.points[0], point];
       paint();
