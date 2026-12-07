@@ -819,3 +819,69 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
   }
   .desktop-market-strip .desktop-fear-compact #fng::after { content:""; }
 }
+
+
+/* Restore the original topbar flow; only append compact controls after existing nav. */
+@media (min-width:900px) {
+  .topbar {
+    display:flex;
+    align-items:center;
+    justify-content:flex-start;
+    flex-wrap:nowrap;
+    gap:8px;
+    overflow:hidden;
+  }
+  .topbar .profile-btn,
+  .topbar .brand,
+  .topbar .tabs { flex:0 0 auto; }
+  .topbar .tabs { margin-left:0; }
+  .topbar .desktop-market-strip {
+    order:10;
+    flex:0 0 auto !important;
+    width:auto;
+    min-width:0;
+    margin-left:auto !important;
+    display:flex !important;
+    align-items:center;
+    justify-content:flex-end !important;
+    gap:8px;
+    height:40px;
+    overflow:visible;
+  }
+  .desktop-market-strip .desktop-holdings-compact,
+  .desktop-market-strip .desktop-fear-compact {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex:0 0 auto;
+    gap:6px;
+    height:32px;
+    padding:2px 7px;
+    border:1px solid var(--border);
+    border-radius:8px;
+    background:var(--surface);
+    white-space:nowrap;
+  }
+  .desktop-market-strip #edit-btn {
+    display:inline-flex !important;
+    margin:0;
+    padding:4px 8px;
+    min-height:25px;
+    font-size:11px;
+    line-height:1;
+  }
+  .desktop-market-strip .gauge-track {
+    display:block !important;
+    width:58px;
+    min-width:58px;
+    height:6px;
+    margin:0;
+  }
+  .desktop-market-strip #fng {
+    display:block !important;
+    margin:0;
+    font-size:12px;
+    line-height:1;
+    white-space:nowrap;
+  }
+}
