@@ -66,7 +66,7 @@
         fearCompact.append(gauge, score);
         strip.replaceChildren(holdingsCompact, fearCompact);
         const tabs = topbar.querySelector('.tabs');
-        if (tabs) tabs.after(strip);
+        if (tabs) tabs.before(strip);
         else topbar.append(strip);
       } else {
         if (editHome.parentNode) editHome.after(edit);
