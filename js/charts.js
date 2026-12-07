@@ -220,7 +220,7 @@ const Charts = (() => {
     const points = (values) => data.map((d, i) => (values[i] === null ? { time: d.time } : { time: d.time, value: values[i] }));
 
     c.line.setData(points(closes));
-    c.profileData = data;
+    profileData = data;
     c.drawVolumeProfile?.();
     let session = null, cumulativePV = 0, cumulativeVolume = 0;
     c.vwap.setData(data.map((d) => {
