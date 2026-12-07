@@ -159,19 +159,25 @@
     el.classList.toggle('down', diff < 0);
   }
 
-  // TradingView's public symbol-logo CDN provides crisp company and crypto marks.
-  // Unknown/custom symbols use a clean two-letter monogram rather than a broken image.
-  function tickerLogoUrl(symbol, market) {
+  // Resolve logos by asset type using a ticker-based catalogue first, then TradingView.
+  // A failed provider is tried in sequence; only then do we show the monogram fallback.
+  function tickerLogoUrls(symbol, market) {
+    const ticker = label(symbol).toUpperCase().replace(/[^A-Z0-9.-]/g, '');
+    if (!ticker) return [];
     if (market === 'crypto') {
-      const base = label(symbol).toUpperCase();
+      const base = ticker.replace(/(USDT|USD|USDC|BTC|ETH)$/i, '') || ticker;
       const ids = { BTC:'XTVCBTC', ETH:'XTVCETH', SOL:'XTVCSOL', BNB:'XTVCBNB', XRP:'XTVCXRP', ADA:'XTVCADA', DOGE:'XTVCDOGE', TON:'XTVCTON', TRX:'XTVCTRX', LTC:'XTVCLTC', LINK:'XTVCLINK', AVAX:'XTVCAVAX', DOT:'XTVCDOT', BCH:'XTVCBCH', SHIB:'XTVCSHIB', SUI:'XTVCSUI', XLM:'XTVCXLM', CRV:'XTVCCRV' };
-      // TradingView's crypto logo CDN uses XTVC + asset ticker for most listed coins.
-      // Try the generic ticker path for assets not in the curated aliases too.
-      return `https://s3-symbol-logo.tradingview.com/crypto/${ids[base] || `XTVC${base}`}.svg`;
+      return [
+        `https://logoapi.sh/crypto/${encodeURIComponent(base)}.svg`,
+        `https://s3-symbol-logo.tradingview.com/crypto/${ids[base] || `XTVC${base}`}.svg`
+      ];
     }
     const slugs = { AAPL:'apple', MSFT:'microsoft', NVDA:'nvidia', TSLA:'tesla', AMZN:'amazon', GOOGL:'alphabet', GOOG:'alphabet', META:'meta', NFLX:'netflix', AMD:'advanced-micro-devices', INTC:'intel', ORCL:'oracle', IBM:'ibm', PLTR:'palantir-technologies', COIN:'coinbase', HOOD:'robinhood-markets', DIS:'disney', BABA:'alibaba', JPM:'jpmorgan-chase', V:'visa', MA:'mastercard', WMT:'walmart', COST:'costco-wholesale', AVGO:'broadcom', CRM:'salesforce', ADBE:'adobe', UBER:'uber', SHOP:'shopify', PYPL:'paypal', BA:'boeing', PFE:'pfizer', NKE:'nike', SONY:'sony', SPOT:'spotify', TSM:'taiwan-semiconductor' };
-    const ticker = symbol.toUpperCase().replace(/[^A-Z0-9.-]/g, '');
-    return `https://s3-symbol-logo.tradingview.com/${slugs[ticker] || ticker.toLowerCase()}.svg`;
+    const exchangeTicker = ticker.includes(':') ? ticker : ticker;
+    return [
+      `https://logoapi.sh/ticker/${encodeURIComponent(exchangeTicker)}.svg`,
+      `https://s3-symbol-logo.tradingview.com/${slugs[ticker] || ticker.toLowerCase()}.svg`
+    ];
   }
 
   function renderWatchlist() {
@@ -192,11 +198,20 @@
           mark.className = 'wl-logo-fallback';
           mark.hidden = true; // Show the monogram only if the brand logo is unavailable.
           mark.textContent = label(symbol).replace(/[^A-Z0-9]/gi, '').slice(0, 2).toUpperCase();
-          const url = tickerLogoUrl(symbol, state.market);
-          if (url) {
-            logo.src = url;
-            logo.onerror = () => { logo.hidden = true; mark.hidden = false; };
-          } else {
+          const urls = tickerLogoUrls(symbol, state.market);
+          let sourceIndex = 0;
+          const showNextLogo = () => {
+            if (sourceIndex < urls.length) {
+              logo.hidden = false;
+              logo.src = urls[sourceIndex++];
+            } else {
+              logo.hidden = true;
+              mark.hidden = false;
+            }
+          };
+          logo.onerror = showNextLogo;
+          if (urls.length) showNextLogo();
+          else {
             logo.hidden = true;
             mark.hidden = false;
           }
