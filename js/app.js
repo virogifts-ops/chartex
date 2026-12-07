@@ -55,9 +55,9 @@
       if (desktop && news) news.open = false;
       if (desktop) {
         strip.append(holdings, sentiment);
-        const tabs = topbar.querySelector('.tabs');
-        if (tabs) topbar.insertBefore(strip, tabs.nextSibling);
-        else topbar.append(strip);
+        const brand = topbar.querySelector('.brand');
+        if (brand) brand.after(strip);
+        else topbar.insertBefore(strip, topbar.querySelector('.tabs'));
       } else {
         if (holdingsHome.parentNode) holdingsHome.after(holdings);
         if (sentimentHome.parentNode) sentimentHome.after(sentiment);
