@@ -242,7 +242,9 @@
     // Keep the existing alert, otherwise prefill the exact live market quote.
     // String() preserves the provider's full numeric precision (no display rounding).
     const existingAlert = Extras.alertFor(key)?.target;
-    $('input-alert').value = existingAlert ?? (Number.isFinite(quote?.price) ? String(quote.price) : '');
+    const prefill = existingAlert === undefined && Number.isFinite(quote?.price) ? String(quote.price) : '';
+    $('input-alert').value = existingAlert ?? prefill;
+    $('editor').dataset.prefill = prefill; // saving this untouched does not set an alert
     const mine = (editorState = { dirty: false });
     $('editor').showModal();
     // Holdings are deliberately collapsed: opening an alert should not force
@@ -262,7 +264,8 @@
   async function saveEditor() {
     const { key, symbol } = $('editor').dataset;
     if ($('editor').returnValue !== 'save') return;
-    const target = Number($('input-alert').value);
+    const typed = $('input-alert').value.trim();
+    const target = typed === $('editor').dataset.prefill ? 0 : Number(typed);
     const price = state.quotes[symbol]?.price;
     const entered = Number($('input-holding').value);
     const mode = $('input-mode').value;

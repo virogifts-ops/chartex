@@ -73,7 +73,13 @@ button:active { opacity: 0.7; }
 .timeframes select.active { background: var(--surface); color: var(--text); }
 .stats-title { padding: 8px 16px 0; font-size: 12px; color: var(--text-muted); }
 .type-select { background: var(--surface); color: var(--text); border: none; border-radius: 16px; padding: 8px 10px; font: inherit; font-size: 13px; font-weight: 500; }
-.chart-wrapper { height: 340px; width: 100%; position: relative; }
+.chart-wrapper {
+  height: var(--pane-height, 340px);
+  width: 100%;
+  position: relative;
+  min-height: 180px;
+  flex: 0 0 auto;
+}
 #draw-layer {
   position: absolute;
   top: 0;
@@ -539,18 +545,78 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
 }
 
 /* Indicator pane workspace: independent sizing and ordering. */
-.indicator-stack { display:flex; flex-direction:column; gap:0; min-width:0; flex:0 0 auto; }
+.indicator-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  flex: 0 0 auto;
+  width: 100%;
+}
 .indicator-stack > .panel { position:relative; min-width:0; padding-top:4px; border-top:1px solid var(--border); flex:0 0 auto; }
-.pane-head { display:flex; align-items:center; justify-content:space-between; min-height:27px; padding:0 12px; cursor:grab; }
-.pane-head h2 { padding:0; }
-.pane-actions { display:flex; align-items:center; gap:4px; }
-.pane-actions button { width:27px; height:25px; border-radius:7px; color:var(--text-muted); background:var(--surface); font-size:16px; line-height:1; }
-.pane-actions .pane-close { color:var(--red); font-size:21px; }
-.indicator-stack .pane-chart { height:var(--pane-height, 112px) !important; min-height:64px; }
-#orderflow-chart.pane-chart { height:var(--pane-height, 130px) !important; }
-.pane-resize { height:9px; margin:0 10px; cursor:ns-resize; touch-action:none; position:relative; }
-.pane-resize::after { content:""; position:absolute; left:0; right:0; top:4px; height:1px; background:var(--border); }
-.pane-resize:active::after,.pane-resize.resizing::after { height:3px; top:3px; background:var(--green); }
+.pane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 30px;
+  padding: 0 12px;
+  cursor: grab;
+  gap: 8px;
+  touch-action: pan-y;
+}
+.pane-head h2 {
+  padding: 0;
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.pane-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.pane-actions button {
+  width: 30px;
+  height: 28px;
+  border-radius: 7px;
+  color: var(--text-muted);
+  background: var(--surface);
+  font-size: 16px;
+  line-height: 1;
+}
+.pane-actions .pane-close {
+  color: var(--red);
+  font-size: 22px;
+}
+.indicator-stack .pane-chart {
+  height: var(--pane-height, 112px) !important;
+  min-height: 64px;
+}
+#orderflow-chart.pane-chart {
+  height: var(--pane-height, 130px) !important;
+}
+.pane-resize {
+  height: 10px;
+  margin: 0 10px;
+  cursor: ns-resize;
+  touch-action: none;
+  position: relative;
+}
+.pane-resize::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 4px;
+  height: 1px;
+  background: var(--border);
+}
+.pane-resize:active::after,.pane-resize.resizing::after {
+  height: 3px;
+  top: 3px;
+  background: var(--green);
+}
 .panel.pane-dragging { opacity:.55; }
 @media (min-width:900px) {
   .main-col > .indicator-stack { flex:0 1 auto; min-height:0; overflow-y:auto; scrollbar-width:thin; }
@@ -576,20 +642,8 @@ dialog select { display: block; width: 100%; margin-top: 6px; background: var(--
 .main-chart-resize { height:12px; flex:0 0 12px; cursor:ns-resize; touch-action:none; position:relative; z-index:4; }
 .main-chart-resize::after { content:""; position:absolute; left:12px; right:12px; top:5px; height:2px; border-radius:2px; background:var(--border); }
 .main-chart-resize:active::after,.main-chart-resize.resizing::after { background:var(--green); height:4px; top:4px; }
-.chart-wrapper { height:var(--pane-height, 340px); min-height:180px; flex:0 0 auto; }
-.indicator-stack { display:flex; flex-direction:column; min-width:0; width:100%; gap:0; }
 .indicator-stack > .panel,.indicator-stack > .harmonic-info { position:relative; flex:0 0 auto; min-width:0; border-top:1px solid var(--border); }
-.pane-head { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:30px; padding:0 12px; cursor:grab; touch-action:pan-y; }
-.pane-head h2 { margin:0; padding:0; font-size:12px; color:var(--text-muted); font-weight:500; }
-.pane-actions { display:flex; align-items:center; gap:4px; }
-.pane-actions button { width:30px; height:28px; border-radius:7px; color:var(--text-muted); background:var(--surface); font-size:16px; line-height:1; }
-.pane-actions .pane-close { color:var(--red); font-size:22px; }
-.indicator-stack .pane-chart { height:var(--pane-height, 112px) !important; min-height:64px; }
-#orderflow-chart.pane-chart { height:var(--pane-height, 130px) !important; }
 .pane-text-panel { max-height:var(--pane-height, 116px); overflow:auto; padding:4px 12px 8px; }
-.pane-resize { height:10px; margin:0 10px; cursor:ns-resize; touch-action:none; position:relative; }
-.pane-resize::after { content:""; position:absolute; left:0; right:0; top:4px; height:1px; background:var(--border); }
-.pane-resize:active::after,.pane-resize.resizing::after { height:3px; top:3px; background:var(--green); }
 .pane-dragging { opacity:.5; }
 @media (min-width:900px) {
   .main-col { min-width:0; }
