@@ -125,8 +125,8 @@ const Draw = (() => {
   }
 
   // How many taps each two-or-more point drawing needs.
-  const NEED = { fixedProfile: 2, trend: 2, ray: 2, extended: 2, arrow: 2, rect: 2, ellipse: 2, triangle: 3, long: 3, short: 3, fib: 2, measure: 2, channel: 3 };
-  const COLOURS = { hray: '#d9ad6c', vray: '#d9ad6c', hline: '#d9ad6c', vline: '#d9ad6c', rect: '#6fc3c9', ellipse: '#6fc3c9', triangle: '#6fc3c9', channel: '#6fc3c9', fixedProfile: '#6fc3c9', anchoredVwap: '#f2c66d', fib: '#a592e0', free: '#dcdef2', text: '#dcdef2' };
+  const NEED = { fixedProfile: 2, trend: 2, ray: 2, extended: 2, arrow: 2, rect: 2, ellipse: 2, triangle: 3, long: 3, short: 3, fib: 2, measure: 2, channel: 3, pitchfork: 3, fibExt: 3 };
+  const COLOURS = { hray: '#d9ad6c', vray: '#d9ad6c', hline: '#d9ad6c', vline: '#d9ad6c', rect: '#6fc3c9', ellipse: '#6fc3c9', triangle: '#6fc3c9', channel: '#6fc3c9', fixedProfile: '#6fc3c9', anchoredVwap: '#f2c66d', fib: '#a592e0', fibExt: '#a592e0', pitchfork: '#e39a6f', free: '#dcdef2', text: '#dcdef2' };
   const FAR = 100; // how many segment lengths a ray runs on for
 
   const along = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
@@ -160,9 +160,29 @@ const Draw = (() => {
       const dy = b.x === a.x ? 0 : third.y - along(a, b, (third.x - a.x) / (b.x - a.x)).y;
       return [[a, b], [{ x: a.x, y: a.y + dy }, { x: b.x, y: b.y + dy }]];
     }
+    if (d.type === 'pitchfork') {
+      if (!third) return [[a, b]];
+      // The median runs from the first point through the middle of the other two;
+      // the outer prongs run parallel to it through those two points.
+      const middle = along(b, third, 0.5);
+      const run = { x: middle.x - a.x, y: middle.y - a.y };
+      const prong = (p) => [p, { x: p.x + run.x * FAR, y: p.y + run.y * FAR }];
+      return [prong(a), prong(b), prong(third), [b, third]];
+    }
+    if (d.type === 'fibExt') {
+      if (!third) return [[a, b]];
+      return [[a, b], [b, third], ...EXTENSIONS.map((level) => {
+        const y = series().priceToCoordinate(extensionPrice(d, level));
+        return [{ x: third.x, y }, { x: width, y }];
+      })];
+    }
     if (d.type === 'free') return pts.slice(1).map((p, i) => [pts[i], p]);
     return [[a, b]]; // trend, arrow, fib
   }
+
+  // Where a move of the first two points, repeated from the third, reaches at each ratio.
+  const EXTENSIONS = [0.618, 1, 1.272, 1.618, 2, 2.618];
+  const extensionPrice = (d, level) => d.points[2].p + (d.points[1].p - d.points[0].p) * level;
 
   const fibY = (d, level) => series().priceToCoordinate(d.points[1].p + (d.points[0].p - d.points[1].p) * level);
 
@@ -227,6 +247,12 @@ const Draw = (() => {
         el('text', { x: left + 4, y: y - 3, fill: stroke }, `${(level * 100).toFixed(1)}%`);
       }
       line(a, b, { 'stroke-dasharray': '4 4' });
+    } else if (d.type === 'fibExt' && b) {
+      segments(d, pts, width).forEach(([p, q], i) => line(p, q, i < 2 ? { 'stroke-dasharray': '4 4' } : { 'stroke-opacity': 0.7 }));
+      if (pts[2]) EXTENSIONS.forEach((level, i) => {
+        const [from] = segments(d, pts, width)[i + 2];
+        el('text', { x: from.x + 4, y: from.y - 3, fill: stroke }, `${level} · ${+extensionPrice(d, level).toPrecision(6)}`);
+      });
     } else if (d.type === 'ellipse' && b) {
       el('ellipse',{cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,rx:Math.abs(b.x-a.x)/2,ry:Math.abs(b.y-a.y)/2,fill:stroke,'fill-opacity':d.fillOpacity??0.12,stroke,'stroke-width':weight,...(dash?{'stroke-dasharray':dash}:{})});
     } else if (d.type === 'triangle' && b && pts[2]) {
@@ -485,7 +511,7 @@ const Draw = (() => {
     trend: 'Trend line', ray: 'Ray', extended: 'Extended line', arrow: 'Arrow', hline: 'Horizontal line',
     hray: 'Horizontal ray', vline: 'Vertical line', vray: 'Vertical ray', channel: 'Channel', fib: 'Fib retracement',
     rect: 'Rectangle', ellipse: 'Ellipse', triangle: 'Triangle', measure: 'Measure', long: 'Long position',
-    short: 'Short position', free: 'Freehand', text: 'Text note',
+    short: 'Short position', pitchfork: 'Pitchfork', fibExt: 'Fib extension', free: 'Freehand', text: 'Text note',
   };
   const FILLED = ['rect', 'ellipse', 'triangle'];
 
@@ -743,6 +769,8 @@ const Draw = (() => {
     long: 'Tap entry, stop-loss, then target and right edge.',
     short: 'Tap entry, stop-loss, then target and right edge.',
     fib: 'Tap where the move starts, then where it ends.',
+    fibExt: 'Tap where the move starts, where it ends, then where the pullback ends.',
+    pitchfork: 'Tap the pivot, then the next high, then the next low.',
     measure: 'Tap where to measure from, then to.',
     text: 'Tap where the note goes.',
     free: 'Draw with your finger.',
