@@ -65,9 +65,9 @@
         holdingsCompact.append(edit);
         fearCompact.append(gauge, score);
         strip.replaceChildren(holdingsCompact, fearCompact);
-        const brand = topbar.querySelector('.brand');
-        if (brand) brand.after(strip);
-        else topbar.insertBefore(strip, topbar.querySelector('.tabs'));
+        const tabs = topbar.querySelector('.tabs');
+        if (tabs) tabs.after(strip);
+        else topbar.append(strip);
       } else {
         if (editHome.parentNode) editHome.after(edit);
         if (gaugeHome.parentNode) gaugeHome.after(gauge);
