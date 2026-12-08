@@ -1387,3 +1387,24 @@ body {
     z-index: 9;
   }
 }
+
+
+/* Keep the branded header visually in front as the add-coin row scrolls beneath it.
+   The search suggestions still sit above the sticky ticker strip, but never over the logo. */
+@media (max-width: 899px) and (orientation: portrait) {
+  .topbar {
+    z-index: 20;
+  }
+  .side .search {
+    z-index: 12;
+  }
+  .side .search .suggest-wrap {
+    z-index: 13;
+  }
+  .side .search .suggest-list {
+    z-index: 14;
+  }
+  .side .watch-row {
+    z-index: 9;
+  }
+}
