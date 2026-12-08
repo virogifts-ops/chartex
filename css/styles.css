@@ -1368,3 +1368,22 @@ body {
     border-color: rgba(169, 214, 118, 0.38);
   }
 }
+
+
+/* Keep the add-coin autocomplete above the sticky ticker glass on mobile. */
+@media (max-width: 899px) and (orientation: portrait) {
+  .side .search {
+    position: relative;
+    z-index: 12;
+  }
+  .side .search .suggest-wrap {
+    position: relative;
+    z-index: 13;
+  }
+  .side .search .suggest-list {
+    z-index: 14;
+  }
+  .side .watch-row {
+    z-index: 9;
+  }
+}
