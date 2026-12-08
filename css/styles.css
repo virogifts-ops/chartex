@@ -1824,3 +1824,31 @@ body {
     line-height: 1.05 !important;
   }
 }
+
+
+/* Desktop market identity expands for long stock names without changing quote size. */
+@media (min-width: 900px) {
+  .desktop-market-identity {
+    flex: 0 1 auto;
+    min-width: max-content;
+    max-width: none;
+  }
+  .desktop-market-identity .asset-row {
+    width: max-content;
+    max-width: none;
+    min-width: max-content;
+    flex-wrap: nowrap;
+  }
+  .desktop-market-identity .asset-name {
+    flex: 0 0 auto;
+    width: max-content;
+    max-width: none !important;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: nowrap;
+  }
+  .topbar .desktop-market-strip .chart-controls {
+    flex: 1 1 0%;
+    min-width: 0;
+  }
+}
