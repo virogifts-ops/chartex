@@ -1486,5 +1486,5 @@ body {
   flex: 0 1 auto;
   margin: 0;
   text-align: left;
-  font-size: clamp(23px, 6vw, 29px);
+  font-size: clamp(21px, 5.5vw, 26px);
 }
