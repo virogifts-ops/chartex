@@ -1306,3 +1306,65 @@ body {
   -webkit-backdrop-filter: blur(18px) saturate(135%);
   backdrop-filter: blur(18px) saturate(135%);
 }
+
+
+/* Mobile: let the add-coin form scroll away, then pin the ticker strip
+   directly beneath the sticky app header while chart content moves behind it. */
+@media (max-width: 899px) and (orientation: portrait) {
+  .side {
+    display: contents;
+  }
+  .side .search {
+    position: relative;
+    z-index: 1;
+  }
+  .side .watch-row {
+    position: sticky;
+    top: var(--top, 56px);
+    z-index: 9;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 66px;
+    padding: 8px 12px;
+    margin: 0;
+    background: rgba(20, 22, 43, 0.76);
+    border-top: 1px solid rgba(220, 230, 255, 0.045);
+    border-bottom: 1px solid rgba(220, 230, 255, 0.07);
+    -webkit-backdrop-filter: blur(22px) saturate(155%);
+    backdrop-filter: blur(22px) saturate(155%);
+    box-shadow: 0 8px 22px rgba(3, 5, 18, 0.16);
+  }
+  .side .watch-row .menu-btn {
+    flex: 0 0 auto;
+    min-width: 58px;
+    min-height: 42px;
+    padding: 6px 8px;
+    border: 1px solid rgba(220, 230, 255, 0.10);
+    border-radius: 13px;
+    background: rgba(255,255,255,0.035);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+  .side .watch-row .watchlist {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0;
+    gap: 8px;
+    scrollbar-width: none;
+  }
+  .side .watch-row .watchlist button {
+    flex: 0 0 auto;
+    min-width: 96px;
+    padding: 8px 10px;
+    border: 1px solid rgba(220, 230, 255, 0.075);
+    border-radius: 12px;
+    background: rgba(255,255,255,0.035);
+  }
+  .side .watch-row .watchlist button.active {
+    background: rgba(169, 214, 118, 0.10);
+    border-color: rgba(169, 214, 118, 0.38);
+  }
+}
