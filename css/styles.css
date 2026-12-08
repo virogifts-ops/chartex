@@ -1471,3 +1471,20 @@ body {
 .price-section .converted {
   grid-column: 1 / -1;
 }
+
+
+/* Keep the live price immediately beside the trading pair, not pushed to the far edge. */
+.price-section .asset-row {
+  justify-content: flex-start;
+  gap: 9px;
+}
+.price-section .asset-name {
+  flex: 0 1 auto;
+  width: auto;
+}
+.price-section .current-price {
+  flex: 0 1 auto;
+  margin: 0;
+  text-align: left;
+  font-size: clamp(21px, 5.5vw, 26px);
+}
