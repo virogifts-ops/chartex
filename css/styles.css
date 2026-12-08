@@ -1807,3 +1807,20 @@ body {
     line-height: 1;
   }
 }
+
+
+/* Keep the larger quote sizing change strictly on mobile.
+   Desktop header quote retains its original compact 30px treatment. */
+@media (min-width: 900px) {
+  .desktop-market-identity .current-price {
+    font-size: 30px !important;
+    line-height: 1 !important;
+    letter-spacing: -.8px !important;
+  }
+}
+@media (max-width: 899px) {
+  .price-section .current-price {
+    font-size: clamp(27px, 7vw, 31px) !important;
+    line-height: 1.05 !important;
+  }
+}
