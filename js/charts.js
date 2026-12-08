@@ -40,7 +40,7 @@ const Charts = (() => {
       labelVisible: false,
     };
     return LightweightCharts.createChart(container, {
-      layout: { background: { color: 'transparent' }, textColor: '#8b8fb5', fontSize: 11 },
+      layout: { background: { color: '#111326' }, textColor: '#8b8fb5', fontSize: 11 },
       localization: { timeFormatter: crosshairLabel },
       grid: {
         vertLines: { color: 'rgba(139,143,181,0.14)' },
