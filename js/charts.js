@@ -75,7 +75,7 @@ const Charts = (() => {
   };
 
   // The volume profile drawn along the right edge of the price chart for what is in view.
-  function volumeProfile(chart, canvas) {
+  function volumeProfile(chart, canvas, priceSeries) {
     const ctx = canvas?.getContext('2d');
     let data = [];
     const BINS = 40;
@@ -94,7 +94,7 @@ const Charts = (() => {
       const visible = data.slice(first, last + 1).filter((d) => d && Number.isFinite(d.high) && Number.isFinite(d.low) && Number.isFinite(d.volume));
       if (!visible.length) return;
       const scale = chart.priceScale('right');
-      const topPrice = scale.coordinateToPrice(0), bottomPrice = scale.coordinateToPrice(rect.height);
+      const topPrice = priceSeries.coordinateToPrice(0), bottomPrice = priceSeries.coordinateToPrice(rect.height);
       if (!(Number.isFinite(topPrice) && Number.isFinite(bottomPrice))) return;
       const low = Math.min(topPrice, bottomPrice), high = Math.max(topPrice, bottomPrice);
       if (!(high > low)) return;
@@ -111,7 +111,7 @@ const Charts = (() => {
       if (!max) return;
       const plotRight = Math.max(0, rect.width - scale.width());
       const barMax = Math.min(104, plotRight * 0.34);
-      const priceAt = (position) => scale.priceToCoordinate(low + (position / BINS) * (high - low));
+      const priceAt = (position) => priceSeries.priceToCoordinate(low + (position / BINS) * (high - low));
       ctx.fillStyle = 'rgba(111,195,201,0.25)';
       bins.forEach((volume, i) => {
         const y1 = priceAt(i), y2 = priceAt(i + 1);
@@ -225,7 +225,7 @@ const Charts = (() => {
       });
     }
 
-    const profile = volumeProfile(chart, els.volumeProfile);
+    const profile = volumeProfile(chart, els.volumeProfile, line);
     const c = { chart, line, area, bars, candles, volume, overlays, vwap, compare, profile, rsiChart, rsi, macdChart, hist, macd, signal, orderflowChart, orderflow, cvd, oscillators, syncedCharts, settings: {}, lastData: [], type: 'line' };
     applyStyle(c);
     return c;
