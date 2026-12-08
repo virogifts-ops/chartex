@@ -1662,3 +1662,132 @@ body {
     font-size: clamp(27px, 7vw, 31px);
   }
 }
+
+
+/* Restore the compact desktop market utilities in the banner. */
+@media (min-width: 900px) {
+  .topbar .desktop-market-strip {
+    gap: clamp(7px, .9vw, 13px);
+  }
+  .desktop-market-strip .desktop-holdings-compact,
+  .desktop-market-strip .desktop-fear-compact {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-width: 0;
+    height: 32px;
+    padding: 3px 8px;
+    border: 1px solid rgba(220,230,255,.09);
+    border-radius: 9px;
+    background: rgba(255,255,255,.035);
+    white-space: nowrap;
+  }
+  .desktop-market-strip .desktop-holdings-compact #edit-btn {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: auto !important;
+    min-width: max-content;
+    height: 27px;
+    min-height: 27px;
+    margin: 0;
+    padding: 4px 8px !important;
+    border: 0 !important;
+    background: transparent !important;
+    color: var(--green) !important;
+    font-size: 11px;
+    line-height: 1;
+    box-shadow: none !important;
+  }
+  .desktop-market-strip .desktop-fear-compact .gauge-track {
+    display: block !important;
+    flex: 0 0 62px;
+    width: 62px;
+    min-width: 62px;
+    height: 6px;
+    margin: 0;
+    overflow: hidden;
+  }
+  .desktop-market-strip .desktop-fear-compact .gauge-fill { height: 100%; }
+  .desktop-market-strip .desktop-fear-compact .gauge-marker { top: -3px; height: 12px; }
+  .desktop-market-strip .desktop-fear-compact #fng {
+    display: block !important;
+    margin: 0;
+    font-size: 12px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+}
+
+/* Mobile quote hierarchy: daily move alongside the live price, conversion
+   beneath the quote, and the two action buttons on the final line. */
+@media (max-width: 899px) {
+  .price-section {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "identity change"
+      "converted converted"
+      "actions actions";
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 5px;
+    padding: 10px 14px 9px;
+  }
+  .price-section .asset-row {
+    grid-area: identity;
+    justify-self: start;
+    width: max-content;
+    max-width: 100%;
+    min-width: 0;
+    gap: 8px;
+  }
+  .price-section .asset-name {
+    max-width: min(25vw, 112px);
+    font-size: 13px;
+  }
+  .price-section .current-price {
+    font-size: clamp(27px, 7vw, 31px);
+    line-height: 1.05;
+  }
+  .price-section .price-change {
+    grid-area: change;
+    align-self: center;
+    justify-self: end;
+    display: flex;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 5px;
+    margin: 0;
+    padding: 0;
+    text-align: right;
+    white-space: nowrap;
+    font-size: 12px;
+    line-height: 1.1;
+  }
+  .price-section .period-label {
+    font-size: 10px;
+  }
+  .price-section .converted {
+    grid-area: converted;
+    display: block;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    font-size: 12px;
+    line-height: 1.2;
+  }
+  .price-section .converted:empty { display: none; }
+  .price-section .asset-actions {
+    grid-area: actions;
+    display: flex;
+    align-items: center;
+    justify-self: start;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+  }
+}
