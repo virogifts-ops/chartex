@@ -1408,3 +1408,21 @@ body {
     z-index: 9;
   }
 }
+
+
+/* Remove faint horizontal divider lines through the header area, stopping at the chart. */
+.topbar,
+.search,
+.watch-row,
+.price-section {
+  border-top: 0 !important;
+  border-bottom: 0 !important;
+  box-shadow: none;
+}
+@media (max-width: 899px) and (orientation: portrait) {
+  .side .watch-row {
+    border-top: 0 !important;
+    border-bottom: 0 !important;
+    box-shadow: none;
+  }
+}
