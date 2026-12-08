@@ -63,12 +63,13 @@ const Charts = (() => {
 
   // Extra oscillator panes, each built from this table. `levels` draw guide lines.
   const OSCILLATORS = {
-    stoch: { lines: { k: '#7e9ce6', d: '#e39a6f' }, levels: [80, 20], compute: (d) => Indicators.stochastic(d) },
-    willr: { lines: { value: '#d885b4' }, levels: [-20, -80], compute: (d) => ({ value: Indicators.williamsR(d) }) },
-    cci: { lines: { value: '#6fc3c9' }, levels: [100, -100], compute: (d) => ({ value: Indicators.cci(d) }) },
-    mfi: { lines: { value: '#a592e0' }, levels: [80, 20], compute: (d) => ({ value: Indicators.mfi(d) }) },
-    adx: { lines: { adx: '#f2c66d', plus: GREEN, minus: RED }, levels: [25], compute: (d) => Indicators.adx(d) },
-    atr: { lines: { value: '#e0e0a0' }, levels: [], compute: (d) => ({ value: Indicators.atr(d) }) },
+    // `v(name)` reads a setting, so the lengths follow the settings dialog.
+    stoch: { lines: { k: '#7e9ce6', d: '#e39a6f' }, levels: [80, 20], compute: (d, v) => Indicators.stochastic(d, v('period'), v('smooth'), v('dSmooth')) },
+    willr: { lines: { value: '#d885b4' }, levels: [-20, -80], compute: (d, v) => ({ value: Indicators.williamsR(d, v('period')) }) },
+    cci: { lines: { value: '#6fc3c9' }, levels: [100, -100], compute: (d, v) => ({ value: Indicators.cci(d, v('period')) }) },
+    mfi: { lines: { value: '#a592e0' }, levels: [80, 20], compute: (d, v) => ({ value: Indicators.mfi(d, v('period')) }) },
+    adx: { lines: { adx: '#f2c66d', plus: GREEN, minus: RED }, levels: [25], compute: (d, v) => Indicators.adx(d, v('period')) },
+    atr: { lines: { value: '#e0e0a0' }, levels: [], compute: (d, v) => ({ value: Indicators.atr(d, v('period')) }) },
     obv: { lines: { value: '#7e9ce6' }, levels: [], compute: (d) => ({ value: Indicators.obv(d) }) },
   };
 
@@ -253,7 +254,7 @@ const Charts = (() => {
     const profileObserver = profileCanvas && typeof ResizeObserver !== 'undefined'
       ? new ResizeObserver(drawVolumeProfile) : null;
     if (profileObserver) profileObserver.observe(profileCanvas.parentElement);
-    return { chart, line, area, bars, candles, volume, overlays, vwap, compare, profileCanvas, drawVolumeProfile, rsiChart, rsi, macdChart, hist, macd, signal, orderflowChart, orderflow, cvd, oscillators, syncedCharts, type: 'line' };
+    return { chart, line, area, bars, candles, volume, overlays, vwap, compare, profileCanvas, drawVolumeProfile, rsiChart, rsi, macdChart, hist, macd, signal, orderflowChart, orderflow, cvd, oscillators, syncedCharts, settings: {}, lastData: [], type: 'line' };
   }
 
   function precisionFor(price) {
@@ -271,6 +272,9 @@ const Charts = (() => {
   }
 
   function setData(c, data, keepView = false) {
+    c.lastData = data;
+    const v = (key, name) => IndSettings.value(c.settings, key, name);
+    const colour = (key, name) => IndSettings.color(c.settings, key, name);
     const closes = data.map((d) => d.close);
     // Points without a value keep every series on the same time positions.
     const points = (values) => data.map((d, i) => (values[i] === null ? { time: d.time } : { time: d.time, value: values[i] }));
@@ -291,32 +295,32 @@ const Charts = (() => {
     c.bars.setData(data);
     c.candles.setData(c.type === 'heikin' ? heikin(data) : data);
     c.volume.setData(data.map((d) => ({
-      time: d.time, value: d.volume, color: d.close >= d.open ? 'rgba(169,214,118,0.28)' : 'rgba(229,123,134,0.28)',
+      time: d.time, value: d.volume, color: withAlpha(d.close >= d.open ? colour('volume', 'up') : colour('volume', 'down'), 0.28),
     })));
     if (data.length) {
       const priceFormat = precisionFor(closes[closes.length - 1]);
       [c.line, c.area, c.bars, c.candles, ...Object.values(c.overlays)].forEach((s) => s.applyOptions({ priceFormat }));
     }
 
-    const bb = Indicators.bollinger(closes);
-    c.overlays.sma.setData(points(Indicators.sma(closes, 20)));
-    c.overlays.ema.setData(points(Indicators.ema(closes, 50)));
-    c.overlays.sma50.setData(points(Indicators.sma(closes, 50)));
-    c.overlays.sma200.setData(points(Indicators.sma(closes, 200)));
-    c.overlays.ema20.setData(points(Indicators.ema(closes, 20)));
+    const bb = Indicators.bollinger(closes, v('bb', 'period'), v('bb', 'mult'));
+    c.overlays.sma.setData(points(Indicators.sma(closes, v('sma', 'period'))));
+    c.overlays.ema.setData(points(Indicators.ema(closes, v('ema', 'period'))));
+    c.overlays.sma50.setData(points(Indicators.sma(closes, v('sma50', 'period'))));
+    c.overlays.sma200.setData(points(Indicators.sma(closes, v('sma200', 'period'))));
+    c.overlays.ema20.setData(points(Indicators.ema(closes, v('ema20', 'period'))));
     c.overlays.bbUpper.setData(points(bb.upper));
     c.overlays.bbMid.setData(points(bb.mid));
     c.overlays.bbLower.setData(points(bb.lower));
 
-    const ichimoku = Indicators.ichimoku(data);
+    const ichimoku = Indicators.ichimoku(data, v('ichimoku', 'conversion'), v('ichimoku', 'base'), v('ichimoku', 'spanB'), v('ichimoku', 'base'));
     c.overlays.tenkan.setData(points(ichimoku.tenkan));
     c.overlays.kijun.setData(points(ichimoku.kijun));
     c.overlays.spanA.setData(points(ichimoku.spanA));
     c.overlays.spanB.setData(points(ichimoku.spanB));
-    const trend = Indicators.supertrend(data);
-    c.overlays.supertrend.setData(trend.line.map((v, i) => (v === null ? { time: data[i].time } : { time: data[i].time, value: v, color: trend.up[i] ? GREEN : RED })));
-    c.overlays.psar.setData(points(Indicators.psar(data)));
-    const keltner = Indicators.keltner(data), donchian = Indicators.donchian(data);
+    const trend = Indicators.supertrend(data, v('supertrend', 'period'), v('supertrend', 'mult'));
+    c.overlays.supertrend.setData(trend.line.map((x, i) => (x === null ? { time: data[i].time } : { time: data[i].time, value: x, color: trend.up[i] ? colour('supertrend', 'up') : colour('supertrend', 'down') })));
+    c.overlays.psar.setData(points(Indicators.psar(data, v('psar', 'step'), v('psar', 'max'))));
+    const keltner = Indicators.keltner(data, v('keltner', 'period'), v('keltner', 'atr'), v('keltner', 'mult')), donchian = Indicators.donchian(data, v('donchian', 'period'));
     c.overlays.kcUpper.setData(points(keltner.upper));
     c.overlays.kcMid.setData(points(keltner.mid));
     c.overlays.kcLower.setData(points(keltner.lower));
@@ -324,15 +328,15 @@ const Charts = (() => {
     c.overlays.dcMid.setData(points(donchian.mid));
     c.overlays.dcLower.setData(points(donchian.lower));
 
-    c.rsi.setData(points(Indicators.rsi(closes)));
-    const m = Indicators.macd(closes);
+    c.rsi.setData(points(Indicators.rsi(closes, v('rsi', 'period'))));
+    const m = Indicators.macd(closes, v('macd', 'fast'), v('macd', 'slow'), v('macd', 'signal'));
     c.macd.setData(points(m.line));
     c.signal.setData(points(m.signal));
-    c.hist.setData(points(m.hist).map((p) => ({ ...p, color: p.value >= 0 ? GREEN : RED })));
+    c.hist.setData(points(m.hist).map((p) => ({ ...p, color: p.value >= 0 ? colour('macd', 'up') : colour('macd', 'down') })));
     for (const [key, spec] of Object.entries(OSCILLATORS)) {
       const pane = c.oscillators[key];
       if (!pane) continue;
-      const result = spec.compute(data);
+      const result = spec.compute(data, (name) => v(key, name));
       for (const [name, series] of Object.entries(pane.series)) series.setData(points(result[name]));
     }
     const flowRows = data.filter((d) => Number.isFinite(d.delta));
@@ -424,6 +428,48 @@ const Charts = (() => {
   // The candles as drawn, for the magnet to snap to.
   const shown = (c, data) => (c.type === 'heikin' ? heikin(data) : data);
 
+  const withAlpha = (hex, alpha) => {
+    const n = parseInt(hex.slice(1), 16);
+    return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+  };
+
+  // Which saved line colour each series takes.
+  const LINE_OF = {
+    sma: ['sma', 'line'], sma50: ['sma50', 'line'], sma200: ['sma200', 'line'], ema20: ['ema20', 'line'], ema: ['ema', 'line'],
+    bbUpper: ['bb', 'upper'], bbMid: ['bb', 'mid'], bbLower: ['bb', 'lower'],
+    kcUpper: ['keltner', 'upper'], kcMid: ['keltner', 'mid'], kcLower: ['keltner', 'lower'],
+    dcUpper: ['donchian', 'upper'], dcMid: ['donchian', 'mid'], dcLower: ['donchian', 'lower'],
+    tenkan: ['ichimoku', 'tenkan'], kijun: ['ichimoku', 'kijun'], spanA: ['ichimoku', 'spanA'], spanB: ['ichimoku', 'spanB'],
+    psar: ['psar', 'line'],
+  };
+  const DEFAULT_WIDTH = { supertrend: 2 };
+
+  // Applies the saved colours and thicknesses to the series.
+  function applyStyle(c) {
+    const style = (series, key, name, own = 1) => {
+      const w = IndSettings.width(c.settings, key);
+      series.applyOptions({ color: IndSettings.color(c.settings, key, name), lineWidth: w || own });
+    };
+    for (const [seriesKey, [key, name]] of Object.entries(LINE_OF)) style(c.overlays[seriesKey], key, name, DEFAULT_WIDTH[seriesKey]);
+    style(c.vwap, 'vwap', 'line', 2);
+    style(c.rsi, 'rsi', 'line');
+    style(c.macd, 'macd', 'macd');
+    style(c.signal, 'macd', 'signal');
+    for (const [key, pane] of Object.entries(c.oscillators)) {
+      for (const [name, series] of Object.entries(pane.series)) style(series, key, name);
+    }
+    c.overlays.psar.applyOptions({ lineWidth: 1 });
+    // Supertrend takes its colours per point, so only its thickness is set here.
+    c.overlays.supertrend.applyOptions({ lineWidth: IndSettings.width(c.settings, 'supertrend') || 2 });
+  }
+
+  // New settings: restyle and recalculate from the data already loaded.
+  function setSettings(c, settings) {
+    c.settings = settings;
+    applyStyle(c);
+    if (c.lastData.length) setData(c, c.lastData, true);
+  }
+
   function setIntraday(c, on) {
     intraday = on;
     c.chart.applyOptions({ timeScale: { timeVisible: on } });
@@ -437,5 +483,5 @@ const Charts = (() => {
     c.candles.applyOptions({ visible: type === 'candles' || type === 'heikin' });
   }
 
-  return { create, OSCILLATORS: Object.keys(OSCILLATORS), showAll, setLog, setAuto, isAuto, shown, setData, setIndicators, setCompare, setTrend, setType, setIntraday, resetView };
+  return { create, OSCILLATORS: Object.keys(OSCILLATORS), showAll, setLog, setAuto, isAuto, shown, setData, setIndicators, setSettings, setCompare, setTrend, setType, setIntraday, resetView };
 })();

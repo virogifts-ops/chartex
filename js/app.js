@@ -19,6 +19,7 @@
     type: ['line', 'area', 'candles', 'bars', 'heikin'].includes(saved.type) ? saved.type : 'candles',
     lists: { ...DEFAULTS, ...saved.lists },
     selected: { crypto: 'BTCUSDT', stocks: 'AAPL', metals: 'GC=F', forex: 'GBPUSD=X', ...saved.selected },
+    indSettings: saved.indSettings && typeof saved.indSettings === 'object' ? saved.indSettings : {},
     indicators: { volume: true, harmonics: false, sma: false, sma50: false, sma200: false, ema20: false, ema: false, bb: false, rsi: false, macd: false, orderflow: false, fvg: false, elliott: false, ichimoku: false, supertrend: false, psar: false, keltner: false, donchian: false, vwap: false, levels: false, divergence: false, stoch: false, willr: false, cci: false, mfi: false, adx: false, atr: false, obv: false, ...saved.indicators },
     ratio: false,
     quotes: {},      // symbol -> { price, base, currency }
@@ -29,8 +30,8 @@
     chart: null,
   };
   const save = () => {
-    const { market, interval, type, lists, selected, indicators } = state;
-    try { localStorage.setItem('chartex', JSON.stringify({ market, interval, type, lists, selected, indicators })); } catch { /* storage unavailable */ }
+    const { market, interval, type, lists, selected, indicators, indSettings } = state;
+    try { localStorage.setItem('chartex', JSON.stringify({ market, interval, type, lists, selected, indicators, indSettings })); } catch { /* storage unavailable */ }
   };
 
   const $ = (id) => document.getElementById(id);
@@ -438,6 +439,39 @@
     $('sentiment').hidden = state.market !== 'crypto';
     renderCard();
     $('search-input').placeholder = Markets.PLACEHOLDER[state.market];
+  }
+
+  // ---------- Indicator settings ----------
+  // Titles of the panes follow their lengths, e.g. "RSI 21".
+  function paneTitles() {
+    for (const key of ['rsi', 'macd', ...Charts.OSCILLATORS]) {
+      const heading = $(`panel-${key}`)?.querySelector('h2');
+      if (heading) heading.textContent = IndSettings.title(state.indSettings, key);
+    }
+  }
+
+  function applyIndSettings() {
+    Charts.setSettings(state.chart, state.indSettings);
+    paneTitles();
+    save();
+  }
+
+  // A gear beside every indicator in the menu that has settings.
+  function addIndicatorGears() {
+    document.querySelectorAll('[data-ind]').forEach((button) => {
+      const key = button.dataset.ind;
+      if (!IndSettings.SCHEMA[key] || button.parentElement.classList.contains('ind-row')) return;
+      const row = document.createElement('div');
+      row.className = 'ind-row';
+      button.replaceWith(row);
+      const gear = document.createElement('button');
+      gear.type = 'button';
+      gear.className = 'ind-gear';
+      gear.setAttribute('aria-label', `${IndSettings.SCHEMA[key].title} settings`);
+      gear.textContent = '⚙';
+      gear.onclick = () => IndSettings.open(key, state.indSettings, applyIndSettings);
+      row.append(button, gear);
+    });
   }
 
   // ---------- Replay ----------
@@ -1125,6 +1159,8 @@
 
   function init() {
     state.chart = Charts.create({ price: $('chart'), volumeProfile: $('volume-profile'), rsi: $('rsi-chart'), macd: $('macd-chart'), orderflow: $('orderflow-chart'), ...Object.fromEntries(Charts.OSCILLATORS.map((key) => [key, $(`${key}-chart`)])) });
+    Charts.setSettings(state.chart, state.indSettings);
+    paneTitles();
     Charts.setType(state.chart, state.type);
     Draw.init(state.chart, $('draw-layer'), showTool);
     applyIndicators();
@@ -1196,6 +1232,7 @@
       addSymbol(symbol);
     });
     $('edit-btn').onclick = openEditor;
+    addIndicatorGears();
     $('replay-btn').onclick = startReplay;
     $('replay-back').onclick = () => { pauseReplay(); stepReplay(-1); };
     $('replay-forward').onclick = () => { pauseReplay(); stepReplay(1); };
