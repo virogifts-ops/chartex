@@ -1234,3 +1234,20 @@ select:focus-visible {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
+
+
+/* Unify the market header, timeframe rail and chart into one calm surface. */
+.price-section,
+.toolbar,
+.chart-area,
+.chart-wrapper {
+  background: var(--bg);
+  border-color: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.toolbar {
+  border-top: 0;
+  border-bottom: 0;
+}
