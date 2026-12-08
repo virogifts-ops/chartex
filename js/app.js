@@ -36,45 +36,47 @@
 
   const $ = (id) => document.getElementById(id);
 
-  // Desktop-only compact controls: move only the edit button and live F&G gauge/score.
+  // Desktop market strip: bring the selected pair, live quote and chart controls
+  // into the banner. On smaller screens, restore them to their original sections.
   function setupDesktopMarketStrip() {
     const topbar = document.querySelector('.topbar');
-    const holdings = document.querySelector('.holdings-card');
-    const sentiment = document.querySelector('.sentiment-card');
-    const edit = $('edit-btn');
-    const gauge = sentiment?.querySelector('.gauge-track');
-    const score = $('fng');
-    if (!topbar || !holdings || !sentiment || !edit || !gauge || !score) return;
+    const assetRow = document.querySelector('.price-section .asset-row');
+    const chartControls = document.querySelector('.toolbar .chart-controls');
+    const toolbar = document.querySelector('.toolbar');
+    if (!topbar || !assetRow || !chartControls || !toolbar) return;
+
     const strip = document.createElement('div');
     strip.className = 'desktop-market-strip';
-    strip.setAttribute('aria-label', 'Market overview');
-    const editHome = document.createComment('edit-button-home');
-    const gaugeHome = document.createComment('fear-gauge-home');
-    const scoreHome = document.createComment('fear-score-home');
-    edit.before(editHome);
-    gauge.before(gaugeHome);
-    score.before(scoreHome);
-    const holdingsCompact = document.createElement('div');
-    holdingsCompact.className = 'desktop-holdings-compact';
-    const fearCompact = document.createElement('div');
-    fearCompact.className = 'desktop-fear-compact';
+    strip.setAttribute('aria-label', 'Selected market and chart controls');
+
+    const identity = document.createElement('div');
+    identity.className = 'desktop-market-identity';
+    identity.setAttribute('aria-label', 'Selected market and live price');
+
+    const assetHome = document.createComment('asset-row-home');
+    const controlsHome = document.createComment('chart-controls-home');
+    assetRow.before(assetHome);
+    chartControls.before(controlsHome);
+
     const place = () => {
       const desktop = window.matchMedia('(min-width:900px)').matches;
-      const news = $('news-section');
       if (desktop) {
-        if (news) news.open = false;
-        holdingsCompact.append(edit);
-        fearCompact.append(gauge, score);
-        strip.replaceChildren(holdingsCompact, fearCompact);
+        identity.append(assetRow);
+        strip.replaceChildren(identity, chartControls);
         const tabs = topbar.querySelector('.tabs');
         if (tabs) tabs.before(strip);
         else topbar.append(strip);
+        toolbar.classList.add('desktop-controls-moved');
+        const news = $('news-section');
+        if (news) news.open = false;
       } else {
-        if (editHome.parentNode) editHome.after(edit);
-        if (gaugeHome.parentNode) gaugeHome.after(gauge);
-        if (scoreHome.parentNode) scoreHome.after(score);
+        if (assetHome.parentNode) assetHome.after(assetRow);
+        if (controlsHome.parentNode) controlsHome.after(chartControls);
+        toolbar.classList.remove('desktop-controls-moved');
+        strip.remove();
       }
     };
+
     place();
     window.addEventListener('resize', place, { passive: true });
   }
