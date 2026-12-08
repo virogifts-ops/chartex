@@ -1488,3 +1488,42 @@ body {
   text-align: left;
   font-size: clamp(21px, 5.5vw, 26px);
 }
+
+
+/* Rebuilt asset identity row: pair and live quote form one compact, left-aligned unit. */
+.price-section .asset-row {
+  display: flex !important;
+  flex: 0 1 100%;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  justify-content: flex-start !important;
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+  grid-column: 1 / -1;
+}
+.price-section .asset-row .asset-name {
+  display: block;
+  flex: 0 0 auto;
+  width: auto;
+  max-width: 52%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.price-section .asset-row .current-price {
+  display: block;
+  position: static;
+  flex: 0 0 auto;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  font-size: clamp(23px, 5.8vw, 28px);
+  line-height: 1.1;
+  letter-spacing: -0.45px;
+  text-align: left;
+  white-space: nowrap;
+}
