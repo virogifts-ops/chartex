@@ -1221,3 +1221,16 @@ select:focus-visible {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
+
+
+/* Deeper chart canvas and a softer, continuous header-to-controls transition. */
+.price-section {
+  background: linear-gradient(180deg, #191c35 0%, #181b33 100%);
+}
+.toolbar {
+  background: #181b33;
+  border-top: 1px solid rgba(220, 230, 255, 0.035);
+  border-bottom: 1px solid rgba(220, 230, 255, 0.045);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
