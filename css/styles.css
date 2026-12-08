@@ -1426,3 +1426,48 @@ body {
     box-shadow: none;
   }
 }
+
+
+/* Pair the asset name with its live price on one line, keeping actions secondary. */
+.price-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 4px;
+}
+.price-section .asset-row {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.price-section .asset-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.price-section .current-price {
+  flex: 0 0 auto;
+  min-width: 0;
+  font-size: clamp(22px, 5.8vw, 27px);
+  line-height: 1.1;
+  text-align: right;
+  white-space: nowrap;
+}
+.price-section .asset-actions {
+  grid-column: 1;
+  grid-row: 2;
+  gap: 10px;
+}
+.price-section .price-change {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: center;
+}
+.price-section .converted {
+  grid-column: 1 / -1;
+}
