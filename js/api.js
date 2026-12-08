@@ -135,11 +135,16 @@ const API = (() => {
     const pending = (async () => {
       const recent = await binanceKlines(symbol, '1d', 1000, true);
       if (!symbol.endsWith('USDT') || !recent.length) return recent;
+      // Binance already provides the full available listing history for altcoins.
+      // Avoid a second Yahoo lookup here: it is slower and can delay chart rendering.
+      // BTC alone needs its separate pre-exchange historical backfill.
       let all = recent;
-      try {
-        all = [...await olderDaily(symbol, recent[0]), ...recent];
-      } catch (error) {
-        console.warn('Older prices unavailable; showing Binance history.', error);
+      if (symbol === 'BTCUSDT') {
+        try {
+          all = [...await olderDaily(symbol, recent[0]), ...recent];
+        } catch (error) {
+          console.warn('Older BTC prices unavailable; showing Binance history.', error);
+        }
       }
       Cache.set(`daily:${symbol}`, all);
       return all;
