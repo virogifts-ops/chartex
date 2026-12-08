@@ -62,6 +62,9 @@
     const fearCompact = document.createElement('div');
     fearCompact.className = 'desktop-fear-compact';
     fearCompact.setAttribute('aria-label', 'Crypto Fear and Greed');
+    const fearLabel = document.createElement('span');
+    fearLabel.className = 'desktop-fear-label';
+    fearLabel.textContent = 'Fear & Greed';
     
     const assetHome = document.createComment('asset-row-home');
     const controlsHome = document.createComment('chart-controls-home');
@@ -79,7 +82,7 @@
       if (desktop) {
         identity.append(assetRow);
         holdingsCompact.append(edit);
-        fearCompact.replaceChildren(gauge, score);
+        fearCompact.replaceChildren(fearLabel, gauge, score);
         strip.replaceChildren(identity, chartControls, holdingsCompact, fearCompact);
         const tabs = topbar.querySelector('.tabs');
         if (tabs) tabs.before(strip);
