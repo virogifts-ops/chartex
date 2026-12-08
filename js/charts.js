@@ -1,8 +1,8 @@
 // charts.js — Lightweight Charts wrapper: price chart, overlays, RSI and MACD panels.
 
 const Charts = (() => {
-  const RED = '#e57b86';
-  const GREEN = '#a9d676';
+  const { GREEN, RED } = IndSettings;
+  const GRID = '#363a63';
   const AXIS_WIDTH = 72; // same on every chart so the panels line up
 
   // ---------- Time axis labels ----------
@@ -57,27 +57,93 @@ const Charts = (() => {
     });
   }
 
-  const thin = (chart, color) => chart.addLineSeries({
-    color, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false,
+  // Colours and thickness are applied afterwards from the indicator settings.
+  const thin = (chart) => chart.addLineSeries({
+    lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false,
   });
 
   // Extra oscillator panes, each built from this table. `levels` draw guide lines.
   const OSCILLATORS = {
     // `v(name)` reads a setting, so the lengths follow the settings dialog.
-    stoch: { lines: { k: '#7e9ce6', d: '#e39a6f' }, levels: [80, 20], compute: (d, v) => Indicators.stochastic(d, v('period'), v('smooth'), v('dSmooth')) },
-    willr: { lines: { value: '#d885b4' }, levels: [-20, -80], compute: (d, v) => ({ value: Indicators.williamsR(d, v('period')) }) },
-    cci: { lines: { value: '#6fc3c9' }, levels: [100, -100], compute: (d, v) => ({ value: Indicators.cci(d, v('period')) }) },
-    mfi: { lines: { value: '#a592e0' }, levels: [80, 20], compute: (d, v) => ({ value: Indicators.mfi(d, v('period')) }) },
-    adx: { lines: { adx: '#f2c66d', plus: GREEN, minus: RED }, levels: [25], compute: (d, v) => Indicators.adx(d, v('period')) },
-    atr: { lines: { value: '#e0e0a0' }, levels: [], compute: (d, v) => ({ value: Indicators.atr(d, v('period')) }) },
-    obv: { lines: { value: '#7e9ce6' }, levels: [], compute: (d) => ({ value: Indicators.obv(d) }) },
+    stoch: { lines: ['k', 'd'], levels: [80, 20], compute: (d, v) => Indicators.stochastic(d, v('period'), v('smooth'), v('dSmooth')) },
+    willr: { lines: ['value'], levels: [-20, -80], compute: (d, v) => ({ value: Indicators.williamsR(d, v('period')) }) },
+    cci: { lines: ['value'], levels: [100, -100], compute: (d, v) => ({ value: Indicators.cci(d, v('period')) }) },
+    mfi: { lines: ['value'], levels: [80, 20], compute: (d, v) => ({ value: Indicators.mfi(d, v('period')) }) },
+    adx: { lines: ['adx', 'plus', 'minus'], levels: [25], compute: (d, v) => Indicators.adx(d, v('period')) },
+    atr: { lines: ['value'], levels: [], compute: (d, v) => ({ value: Indicators.atr(d, v('period')) }) },
+    obv: { lines: ['value'], levels: [], compute: (d) => ({ value: Indicators.obv(d) }) },
   };
+
+  // The volume profile drawn along the right edge of the price chart for what is in view.
+  function volumeProfile(chart, canvas) {
+    const ctx = canvas?.getContext('2d');
+    let data = [];
+    const BINS = 40;
+    const draw = () => {
+      if (!canvas || !ctx) return;
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.round(rect.width * dpr));
+      canvas.height = Math.max(1, Math.round(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, rect.width, rect.height);
+      const range = chart.timeScale().getVisibleLogicalRange();
+      if (!data.length || !range) return;
+      const first = Math.max(0, Math.floor(range.from));
+      const last = Math.min(data.length - 1, Math.ceil(range.to));
+      const visible = data.slice(first, last + 1).filter((d) => d && Number.isFinite(d.high) && Number.isFinite(d.low) && Number.isFinite(d.volume));
+      if (!visible.length) return;
+      const scale = chart.priceScale('right');
+      const topPrice = scale.coordinateToPrice(0), bottomPrice = scale.coordinateToPrice(rect.height);
+      if (!(Number.isFinite(topPrice) && Number.isFinite(bottomPrice))) return;
+      const low = Math.min(topPrice, bottomPrice), high = Math.max(topPrice, bottomPrice);
+      if (!(high > low)) return;
+      const bins = new Array(BINS).fill(0);
+      for (const candle of visible) {
+        const candleLow = Math.max(low, candle.low), candleHigh = Math.min(high, candle.high);
+        if (candleHigh < candleLow) continue;
+        const span = Math.max(1e-12, candle.high - candle.low);
+        const start = Math.max(0, Math.floor(((candleLow - low) / (high - low)) * BINS));
+        const end = Math.min(BINS - 1, Math.floor(((candleHigh - low) / (high - low)) * BINS));
+        for (let i = start; i <= end; i++) bins[i] += (candle.volume * ((candleHigh - candleLow) / span)) / (end - start + 1);
+      }
+      const max = Math.max(...bins);
+      if (!max) return;
+      const plotRight = Math.max(0, rect.width - scale.width());
+      const barMax = Math.min(104, plotRight * 0.34);
+      const priceAt = (position) => scale.priceToCoordinate(low + (position / BINS) * (high - low));
+      ctx.fillStyle = 'rgba(111,195,201,0.25)';
+      bins.forEach((volume, i) => {
+        const y1 = priceAt(i), y2 = priceAt(i + 1);
+        if (!volume || y1 === null || y2 === null) return;
+        const width = (volume / max) * barMax;
+        ctx.fillRect(plotRight - width, Math.min(y1, y2), width, Math.max(1, Math.abs(y2 - y1)));
+      });
+      const { poc, lower, upper } = Indicators.valueArea(bins);
+      const level = (index, colour, thickness) => {
+        const y = priceAt(index + 0.5);
+        if (y === null) return;
+        ctx.fillStyle = colour;
+        ctx.fillRect(plotRight - barMax, y - thickness / 2, barMax, thickness);
+      };
+      level(poc, 'rgba(242,198,109,0.95)', 2);   // point of control
+      level(upper, 'rgba(111,195,201,0.9)', 1);  // value area high
+      level(lower, 'rgba(111,195,201,0.9)', 1);  // value area low
+    };
+    chart.timeScale().subscribeVisibleLogicalRangeChange(draw);
+    if (canvas && typeof ResizeObserver !== 'undefined') new ResizeObserver(draw).observe(canvas.parentElement);
+    return {
+      draw,
+      setData: (next) => { data = next; draw(); },
+      show: (on) => { if (canvas) canvas.style.display = on ? 'block' : 'none'; draw(); },
+    };
+  }
 
   function create(els) {
     const chart = base(els.price);
     chart.applyOptions({
-      timeScale: { visible: true, borderVisible: true, borderColor: '#363a63', secondsVisible: false },
-      crosshair: { vertLine: { labelVisible: true, labelBackgroundColor: '#363a63' } },
+      timeScale: { visible: true, borderVisible: true, borderColor: GRID, secondsVisible: false },
+      crosshair: { vertLine: { labelVisible: true, labelBackgroundColor: GRID } },
     });
     const volume = chart.addHistogramSeries({
       priceScaleId: '', priceFormat: { type: 'volume' }, priceLineVisible: false, lastValueVisible: false,
@@ -92,47 +158,26 @@ const Charts = (() => {
       lineColor: GREEN, lineWidth: 2, topColor: 'rgba(169,214,118,0.25)', bottomColor: 'rgba(169,214,118,0)', visible: false,
     });
     const bars = chart.addBarSeries({ upColor: GREEN, downColor: RED, visible: false });
-    const vwap = thin(chart, '#f2c66d');
-    vwap.applyOptions({ lineWidth: 2, lastValueVisible: true, title: 'VWAP' });
-    const compare = thin(chart, '#ff9ecb');
-    compare.applyOptions({ lineWidth: 2, lastValueVisible: true, visible: false });
-    const overlays = {
-      sma50: thin(chart, '#6fc3c9'),
-      sma200: thin(chart, '#e0e0a0'),
-      ema20: thin(chart, '#e39a6f'),
-      sma: thin(chart, '#d9ad6c'),
-      ema: thin(chart, '#7e9ce6'),
-      bbUpper: thin(chart, '#a592e0'),
-      bbMid: thin(chart, '#5d548c'),
-      bbLower: thin(chart, '#a592e0'),
-      tenkan: thin(chart, '#6fa8e6'),
-      kijun: thin(chart, '#e0645c'),
-      spanA: thin(chart, 'rgba(169,214,118,0.7)'),
-      spanB: thin(chart, 'rgba(229,123,134,0.7)'),
-      supertrend: thin(chart, GREEN),
-      psar: thin(chart, '#f2c66d'),
-      kcUpper: thin(chart, '#6fc3c9'),
-      kcMid: thin(chart, '#3f7f84'),
-      kcLower: thin(chart, '#6fc3c9'),
-      dcUpper: thin(chart, '#e39a6f'),
-      dcMid: thin(chart, '#8c5f45'),
-      dcLower: thin(chart, '#e39a6f'),
-    };
+    const vwap = thin(chart);
+    vwap.applyOptions({ lastValueVisible: true, title: 'VWAP' });
+    const compare = thin(chart);
+    compare.applyOptions({ color: '#ff9ecb', lineWidth: 2, lastValueVisible: true, visible: false });
+    const overlays = Object.fromEntries([...Object.keys(LINE_OF), 'supertrend'].map((key) => [key, thin(chart)]));
     overlays.supertrend.applyOptions({ lineWidth: 2 });
     overlays.psar.applyOptions({ lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: 2 });
     for (const key of ['spanA', 'spanB']) overlays[key].applyOptions({ lineStyle: LightweightCharts.LineStyle.Dashed });
     for (const key of ['bbMid', 'kcMid', 'dcMid']) overlays[key].applyOptions({ lineStyle: LightweightCharts.LineStyle.Dotted });
 
     const rsiChart = base(els.rsi);
-    const rsi = thin(rsiChart, '#d885b4');
+    const rsi = thin(rsiChart);
     for (const price of [70, 30]) {
-      rsi.createPriceLine({ price, color: '#363a63', lineWidth: 1, axisLabelVisible: true });
+      rsi.createPriceLine({ price, color: GRID, lineWidth: 1, axisLabelVisible: true });
     }
 
     const macdChart = base(els.macd);
     const hist = macdChart.addHistogramSeries({ priceLineVisible: false, lastValueVisible: false });
-    const macd = thin(macdChart, '#7e9ce6');
-    const signal = thin(macdChart, '#d9ad6c');
+    const macd = thin(macdChart);
+    const signal = thin(macdChart);
 
     const orderflowChart = base(els.orderflow);
     const orderflow = orderflowChart.addHistogramSeries({
@@ -155,9 +200,9 @@ const Charts = (() => {
       if (!els[key]) continue;
       const pane = base(els[key]);
       const series = {};
-      for (const [name, color] of Object.entries(spec.lines)) series[name] = thin(pane, color);
+      for (const name of spec.lines) series[name] = thin(pane);
       const first = Object.values(series)[0];
-      for (const price of spec.levels) first.createPriceLine({ price, color: '#363a63', lineWidth: 1, axisLabelVisible: true });
+      for (const price of spec.levels) first.createPriceLine({ price, color: GRID, lineWidth: 1, axisLabelVisible: true });
       oscillators[key] = { chart: pane, series };
     }
 
@@ -180,81 +225,10 @@ const Charts = (() => {
       });
     }
 
-    const profileCanvas = els.volumeProfile;
-    const profileCtx = profileCanvas?.getContext('2d');
-    let profileData = [];
-    const drawVolumeProfile = () => {
-      if (!profileCanvas || !profileCtx) return;
-      const rect = profileCanvas.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      profileCanvas.width = Math.max(1, Math.round(rect.width * dpr));
-      profileCanvas.height = Math.max(1, Math.round(rect.height * dpr));
-      profileCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      profileCtx.clearRect(0, 0, rect.width, rect.height);
-      if (!profileData.length) return;
-      const range = chart.timeScale().getVisibleLogicalRange();
-      if (!range) return;
-      const first = Math.max(0, Math.floor(range.from));
-      const last = Math.min(profileData.length - 1, Math.ceil(range.to));
-      const visible = profileData.slice(first, last + 1).filter(d => d && Number.isFinite(d.high) && Number.isFinite(d.low) && Number.isFinite(d.volume));
-      if (!visible.length) return;
-      const topPrice = chart.priceScale('right').coordinateToPrice(0);
-      const bottomPrice = chart.priceScale('right').coordinateToPrice(rect.height);
-      if (!(Number.isFinite(topPrice) && Number.isFinite(bottomPrice))) return;
-      const low = Math.min(topPrice, bottomPrice), high = Math.max(topPrice, bottomPrice);
-      if (!(high > low)) return;
-      const bins =  fortyBins();
-      for (const candle of visible) {
-        const candleLow = Math.max(low, candle.low), candleHigh = Math.min(high, candle.high);
-        if (candleHigh < candleLow) continue;
-        const span = Math.max(1e-12, candle.high - candle.low);
-        const start = Math.max(0, Math.floor((candleLow - low) / (high - low) * bins.length));
-        const end = Math.min(bins.length - 1, Math.floor((candleHigh - low) / (high - low) * bins.length));
-        const count = Math.max(1, end - start + 1);
-        for (let i = start; i <= end; i++) bins[i] += candle.volume * ((candleHigh - candleLow) / span) / count;
-      }
-      const max = Math.max(...bins);
-      if (!max) return;
-      const plotRight = Math.max(0, rect.width - chart.priceScale('right').width());
-      const barMax = Math.min(104, plotRight * 0.34);
-      profileCtx.fillStyle = 'rgba(111,195,201,0.25)';
-      bins.forEach((volume, i) => {
-        if (!volume) return;
-        const y1 = chart.priceScale('right').priceToCoordinate(low + (i / bins.length) * (high - low));
-        const y2 = chart.priceScale('right').priceToCoordinate(low + ((i + 1) / bins.length) * (high - low));
-        if (y1 === null || y2 === null) return;
-        const width = volume / max * barMax;
-        profileCtx.fillRect(plotRight - width, Math.min(y1, y2), width, Math.max(1, Math.abs(y2 - y1)));
-      });
-      const poc = bins.indexOf(max);
-      // 70% value area expands outward from the point of control.
-      const totalVolume = bins.reduce((sum, value) => sum + value, 0);
-      let valueArea = bins[poc] || 0, lower = poc, upper = poc;
-      while (totalVolume > 0 && valueArea < totalVolume * 0.70 && (lower > 0 || upper < bins.length - 1)) {
-        const below = lower > 0 ? bins[lower - 1] : -1;
-        const above = upper < bins.length - 1 ? bins[upper + 1] : -1;
-        if (above >= below && upper < bins.length - 1) { upper++; valueArea += bins[upper]; }
-        else if (lower > 0) { lower--; valueArea += bins[lower]; }
-        else break;
-      }
-      const priceY = (index) => chart.priceScale('right').priceToCoordinate(low + ((index + 0.5) / bins.length) * (high - low));
-      const drawLevel = (index, color, thickness) => {
-        const y = priceY(index);
-        if (y !== null) {
-          profileCtx.fillStyle = color;
-          profileCtx.fillRect(plotRight - barMax, y - thickness / 2, barMax, thickness);
-        }
-      };
-      drawLevel(poc, 'rgba(242,198,109,0.95)', 2); // POC
-      drawLevel(upper, 'rgba(111,195,201,0.9)', 1); // VAH
-      drawLevel(lower, 'rgba(111,195,201,0.9)', 1); // VAL
-    };
-    const fortyBins = () => new Array(40).fill(0);
-    chart.timeScale().subscribeVisibleLogicalRangeChange(drawVolumeProfile);
-    const profileObserver = profileCanvas && typeof ResizeObserver !== 'undefined'
-      ? new ResizeObserver(drawVolumeProfile) : null;
-    if (profileObserver) profileObserver.observe(profileCanvas.parentElement);
-    return { chart, line, area, bars, candles, volume, overlays, vwap, compare, profileCanvas, drawVolumeProfile, rsiChart, rsi, macdChart, hist, macd, signal, orderflowChart, orderflow, cvd, oscillators, syncedCharts, settings: {}, lastData: [], type: 'line' };
+    const profile = volumeProfile(chart, els.volumeProfile);
+    const c = { chart, line, area, bars, candles, volume, overlays, vwap, compare, profile, rsiChart, rsi, macdChart, hist, macd, signal, orderflowChart, orderflow, cvd, oscillators, syncedCharts, settings: {}, lastData: [], type: 'line' };
+    applyStyle(c);
+    return c;
   }
 
   function precisionFor(price) {
@@ -280,8 +254,7 @@ const Charts = (() => {
     const points = (values) => data.map((d, i) => (values[i] === null ? { time: d.time } : { time: d.time, value: values[i] }));
 
     c.line.setData(points(closes));
-    profileData = data;
-    c.drawVolumeProfile?.();
+    c.profile.setData(data);
     let session = null, cumulativePV = 0, cumulativeVolume = 0;
     c.vwap.setData(data.map((d) => {
       const day = new Date(d.time * 1000).toISOString().slice(0, 10);
@@ -377,8 +350,7 @@ const Charts = (() => {
   function setIndicators(c, on) {
     c.volume.applyOptions({ visible: on.volume });
     c.vwap.applyOptions({ visible: Boolean(on.vwap) });
-    if (c.profileCanvas) c.profileCanvas.style.display = on.volumeProfile ? 'block' : 'none';
-    c.drawVolumeProfile?.();
+    c.profile.show(Boolean(on.volumeProfile));
     for (const key of ['sma', 'sma50', 'sma200', 'ema20']) c.overlays[key].applyOptions({ visible: on[key] });
     c.overlays.ema.applyOptions({ visible: on.ema });
     for (const [indicator, keys] of Object.entries(OVERLAY_GROUPS)) {

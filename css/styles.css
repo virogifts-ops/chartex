@@ -222,9 +222,6 @@ html, body, dialog { touch-action: pan-x pan-y; }
 .suggest-list li.active { background: var(--border); }
 .suggest-list li.suggest-empty { color: var(--text-muted); font-size: 13px; cursor: default; }
 #portfolio .suggest-wrap { margin-top: 0; }
-.pf-picker { display: flex; gap: 8px; margin-bottom: 12px; }
-#portfolio .pf-picker select { flex: 1; min-width: 0; margin: 0; }
-.pf-picker button { flex: 0 0 auto; border: 1px solid var(--green); color: var(--green); border-radius: 12px; padding: 0 14px; font-weight: 500; }
 #pf-delete { display: block; margin: 0 0 12px; color: var(--red); font-size: 14px; padding: 6px 0; }
 #pf-delete[hidden] { display: none; }
 dialog select { display: block; width: 100%; margin-top: 6px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 11px; font: inherit; font-size: 16px; }

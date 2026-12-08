@@ -263,5 +263,20 @@ const Indicators = (() => {
     return { adx: line, plus, minus };
   }
 
-  return { sma, ema, bollinger, rsi, macd, atr, donchian, keltner, ichimoku, supertrend, psar, stochastic, williamsR, cci, obv, mfi, adx };
+  // The point of control (the price band with most volume) and the value area: the bands
+  // around it, grown towards whichever side holds more, that hold `share` of all volume.
+  function valueArea(bins, share = 0.7) {
+    const top = Math.max(...bins);
+    const poc = bins.indexOf(top);
+    const total = bins.reduce((sum, v) => sum + v, 0);
+    let held = bins[poc] || 0, lower = poc, upper = poc;
+    while (total > 0 && held < total * share && (lower > 0 || upper < bins.length - 1)) {
+      const below = lower > 0 ? bins[lower - 1] : -1;
+      const above = upper < bins.length - 1 ? bins[upper + 1] : -1;
+      if (above >= below) held += bins[++upper]; else held += bins[--lower];
+    }
+    return { poc, lower, upper };
+  }
+
+  return { valueArea, sma, ema, bollinger, rsi, macd, atr, donchian, keltner, ichimoku, supertrend, psar, stochastic, williamsR, cci, obv, mfi, adx };
 })();

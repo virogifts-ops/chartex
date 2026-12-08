@@ -91,5 +91,5 @@ const IndSettings = (() => {
     dialog.showModal();
   }
 
-  return { SCHEMA, value, color, width, title, open };
+  return { GREEN, RED, SCHEMA, value, color, width, title, open };
 })();

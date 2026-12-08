@@ -212,14 +212,7 @@ const Draw = (() => {
       for (let k = lo; k <= hi; k++) bins[k] += (Number(bar.volume) || 0) / (hi - lo + 1);
     }
     const max = Math.max(...bins, 1);
-    const poc = bins.indexOf(max);
-    // The value area grows from the point of control towards whichever side holds more.
-    const total = bins.reduce((sum, v) => sum + v, 0);
-    let held = bins[poc], lower = poc, upper = poc;
-    while (held < total * share && (lower > 0 || upper < count - 1)) {
-      const below = lower > 0 ? bins[lower - 1] : -1, above = upper < count - 1 ? bins[upper + 1] : -1;
-      if (above >= below) held += bins[++upper]; else held += bins[--lower];
-    }
+    const { poc, lower, upper } = Indicators.valueArea(bins, share);
     const y = (price) => series().priceToCoordinate(price);
     const edge = (k) => low + (k / count) * span;
     const x0 = Math.min(a.x, b.x), maxWidth = Math.max(20, Math.min(140, Math.abs(b.x - a.x)));
