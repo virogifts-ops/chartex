@@ -1186,3 +1186,38 @@ select:focus-visible {
     background: var(--surface);
   }
 }
+
+
+/* Keep the chart itself and its immediate control rails crisp, not glassy. */
+.toolbar {
+  background: transparent;
+  border-top: 0;
+  border-bottom: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+.toolbar .chart-controls .timeframes button.active,
+.toolbar .chart-controls .timeframes select.active {
+  background: var(--surface);
+  border: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+#tools {
+  background: transparent;
+  border-top: 1px solid var(--border);
+  border-bottom: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+#tools button,
+#tools button.active,
+#tools button[aria-expanded="true"],
+#magnet-btn[aria-pressed="true"] {
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
