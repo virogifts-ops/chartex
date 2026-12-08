@@ -1793,16 +1793,20 @@ body {
 }
 
 
-/* Match the Watchlists control height to the mobile ticker tiles while keeping it narrow. */
+/* Give ticker tiles and Watchlists one shared height so their edges align exactly. */
 @media (max-width: 899px) and (orientation: portrait) {
+  .side .watch-row .watchlist button,
+  .side .watch-row .menu-btn {
+    height: 64px;
+    min-height: 64px;
+    max-height: 64px;
+    box-sizing: border-box;
+  }
   .side .watch-row .menu-btn {
     flex: 0 0 58px;
     width: 58px;
     min-width: 58px;
-    height: 64px;
-    min-height: 64px;
     padding: 6px 5px;
-    box-sizing: border-box;
   }
   .side .watch-row .menu-btn span {
     font-size: 20px;
