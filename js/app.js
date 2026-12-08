@@ -43,26 +43,44 @@
     const assetRow = document.querySelector('.price-section .asset-row');
     const chartControls = document.querySelector('.toolbar .chart-controls');
     const toolbar = document.querySelector('.toolbar');
-    if (!topbar || !assetRow || !chartControls || !toolbar) return;
+    const holdings = document.querySelector('.holdings-card');
+    const sentiment = $('sentiment');
+    const edit = $('edit-btn');
+    const gauge = sentiment?.querySelector('.gauge-track');
+    const score = $('fng');
+    if (!topbar || !assetRow || !chartControls || !toolbar || !holdings || !sentiment || !edit || !gauge || !score) return;
 
     const strip = document.createElement('div');
     strip.className = 'desktop-market-strip';
-    strip.setAttribute('aria-label', 'Selected market and chart controls');
-
+    strip.setAttribute('aria-label', 'Selected market, chart controls and market overview');
     const identity = document.createElement('div');
     identity.className = 'desktop-market-identity';
     identity.setAttribute('aria-label', 'Selected market and live price');
-
+    const holdingsCompact = document.createElement('div');
+    holdingsCompact.className = 'desktop-holdings-compact';
+    holdingsCompact.setAttribute('aria-label', 'Edit holdings and price alert');
+    const fearCompact = document.createElement('div');
+    fearCompact.className = 'desktop-fear-compact';
+    fearCompact.setAttribute('aria-label', 'Crypto Fear and Greed');
+    
     const assetHome = document.createComment('asset-row-home');
     const controlsHome = document.createComment('chart-controls-home');
+    const editHome = document.createComment('edit-button-home');
+    const gaugeHome = document.createComment('fear-gauge-home');
+    const scoreHome = document.createComment('fear-score-home');
     assetRow.before(assetHome);
     chartControls.before(controlsHome);
+    edit.before(editHome);
+    gauge.before(gaugeHome);
+    score.before(scoreHome);
 
     const place = () => {
       const desktop = window.matchMedia('(min-width:900px)').matches;
       if (desktop) {
         identity.append(assetRow);
-        strip.replaceChildren(identity, chartControls);
+        holdingsCompact.append(edit);
+        fearCompact.replaceChildren(gauge, score);
+        strip.replaceChildren(identity, chartControls, holdingsCompact, fearCompact);
         const tabs = topbar.querySelector('.tabs');
         if (tabs) tabs.before(strip);
         else topbar.append(strip);
@@ -72,6 +90,9 @@
       } else {
         if (assetHome.parentNode) assetHome.after(assetRow);
         if (controlsHome.parentNode) controlsHome.after(chartControls);
+        if (editHome.parentNode) editHome.after(edit);
+        if (gaugeHome.parentNode) gaugeHome.after(gauge);
+        if (scoreHome.parentNode) scoreHome.after(score);
         toolbar.classList.remove('desktop-controls-moved');
         strip.remove();
       }
