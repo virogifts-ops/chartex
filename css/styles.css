@@ -1428,102 +1428,66 @@ body {
 }
 
 
-/* Pair the asset name with its live price on one line, keeping actions secondary. */
+/* Asset identity: keep the trading pair and live quote together as one
+   compact, left-aligned unit. The change and controls sit on the next row. */
 .price-section {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   column-gap: 12px;
-  row-gap: 4px;
+  row-gap: 6px;
 }
 .price-section .asset-row {
   grid-column: 1 / -1;
-  display: flex;
+  display: inline-flex;
+  flex: 0 1 auto;
+  flex-direction: row;
+  flex-wrap: nowrap;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
+  justify-content: flex-start;
+  gap: 8px;
+  width: max-content;
+  max-width: 100%;
   min-width: 0;
 }
 .price-section .asset-name {
+  flex: 0 1 auto;
+  width: auto;
+  max-width: min(42vw, 180px);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 14px;
 }
 .price-section .current-price {
-  flex: 0 0 auto;
+  display: block;
+  position: static;
+  flex: 0 1 auto;
+  width: auto;
+  max-width: 100%;
   min-width: 0;
+  margin: 0;
+  padding: 0;
   font-size: clamp(22px, 5.8vw, 27px);
   line-height: 1.1;
-  text-align: right;
+  letter-spacing: -0.45px;
+  text-align: left;
   white-space: nowrap;
 }
 .price-section .asset-actions {
   grid-column: 1;
   grid-row: 2;
+  display: flex;
+  align-items: center;
   gap: 10px;
 }
 .price-section .price-change {
   grid-column: 2;
   grid-row: 2;
   align-self: center;
+  justify-self: end;
 }
 .price-section .converted {
   grid-column: 1 / -1;
-}
-
-
-/* Keep the live price immediately beside the trading pair, not pushed to the far edge. */
-.price-section .asset-row {
-  justify-content: flex-start;
-  gap: 9px;
-}
-.price-section .asset-name {
-  flex: 0 1 auto;
-  width: auto;
-}
-.price-section .current-price {
-  flex: 0 1 auto;
-  margin: 0;
-  text-align: left;
-  font-size: clamp(21px, 5.5vw, 26px);
-}
-
-
-/* Rebuilt asset identity row: pair and live quote form one compact, left-aligned unit. */
-.price-section .asset-row {
-  display: flex !important;
-  flex: 0 1 100%;
-  flex-direction: row;
-  flex-wrap: nowrap;
-  align-items: baseline;
-  justify-content: flex-start !important;
-  gap: 9px;
-  width: 100%;
-  min-width: 0;
-  grid-column: 1 / -1;
-}
-.price-section .asset-row .asset-name {
-  display: block;
-  flex: 0 0 auto;
-  width: auto;
-  max-width: 52%;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.price-section .asset-row .current-price {
-  display: block;
-  position: static;
-  flex: 0 0 auto;
-  width: auto;
-  max-width: none;
-  margin: 0;
-  padding: 0;
-  font-size: clamp(23px, 5.8vw, 28px);
-  line-height: 1.1;
-  letter-spacing: -0.45px;
-  text-align: left;
-  white-space: nowrap;
 }
