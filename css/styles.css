@@ -1491,3 +1491,174 @@ body {
 .price-section .converted {
   grid-column: 1 / -1;
 }
+
+
+/* Refined market identity: keep the live quote prominent and directly beside
+   the pair, with a single intentional desktop banner containing chart controls. */
+.price-section .asset-row {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  gap: 10px;
+  width: max-content;
+  max-width: 100%;
+  min-width: 0;
+}
+.price-section .asset-name {
+  flex: 0 0 auto;
+  max-width: min(42vw, 190px);
+  font-size: 14px;
+  letter-spacing: .01em;
+  white-space: nowrap;
+}
+.price-section .current-price {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: clamp(27px, 7vw, 31px);
+  font-weight: 650;
+  line-height: 1.08;
+  letter-spacing: -.7px;
+  white-space: nowrap;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 900px) {
+  .topbar {
+    gap: 12px;
+    overflow: visible;
+  }
+  .topbar .desktop-market-strip {
+    order: 3;
+    display: flex !important;
+    flex: 1 1 auto !important;
+    align-items: center;
+    justify-content: flex-start !important;
+    gap: clamp(12px, 1.6vw, 24px);
+    width: auto;
+    min-width: 0;
+    height: 42px;
+    margin: 0 !important;
+    overflow: hidden;
+  }
+  .topbar .tabs {
+    order: 4;
+    flex: 0 0 auto;
+    margin-left: auto !important;
+  }
+  .desktop-market-identity {
+    display: flex;
+    align-items: center;
+    flex: 0 1 auto;
+    min-width: 0;
+    padding: 0 13px 0 2px;
+    border-right: 1px solid rgba(220,230,255,.10);
+  }
+  .desktop-market-identity .asset-row {
+    display: inline-flex !important;
+    align-items: baseline;
+    gap: 11px;
+    width: max-content;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0;
+  }
+  .desktop-market-identity .asset-name {
+    max-width: 170px;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .02em;
+  }
+  .desktop-market-identity .current-price {
+    flex: 0 1 auto;
+    font-size: 30px;
+    font-weight: 650;
+    letter-spacing: -.8px;
+    line-height: 1;
+  }
+  .topbar .desktop-market-strip .chart-controls {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+  .desktop-market-strip .timeframes {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+  }
+  .desktop-market-strip .timeframes button,
+  .desktop-market-strip .timeframes select {
+    padding: 6px 8px;
+    font-size: 12px;
+    border-radius: 9px;
+    white-space: nowrap;
+  }
+  .desktop-market-strip .type-select {
+    flex: 0 0 auto;
+    padding: 7px 9px;
+    border: 1px solid rgba(220,230,255,.08);
+    border-radius: 10px;
+    background: rgba(255,255,255,.045);
+    font-size: 12px;
+  }
+  .desktop-market-strip .ind-bar {
+    flex: 0 0 auto;
+    padding: 0;
+  }
+  .desktop-market-strip .ind-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid rgba(169,214,118,.18);
+    border-radius: 10px;
+    background: rgba(169,214,118,.08);
+    color: var(--text);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .desktop-market-strip .ind-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+  .toolbar.desktop-controls-moved {
+    display: none;
+  }
+  .price-section {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    padding: 4px 12px 8px;
+  }
+  .price-section .asset-actions {
+    order: 1;
+    margin-left: 0;
+  }
+  .price-section .price-change {
+    order: 2;
+    margin-left: auto;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 7px;
+  }
+  .price-section .converted {
+    order: 3;
+  }
+}
+@media (max-width: 899px) {
+  .price-section .current-price {
+    font-size: clamp(27px, 7vw, 31px);
+  }
+}
