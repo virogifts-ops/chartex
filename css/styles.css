@@ -1858,3 +1858,15 @@ body {
     min-width: 0;
   }
 }
+
+
+/* iOS Safari smears the contents of a blurred bar if anything inside it has its own blur,
+   so the sticky header and ticker strip blur the page behind them and nothing nested. */
+.topbar .tabs,
+.topbar .profile-btn,
+.topbar .menu-btn,
+.watch-row .menu-btn,
+.side .watch-row .menu-btn {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
