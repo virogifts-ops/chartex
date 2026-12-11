@@ -359,12 +359,28 @@ const Draw = (() => {
   const QUIET = 'pointer-events:none';
 
   // A harmonic pattern: its legs, point letters, reversal zone, targets and failure level.
+  // Labels already on the chart this redraw, so later ones can step aside rather than overlap.
+  let taken = [];
+
+  // Writes a label, nudging it up or down until it no longer sits on another label.
+  function label(x, y, content, fill, size = 11, extra = {}) {
+    const w = String(content).length * size * 0.6, h = size + 1;
+    const clash = (top) => taken.some((b) => x < b.x + b.w && x + w > b.x && top < b.y + b.h && top + h > b.y);
+    let at = y;
+    for (const step of [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5]) {
+      at = y + step * h;
+      if (!clash(at - size)) break;
+    }
+    taken.push({ x, y: at - size, w, h });
+    el('text', { style: QUIET, x, y: at, fill, 'font-size': size, ...extra }, content);
+  }
+
   function harmonic(pattern, width) {
     const pts = pattern.points.map(toXY);
     if (pts.some((p) => !p)) return;
     const colour = pattern.colour || (pattern.bullish ? '#a9d676' : '#e57b86');
     const priceY = (price) => series().priceToCoordinate(price);
-    const text = (x, y, content, fill = colour, size = 11) => el('text', { style: QUIET, x, y, fill, 'font-size': size }, content);
+    const text = (x, y, content, fill = colour, size = 11) => label(x, y, content, fill, size);
     if (pattern.zone) {
       const [low, high] = pattern.zone.map(priceY);
       const left = pts[pattern.forming ? pts.length - 1 : pts.length - 2].x;
@@ -384,12 +400,27 @@ const Draw = (() => {
         text(Math.max(start.x + 14, width - 30), y - 7, pattern.projection.label || 'Projected', colour, 10);
       }
     } else if (pattern.forming && pattern.zone && pts.length) {
+      // D is expected where the time targets say it should complete (CD about as long as AB),
+      // at the middle of the price zone, instead of a line that runs off the chart.
       const y = priceY((pattern.zone[0] + pattern.zone[1]) / 2);
       const start = pts.at(-1);
+      const targets = pattern.timeTargets || [];
+      const ahead = targets.filter((t) => t.barsAhead > 0);
+      const expected = targets.find((t) => t.ratio === 1 && t.barsAhead > 0) || ahead[0] || targets.at(-1);
+      const reach = expected ? toXY({ t: expected.time, p: pattern.points.at(-1).p }) : null;
+      const endX = reach ? Math.min(Math.max(reach.x, start.x + 12), width - 34) : Math.max(start.x + 12, width - 34);
       if (y !== null) {
-        el('line', { style: QUIET, x1: start.x, y1: start.y, x2: Math.max(start.x + 12, width - 34), y2: y, stroke: colour, 'stroke-width': 1.6, 'stroke-dasharray': '5 4' });
-        el('circle', { style: QUIET, cx: Math.max(start.x + 12, width - 34), cy: y, r: 3, fill: colour });
-        text(Math.max(start.x + 14, width - 30), y - 7, 'D?', colour, 10);
+        // The earliest and latest completion times mark the window D could land in.
+        const early = targets.find((t) => t.ratio === 0.618), late = targets.find((t) => t.ratio === 1.618);
+        const from = early && toXY({ t: early.time, p: 0 }), to = late && toXY({ t: late.time, p: 0 });
+        if (from && to && to.x > from.x) {
+          const x1 = Math.max(start.x, from.x), x2 = Math.min(width, to.x);
+          if (x2 > x1) el('rect', { style: QUIET, x: x1, y: 0, width: x2 - x1, height: svg.clientHeight, fill: colour, 'fill-opacity': 0.05 });
+        }
+        el('line', { style: QUIET, x1: start.x, y1: start.y, x2: endX, y2: y, stroke: colour, 'stroke-width': 1.6, 'stroke-dasharray': '5 4' });
+        el('circle', { style: QUIET, cx: endX, cy: y, r: 3, fill: colour });
+        const bars = expected ? `${expected.barsAhead > 0 ? `in ~${expected.barsAhead} bars` : 'due now'}` : '';
+        text(Math.min(endX + 5, width - 96), y - 7, `D? ${bars}`.trim(), colour, 10);
       }
     }
     (pattern.timeTargets || []).forEach((target, i) => {
@@ -425,7 +456,7 @@ const Draw = (() => {
     if (left >= width) return;
     const colour = zone.bullish ? '#4cc9a0' : '#e57b86';
     el('rect', { style: QUIET, x: left, y: Math.min(top, bottom), width: width - left, height: Math.max(1.5, Math.abs(top - bottom)), fill: colour, 'fill-opacity': 0.18, stroke: colour, 'stroke-opacity': 0.5, 'stroke-width': 0.5 });
-    el('text', { style: QUIET, x: Math.max(left, 0) + 4, y: Math.min(top, bottom) + 10, fill: colour, 'font-size': 9 }, 'FVG');
+    label(Math.max(left, 0) + 4, Math.min(top, bottom) + 10, 'FVG', colour, 9);
   }
 
   // A support or resistance line from its first touch to the right edge.
@@ -437,7 +468,7 @@ const Draw = (() => {
     if (left >= width) return;
     const colour = item.above ? '#e57b86' : '#4cc9a0';
     el('line', { style: QUIET, x1: left, x2: width, y1: y, y2: y, stroke: colour, 'stroke-width': 1.2, 'stroke-opacity': 0.75, 'stroke-dasharray': '7 4' });
-    el('text', { style: QUIET, x: Math.max(left, 0) + 4, y: y - 3, fill: colour, 'font-size': 9 }, `${item.above ? 'R' : 'S'} ${+item.price.toPrecision(5)} ×${item.touches}`);
+    label(Math.max(left, 0) + 4, y - 3, `${item.above ? 'R' : 'S'} ${+item.price.toPrecision(5)} ×${item.touches}`, colour, 9);
   }
 
   // A line joining the two swings that disagree with RSI.
@@ -446,7 +477,7 @@ const Draw = (() => {
     if (!a || !b) return;
     const colour = item.bullish ? '#4cc9a0' : '#e57b86';
     el('line', { style: QUIET, x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: colour, 'stroke-width': 1.6 });
-    el('text', { style: QUIET, x: b.x + 4, y: b.y + (item.bullish ? 12 : -5), fill: colour, 'font-size': 9 }, item.bullish ? 'Bull div' : 'Bear div');
+    label(b.x + 4, b.y + (item.bullish ? 12 : -5), item.bullish ? 'Bull div' : 'Bear div', colour, 9);
   }
 
   function setMarks(next) {
@@ -466,6 +497,7 @@ const Draw = (() => {
 
   function render() {
     svg.replaceChildren();
+    taken = [];
     if (!ready()) return;
     // Measured from the container: the library's timeScale().width() is 0 when the time axis is hidden.
     const width = svg.parentElement.clientWidth - c.chart.priceScale('right').width();
