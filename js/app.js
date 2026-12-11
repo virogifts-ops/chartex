@@ -15,7 +15,13 @@
   const saved = load();
   const state = {
     market: Markets.MARKETS.includes(saved.market) ? saved.market : 'crypto',
-    interval: Intervals.ALL[saved.interval] ? saved.interval : '1D',
+    // Each market keeps its own timeframe; `state.interval` is the current market's.
+    intervals: Object.fromEntries(Markets.MARKETS.map((m) => {
+      const mine = saved.intervals?.[m] ?? saved.interval;
+      return [m, Intervals.ALL[mine] ? mine : '1D'];
+    })),
+    get interval() { return this.intervals[this.market]; },
+    set interval(value) { this.intervals[this.market] = value; },
     type: ['line', 'area', 'candles', 'bars', 'heikin'].includes(saved.type) ? saved.type : 'candles',
     lists: { ...DEFAULTS, ...saved.lists },
     selected: { crypto: 'BTCUSDT', stocks: 'AAPL', metals: 'GC=F', forex: 'GBPUSD=X', ...saved.selected },
@@ -30,8 +36,8 @@
     chart: null,
   };
   const save = () => {
-    const { market, interval, type, lists, selected, indicators, indSettings } = state;
-    try { localStorage.setItem('chartex', JSON.stringify({ market, interval, type, lists, selected, indicators, indSettings })); } catch { /* storage unavailable */ }
+    const { market, intervals, type, lists, selected, indicators, indSettings } = state;
+    try { localStorage.setItem('chartex', JSON.stringify({ market, intervals, type, lists, selected, indicators, indSettings })); } catch { /* storage unavailable */ }
   };
 
   const $ = (id) => document.getElementById(id);

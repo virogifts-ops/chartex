@@ -1,5 +1,5 @@
 // sw.js — lets CharteX install and open offline. Prices are never cached.
-const CACHE = 'chartex-v53';
+const CACHE = 'chartex-v54';
 const LIBRARY = 'https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js';
 const SHELL = [
   './', 'index.html', 'css/styles.css', 'manifest.webmanifest', 'favicon.ico',
