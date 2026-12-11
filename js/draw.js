@@ -434,7 +434,8 @@ const Draw = (() => {
       text(p.x - 3, p.y + (above ? -6 : 14), pattern.labels[i]);
     });
     text(pts[1].x + 8, pts[1].y + (pattern.bullish ? -6 : 14), pattern.name);
-    if (!pattern.levels) return;
+    // Once every target has been reached the setup is finished, so its lines are no longer needed.
+    if (!pattern.levels || (pattern.targets?.length && pattern.targets.every((t) => t.hit))) return;
     // From D (or C while forming), but never so far right that the labels are cut off.
     const left = Math.max(0, Math.min(pts.at(-1).x, width - 92));
     const level = (price, label, stroke, dash) => {
