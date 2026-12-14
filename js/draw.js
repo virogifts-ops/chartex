@@ -440,7 +440,7 @@ const Draw = (() => {
     if (!pattern.levels || (pattern.targets?.length && pattern.targets.every((t) => t.hit))) return;
     // From D (or C while forming), but never so far right that the labels are cut off.
     // They stop just past the last Fib time line (or a short way past D) instead of crossing the whole chart.
-    const timeXs = (pattern.timeTargets || []).map((t) => toXY({ t: t.time, p: pattern.points.at(-1).p })?.x).filter(Number.isFinite);
+    const timeXs = (pattern.timeTargets || []).map((t) => toXY({ t: t.time, p: pattern.points.at(-1).p })?.x).filter((x) => Number.isFinite(x) && x <= width);
     const last = pts.at(-1).x;
     const stop = Math.min(width, Math.max(last + 110, ...timeXs.map((x) => x + 40)));
     const left = Math.max(0, Math.min(last, stop - 92));
