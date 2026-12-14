@@ -439,12 +439,16 @@ const Draw = (() => {
     // Once every target has been reached the setup is finished, so its lines are no longer needed.
     if (!pattern.levels || (pattern.targets?.length && pattern.targets.every((t) => t.hit))) return;
     // From D (or C while forming), but never so far right that the labels are cut off.
-    const left = Math.max(0, Math.min(pts.at(-1).x, width - 92));
+    // They stop just past the last Fib time line (or a short way past D) instead of crossing the whole chart.
+    const timeXs = (pattern.timeTargets || []).map((t) => toXY({ t: t.time, p: pattern.points.at(-1).p })?.x).filter(Number.isFinite);
+    const last = pts.at(-1).x;
+    const stop = Math.min(width, Math.max(last + 110, ...timeXs.map((x) => x + 40)));
+    const left = Math.max(0, Math.min(last, stop - 92));
     const level = (price, label, stroke, dash) => {
       const y = priceY(price);
       if (y === null) return;
-      el('line', { style: QUIET, x1: left, x2: width, y1: y, y2: y, stroke, 'stroke-width': 1, 'stroke-dasharray': dash });
-      text(width - 4 - label.length * 5.6, y - 3, label, stroke, 10);
+      el('line', { style: QUIET, x1: left, x2: stop, y1: y, y2: y, stroke, 'stroke-width': 1, 'stroke-dasharray': dash });
+      text(Math.max(left, stop - 4 - label.length * 5.6), y - 3, label, stroke, 10);
     };
     pattern.targets.forEach((t, i) => level(t.price, `${t.label || `T${i + 1}`} ${+t.price.toPrecision(5)}${t.hit ? ' ✓' : ''}`, '#7e9ce6', '6 4'));
     level(pattern.stop, `Fail ${+pattern.stop.toPrecision(5)}`, '#e57b86', '2 3');
