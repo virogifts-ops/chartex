@@ -1870,3 +1870,20 @@ body {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
+
+/* Price header: on narrow screens the 24h change drops under the price so long prices never overlap it. */
+@media (max-width: 899px) {
+  .price-section {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "identity"
+      "change"
+      "converted"
+      "actions";
+  }
+  .price-section .price-change {
+    justify-self: start;
+    text-align: left;
+    white-space: normal;
+  }
+}

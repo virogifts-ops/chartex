@@ -173,7 +173,8 @@ const Draw = (() => {
       if (!third) return [[a, b]];
       return [[a, b], [b, third], ...shownLevels(d).map(({ value }) => {
         const y = series().priceToCoordinate(extensionPrice(d, value));
-        return [{ x: third.x, y }, { x: width, y }];
+        const xs = [a.x, b.x, third.x];
+        return [{ x: Math.min(...xs), y }, { x: Math.max(...xs), y }];
       })];
     }
     if (d.type === 'free') return pts.slice(1).map((p, i) => [pts[i], p]);
@@ -187,7 +188,7 @@ const Draw = (() => {
   const levelsFor = (d) => d.levels || (d.type === 'fibExt' ? EXTENSIONS : FIB).map((value) => ({ value, color: FIB_COLOURS[value] || '#a592e0', show: true }));
   const shownLevels = (d) => levelsFor(d).filter((l) => l.show && Number.isFinite(l.value));
   // The colour picker still recolours every line until the lines have been set one by one.
-  const levelColour = (d, l) => (d.color && !d.levels ? d.color : l.color);
+  const levelColour = (d, l) => (d.color && d.color !== COLOURS[d.type] && !d.levels ? d.color : l.color);
   const extensionPrice = (d, level) => d.points[2].p + (d.points[1].p - d.points[0].p) * level;
 
   const fibY = (d, level) => series().priceToCoordinate(d.points[1].p + (d.points[0].p - d.points[1].p) * level);
@@ -275,16 +276,17 @@ const Draw = (() => {
       el('polyline', { points: pts.map((p) => `${p.x},${p.y}`).join(' '), stroke, 'stroke-width': weight, 'stroke-linecap':'round', 'stroke-linejoin':'round', ...(dash ? {'stroke-dasharray':dash} : {}), fill: 'none' });
     } else if (d.type === 'fib' && b) {
       const left = Math.min(a.x, b.x);
+      const right = Math.max(a.x, b.x);
       // 0% sits at the second point (end of the move), 100% at the first.
       const levels = shownLevels(d).sort((x, y) => x.value - y.value);
       const rows = levels.map((l) => ({ l, y: fibY(d, l.value), colour: levelColour(d, l) }));
       if (d.bands !== false) {
         for (let k = 1; k < rows.length; k++) {
-          el('rect', { x: left, y: Math.min(rows[k - 1].y, rows[k].y), width: Math.max(0, width - left), height: Math.abs(rows[k].y - rows[k - 1].y), fill: rows[k].colour, 'fill-opacity': 0.07, stroke: 'none' });
+          el('rect', { x: left, y: Math.min(rows[k - 1].y, rows[k].y), width: Math.max(0, right - left), height: Math.abs(rows[k].y - rows[k - 1].y), fill: rows[k].colour, 'fill-opacity': 0.07, stroke: 'none' });
         }
       }
       for (const { l, y, colour } of rows) {
-        el('line', { x1: left, x2: width, y1: y, y2: y, stroke: colour, 'stroke-width': weight, 'stroke-opacity': 0.85 });
+        el('line', { x1: left, x2: right, y1: y, y2: y, stroke: colour, 'stroke-width': weight, 'stroke-opacity': 0.85 });
         const price = d.points[1].p + (d.points[0].p - d.points[1].p) * l.value;
         el('text', { x: left + 4, y: y - 3, fill: colour }, `${+l.value.toFixed(3)} (${+price.toPrecision(6)})`);
       }
@@ -567,7 +569,7 @@ const Draw = (() => {
       const handles = d.type === 'hline' ? [{x:width/2,y:pts[0].y}] : d.type === 'vline' ? [{x:pts[0].x,y:svg.clientHeight/2}] : d.type === 'free' ? [pts[0],pts[pts.length-1]] : pts;
       const handle = handles.findIndex((p) => Math.hypot(pos.x - p.x, pos.y - p.y) < 22);
       if (handle >= 0) return { i, handle: d.type === 'hline' || d.type === 'vline' ? 0 : d.type === 'free' ? (handle === 0 ? 0 : pts.length-1) : handle };
-      if (d.type === 'fib' && shownLevels(d).some(({ value }) => Math.abs(pos.y - fibY(d, value)) < 10 && pos.x >= Math.min(pts[0].x, pts[1].x))) {
+      if (d.type === 'fib' && shownLevels(d).some(({ value }) => Math.abs(pos.y - fibY(d, value)) < 10 && pos.x >= Math.min(pts[0].x, pts[1].x) && pos.x <= Math.max(pts[0].x, pts[1].x))) {
         return { i, handle: null };
       }
       if (segments(d, pts, width).some(([p, q]) => distToSegment(pos, p, q) < 24)) return { i, handle: null };
@@ -577,7 +579,8 @@ const Draw = (() => {
 
   function commit(drawing) {
     remember();
-    const styled = { color: drawing.color || COLOURS[drawing.type] || '#7e9ce6', width: drawing.width || 2, ...drawing };
+    const keepMulti = drawing.type === 'fib' || drawing.type === 'fibExt';
+    const styled = { ...(keepMulti ? {} : { color: drawing.color || COLOURS[drawing.type] || '#7e9ce6' }), width: drawing.width || 2, ...drawing };
     store[symbol] = [...list(), styled];
     selected = store[symbol].length - 1;
     persist();
