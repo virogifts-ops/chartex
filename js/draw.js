@@ -126,6 +126,7 @@ const Draw = (() => {
 
   // How many taps each two-or-more point drawing needs.
   const NEED = { fixedProfile: 2, trend: 2, ray: 2, extended: 2, arrow: 2, rect: 2, ellipse: 2, triangle: 3, long: 3, short: 3, fib: 2, measure: 2, channel: 3, pitchfork: 3, fibExt: 3 };
+  const HOTKEYS = { KeyT: 'trend', KeyH: 'hline', KeyV: 'vline', KeyF: 'fib', KeyR: 'rect', KeyC: 'channel' };
   const COLOURS = { hray: '#d9ad6c', vray: '#d9ad6c', hline: '#d9ad6c', vline: '#d9ad6c', rect: '#6fc3c9', ellipse: '#6fc3c9', triangle: '#6fc3c9', channel: '#6fc3c9', fixedProfile: '#6fc3c9', anchoredVwap: '#f2c66d', fib: '#a592e0', fibExt: '#a592e0', pitchfork: '#e39a6f', free: '#dcdef2', text: '#dcdef2' };
   const FAR = 100; // how many segment lengths a ray runs on for
 
@@ -1088,6 +1089,7 @@ const Draw = (() => {
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd' && selected >= 0) { e.preventDefault(); duplicateSelected(); }
       else if (!e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'v') { setTool('move'); }
+      else if (e.altKey && !e.ctrlKey && !e.metaKey && HOTKEYS[e.code]) { e.preventDefault(); setTool(HOTKEYS[e.code]); } // same shortcuts as TradingView
     });
     renderObjectList();
     new ResizeObserver(refresh).observe(svg.parentElement);

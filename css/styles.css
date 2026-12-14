@@ -1871,48 +1871,17 @@ body {
   backdrop-filter: none;
 }
 
-/* Price header: on narrow screens the 24h change drops under the price so long prices never overlap it. */
+/* Price header (phones): name and price on one row with the actions beside them, change and converted value on the next. */
 @media (max-width: 899px) {
   .price-section {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      "identity"
-      "change"
-      "converted"
-      "actions";
+      "identity actions"
+      "change change"
+      "converted converted";
+    row-gap: 2px;
   }
-  .price-section .price-change {
-    justify-self: start;
-    text-align: left;
-    white-space: normal;
-  }
+  .price-section .asset-actions { justify-self: end; align-self: center; display: flex; gap: 6px; }
+  .price-section .price-change { justify-self: start; text-align: left; white-space: normal; }
+  .price-section .converted { margin: 0; }
 }
-
-/* Desktop top bar: the chart controls keep their size; the secondary items give way first. */
-@media (min-width: 900px) {
-  .topbar .desktop-market-strip .chart-controls { flex: 0 0 auto; overflow: visible; }
-  .desktop-market-strip .timeframes { flex: 0 0 auto; }
-  .desktop-market-strip .timeframes button { padding: 6px 8px; font-size: 13px; }
-  .desktop-market-strip .timeframes select { padding: 6px 6px; font-size: 13px; }
-  .desktop-holdings-compact, .desktop-fear-compact { flex: 0 1 auto; min-width: 0; white-space: nowrap; }
-}
-@media (min-width: 900px) and (max-width: 1700px) { .desktop-fear-compact { display: none; } }
-@media (min-width: 900px) and (max-width: 1150px) { .topbar .brand { display: none; } }
-@media (min-width: 900px) and (max-width: 1250px) { .desktop-market-strip .desktop-holdings-compact, .desktop-market-strip #edit-btn { display: none !important; } }
-@media (min-width: 900px) and (max-width: 1150px) {
-  .desktop-market-strip .type-select { width: 82px; padding: 6px 4px; font-size: 12px; }
-  .desktop-market-identity .current-price { font-size: 24px; }
-  .desktop-market-strip .ind-btn span { display: none; }
-}
-
-/* On-chart legend (symbol, interval, OHLC, change). */
-.chart-wrapper { position: relative; }
-.chart-legend {
-  position: absolute; left: 8px; top: 6px; z-index: 6; display: flex; flex-wrap: wrap; gap: 2px 10px;
-  max-width: calc(100% - 90px); font-size: 12px; line-height: 1.4; color: var(--text-muted); pointer-events: none;
-}
-.chart-legend b { font-weight: 600; color: var(--text); }
-.chart-legend .lg-title { color: var(--text); font-weight: 600; }
-.chart-legend .up b { color: var(--green, #a9d676); }
-.chart-legend .down b { color: var(--red, #e57b86); }
-@media (max-width: 899px) { .chart-legend { font-size: 11px; gap: 0 8px; } .chart-legend span:nth-last-child(-n+1):not(.lg-title) { display: none; } }
