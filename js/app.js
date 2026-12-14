@@ -897,14 +897,29 @@
     while (workers < Math.min(4, queue.length)) worker();
   }
 
+  // Prices arrive over a live stream, but a quiet coin can go a long while without a tick,
+  // so every price is also fetched directly now and whenever a coin has gone silent.
+  let lastTick = {};
+  let quoteTimer = null;
+
   function startCryptoStream() {
     state.stream?.close();
+    clearInterval(quoteTimer);
     const symbols = [...new Set([...state.lists.crypto, state.market === 'crypto' ? charted() : null])].filter(Boolean);
-    state.stream = API.binanceTickerStream(symbols, (tick) => {
+    const take = (tick) => {
+      lastTick[tick.symbol] = Date.now();
       const currency = state.lists.crypto.includes(tick.symbol) ? undefined : 'BTC';
       state.quotes[tick.symbol] = { price: tick.price, base: tick.open, currency };
       onQuote('crypto', tick.symbol);
-    });
+    };
+    state.stream = API.binanceTickerStream(symbols, take);
+    const fill = async () => {
+      const quiet = symbols.filter((s) => !state.quotes[s] || Date.now() - (lastTick[s] || 0) > 45_000);
+      if (!quiet.length || document.hidden) return;
+      try { (await API.binanceTickers(quiet)).forEach(take); } catch { /* the stream keeps trying */ }
+    };
+    fill();
+    quoteTimer = setInterval(fill, 30_000);
   }
 
   // ---------- Asset-specific news ----------

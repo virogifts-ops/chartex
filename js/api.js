@@ -180,6 +180,25 @@ const API = (() => {
     return { symbol, price: +t.lastPrice, open: +t.openPrice };
   }
 
+  // 24h stats for a whole watchlist in one request, for coins the live stream is quiet about.
+  // A coin Binance doesn't know is skipped instead of failing the rest.
+  async function binanceTickers(symbols) {
+    if (!symbols.length) return [];
+    const out = [];
+    for (let i = 0; i < symbols.length; i += 100) {
+      const group = symbols.slice(i, i + 100);
+      try {
+        const q = new URLSearchParams({ symbols: JSON.stringify(group) });
+        const rows = await getJSON(`${BINANCE_REST}/ticker/24hr?${q}`);
+        out.push(...rows.map((t) => ({ symbol: t.symbol, price: +t.lastPrice, open: +t.openPrice })));
+      } catch {
+        const each = await Promise.allSettled(group.map(binanceTicker));
+        out.push(...each.filter((r) => r.status === 'fulfilled').map((r) => r.value));
+      }
+    }
+    return out.filter((t) => Number.isFinite(t.price) && t.price > 0);
+  }
+
   // Live 24h stats for several symbols. Reconnects until close() is called.
   // The wait doubles after each failure, up to a minute, so a rate limit isn't hammered.
   function binanceTickerStream(symbols, onTick) {
@@ -305,5 +324,5 @@ const API = (() => {
     return articles.slice(0, 10);
   }
 
-  return { binanceCoins, yahooSearch, binanceKlines, cryptoDailyHistory, binanceTicker, binanceTickerStream, yahooChart, marketNews };
+  return { binanceCoins, yahooSearch, binanceKlines, cryptoDailyHistory, binanceTicker, binanceTickers, binanceTickerStream, yahooChart, marketNews };
 })();
