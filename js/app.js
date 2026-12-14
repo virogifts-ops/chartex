@@ -317,11 +317,12 @@
     if (!el) return;
     legendBar = bar || shown().at(-1) || null;
     const b = bar || legendBar;
-    if (!b) { el.textContent = ''; return; }
+    if (!b) { el.querySelector('.lg-ohlc').textContent = ''; return; }
     const currency = charted() !== current() ? 'BTC' : priceCurrency(state.market, state.quotes[current()]?.currency || state.meta?.currency);
     const m = (n) => fmtMoney(n, currency);
     const diff = b.close - b.open, pct = b.open ? diff / b.open * 100 : 0, up = diff >= 0;
-    el.innerHTML = `<span class="lg-title">${$('asset-name').textContent} · ${state.interval}</span>`
+    const ohlc = el.querySelector('.lg-ohlc');
+    ohlc.innerHTML = `<span class="lg-title">${$('asset-name').textContent} · ${state.interval}</span>`
       + `<span>O <b>${m(b.open)}</b></span><span>H <b>${m(b.high)}</b></span><span>L <b>${m(b.low)}</b></span><span>C <b>${m(b.close)}</b></span>`
       + `<span class="${up ? 'up' : 'down'}"><b>${up ? '+' : ''}${m(diff)} (${up ? '+' : ''}${pct.toFixed(2)}%)</b></span>`
       + (b.volume ? `<span>Vol <b>${fmtVolume(b.volume)}</b></span>` : '');
@@ -329,10 +330,33 @@
 
   function initLegend() {
     const wrap = $('chart').parentElement;
+    if (!document.getElementById('legend-style')) {
+      const style = document.createElement('style');
+      style.id = 'legend-style';
+      style.textContent = `.chart-wrapper{position:relative}
+.chart-legend{position:absolute;left:8px;top:6px;z-index:6;display:flex;flex-direction:column;gap:4px;max-width:calc(100% - 90px);font-size:12px;line-height:1.4;color:#9aa0c8;pointer-events:none}
+.chart-legend .lg-ohlc{display:flex;flex-wrap:wrap;gap:0 10px}
+.chart-legend b{font-weight:600;color:#e8eaf8}
+.chart-legend .lg-title{color:#e8eaf8;font-weight:600}
+.chart-legend .up b{color:#a9d676}.chart-legend .down b{color:#e57b86}
+.chart-legend .lg-chips{display:flex;flex-wrap:wrap;gap:4px}
+.chart-legend .chip{pointer-events:auto;display:inline-flex;align-items:center;gap:2px;padding:1px 2px 1px 8px;border-radius:10px;background:rgba(30,33,64,.72);color:#e8eaf8;font-size:11px}
+.chart-legend .chip button{padding:2px 5px;color:#9aa0c8;font-size:11px;line-height:1}
+@media (max-width:899px){.chart-legend{font-size:11px}.chart-legend .lg-ohlc{gap:0 8px}}`;
+      document.head.append(style);
+    }
     if (!$('chart-legend')) {
       const el = document.createElement('div');
       el.id = 'chart-legend';
       el.className = 'chart-legend';
+      el.innerHTML = '<div class="lg-ohlc"></div><div class="lg-chips"></div>';
+      el.querySelector('.lg-chips').addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-chip]');
+        if (!b) return;
+        const key = b.dataset.key;
+        if (b.dataset.chip === 'gear') IndSettings.open(key, state.indSettings, applyIndSettings);
+        else document.querySelector(`[data-ind="${key}"]`)?.click();
+      });
       wrap.append(el);
     }
     let index = null;
@@ -766,12 +790,23 @@
     Draw.refresh();
   }
 
+  // Active indicators listed on the chart with settings and remove buttons, as TradingView does.
+  function renderChips() {
+    const box = document.querySelector('#chart-legend .lg-chips');
+    if (!box) return;
+    box.innerHTML = Object.keys(state.indicators).filter((k) => state.indicators[k] && IndSettings.SCHEMA[k]).map((k) => {
+      const label = IndSettings.title(state.indSettings, k);
+      return `<span class="chip">${label}<button type="button" data-chip="gear" data-key="${k}" aria-label="${label} settings">⚙</button><button type="button" data-chip="remove" data-key="${k}" aria-label="Remove ${label}">✕</button></span>`;
+    }).join('');
+  }
+
   function applyIndicators() {
     const buttons = [...document.querySelectorAll('[data-ind]')];
     buttons.forEach((b) => {
       b.classList.toggle('active', state.indicators[b.dataset.ind]);
       b.setAttribute('aria-pressed', Boolean(state.indicators[b.dataset.ind]));
     });
+    renderChips();
     $('ind-count').textContent = buttons.filter((b) => state.indicators[b.dataset.ind]).length || '';
     $('panel-rsi').hidden = !state.indicators.rsi;
     $('panel-macd').hidden = !state.indicators.macd;

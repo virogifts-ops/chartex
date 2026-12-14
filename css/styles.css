@@ -1885,3 +1885,20 @@ body {
   .price-section .price-change { justify-self: start; text-align: left; white-space: normal; }
   .price-section .converted { margin: 0; }
 }
+
+/* Desktop top bar: the chart controls keep their size; the secondary items give way first. */
+@media (min-width: 900px) {
+  .topbar .desktop-market-strip .chart-controls { flex: 0 0 auto; overflow: visible; }
+  .desktop-market-strip .timeframes { flex: 0 0 auto; }
+  .desktop-market-strip .timeframes button { padding: 6px 8px; font-size: 13px; }
+  .desktop-market-strip .timeframes select { padding: 6px 6px; font-size: 13px; }
+  .desktop-holdings-compact, .desktop-fear-compact { flex: 0 1 auto; min-width: 0; white-space: nowrap; }
+}
+@media (min-width: 900px) and (max-width: 1700px) { .desktop-market-strip .desktop-fear-compact { display: none !important; } }
+@media (min-width: 900px) and (max-width: 1150px) { .topbar .brand { display: none; } }
+@media (min-width: 900px) and (max-width: 1250px) { .desktop-market-strip .desktop-holdings-compact, .desktop-market-strip #edit-btn { display: none !important; } }
+@media (min-width: 900px) and (max-width: 1150px) {
+  .desktop-market-strip .type-select { width: 82px; padding: 6px 4px; font-size: 12px; }
+  .desktop-market-identity .current-price { font-size: 24px; }
+  .desktop-market-strip .ind-btn span { display: none; }
+}
