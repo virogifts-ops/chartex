@@ -310,8 +310,43 @@
     $('converted-price').textContent = text;
   }
 
+  // TradingView-style legend over the chart: symbol, interval and OHLC of the bar under the crosshair (or the latest bar).
+  let legendBar = null;
+  function renderLegend(bar = legendBar) {
+    const el = $('chart-legend');
+    if (!el) return;
+    legendBar = bar || shown().at(-1) || null;
+    const b = bar || legendBar;
+    if (!b) { el.textContent = ''; return; }
+    const currency = charted() !== current() ? 'BTC' : priceCurrency(state.market, state.quotes[current()]?.currency || state.meta?.currency);
+    const m = (n) => fmtMoney(n, currency);
+    const diff = b.close - b.open, pct = b.open ? diff / b.open * 100 : 0, up = diff >= 0;
+    el.innerHTML = `<span class="lg-title">${$('asset-name').textContent} · ${state.interval}</span>`
+      + `<span>O <b>${m(b.open)}</b></span><span>H <b>${m(b.high)}</b></span><span>L <b>${m(b.low)}</b></span><span>C <b>${m(b.close)}</b></span>`
+      + `<span class="${up ? 'up' : 'down'}"><b>${up ? '+' : ''}${m(diff)} (${up ? '+' : ''}${pct.toFixed(2)}%)</b></span>`
+      + (b.volume ? `<span>Vol <b>${fmtVolume(b.volume)}</b></span>` : '');
+  }
+
+  function initLegend() {
+    const wrap = $('chart').parentElement;
+    if (!$('chart-legend')) {
+      const el = document.createElement('div');
+      el.id = 'chart-legend';
+      el.className = 'chart-legend';
+      wrap.append(el);
+    }
+    let index = null;
+    state.chart.chart.subscribeCrosshairMove?.((param) => {
+      if (!param.time) { renderLegend(shown().at(-1)); return; }
+      const list = shown();
+      if (!index || index.size !== list.length) index = new Map(list.map((x) => [x.time, x]));
+      renderLegend(index.get(param.time) || shown().at(-1));
+    });
+  }
+
   function renderStats() {
     const bar = shown().at(-1);
+    renderLegend(bar);
     const currency = charted() !== current() ? 'BTC' : priceCurrency(state.market, state.quotes[current()]?.currency || state.meta?.currency);
     const money = (n) => fmtMoney(n, currency);
     $('stat-open').textContent = bar ? money(bar.open) : '—';
@@ -1206,6 +1241,7 @@
 
   function init() {
     state.chart = Charts.create({ price: $('chart'), volumeProfile: $('volume-profile'), rsi: $('rsi-chart'), macd: $('macd-chart'), orderflow: $('orderflow-chart'), ...Object.fromEntries(Charts.OSCILLATORS.map((key) => [key, $(`${key}-chart`)])) });
+    initLegend();
     Charts.setSettings(state.chart, state.indSettings);
     paneTitles();
     Charts.setType(state.chart, state.type);
